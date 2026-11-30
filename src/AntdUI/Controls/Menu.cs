@@ -128,17 +128,6 @@ namespace AntdUI
         [Description("焦点模式方向"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TAlignMini.None)]
         public TAlignMini FocusModeAlign { get; set; } = TAlignMini.None;
 
-        /// <summary>
-        /// 色彩模式
-        /// </summary>
-        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        [Obsolete("use ColorScheme"), Description("色彩模式"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TAMode.Auto)]
-        public TAMode Theme
-        {
-            get => ColorScheme;
-            set => ColorScheme = value;
-        }
-
         int? _gap;
         /// <summary>
         /// 间距

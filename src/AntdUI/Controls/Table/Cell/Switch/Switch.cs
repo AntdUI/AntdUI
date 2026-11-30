@@ -87,6 +87,11 @@ namespace AntdUI
         /// </summary>
         public string? LocalizationUnCheckedText { get; set; }
 
+        /// <summary>
+        /// 文本偏移量
+        /// </summary>
+        public float TextOffset { get; set; } = 0.86F;
+
         #endregion
 
         Font? _font;

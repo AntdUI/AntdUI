@@ -23,17 +23,6 @@ namespace AntdUI
     {
         #region 属性
 
-        /// <summary>
-        /// 色彩模式
-        /// </summary>
-        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        [Obsolete("use ColorScheme"), Description("色彩模式"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TAMode.Auto)]
-        public TAMode Mode
-        {
-            get => ColorScheme;
-            set => ColorScheme = value;
-        }
-
         string? text;
         /// <summary>
         /// 文字

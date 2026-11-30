@@ -19,7 +19,6 @@ namespace AntdUI
     [Description("Markdown 渲染控件")]
     [ToolboxItem(true)]
     [Designer(typeof(IControlDesigner))]
-    [Obsolete("预览版：未经充分测试 Preview version: Not fully tested", false)]
     public partial class Markdown : IControl
     {
         #region 初始化

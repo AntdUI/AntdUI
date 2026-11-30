@@ -371,8 +371,8 @@ namespace AntdUI
                                     int h = SystemInformation.HorizontalScrollBarHeight;
                                     parent.XScroll.Bounds = new Rectangle(rect.X, rect.Bottom - h, rect.Width, h);
                                     rect.Height -= h;
+                                    if (parent.XScroll.SetSize(rect.Width)) continue;
                                 }
-                                if (parent.XScroll.SetSize(rect.Width)) continue;
                             }
                             if (parent.YScroll != null)
                             {
@@ -381,8 +381,8 @@ namespace AntdUI
                                     int w = SystemInformation.VerticalScrollBarWidth;
                                     parent.YScroll.Bounds = new Rectangle(rect.Right - w, rect.Y, w, rect.Height);
                                     rect.Width -= w;
+                                    if (parent.YScroll.SetSize(rect.Height)) continue;
                                 }
-                                if (parent.YScroll.SetSize(rect.Height)) continue;
                             }
                             parent.Panel.Bounds = rect;
                             if (Layout(parent.Panel, new Rectangle(0, 0, rect.Width, rect.Height))) return true;

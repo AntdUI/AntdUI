@@ -21,7 +21,6 @@ namespace AntdUI
     [Description("Descriptions 描述列表")]
     [ToolboxItem(true)]
     [DefaultProperty("Items")]
-    [Obsolete("预览版：未经充分测试 Preview version: Not fully tested", false)]
     public class Descriptions : IControl, IEventListener
     {
         #region 属性
@@ -270,6 +269,7 @@ namespace AntdUI
             }
             set => items = value.BindData(this);
         }
+
         /// <summary>
         /// 获取描述项
         /// </summary>
@@ -283,6 +283,7 @@ namespace AntdUI
                 return Items[index];
             }
         }
+
         /// <summary>
         /// 获取描述项
         /// </summary>
@@ -296,6 +297,7 @@ namespace AntdUI
                 return Items.Find(di => di != null && di.Label == fieldKey || di.ID == fieldKey || di.Name == fieldKey);
             }
         }
+
         #endregion
 
         #region 布局
@@ -627,7 +629,7 @@ namespace AntdUI
             {
                 if (borderColor == value) return;
                 borderColor = value;
-                if (borderWidth > 0) Invalidate();
+                if (bordered && borderWidth > 0) Invalidate();
                 OnPropertyChanged(nameof(BorderColor));
             }
         }
@@ -644,7 +646,7 @@ namespace AntdUI
             {
                 if (borderStyle == value) return;
                 borderStyle = value;
-                if (borderWidth > 0) Invalidate();
+                if (bordered && borderWidth > 0) Invalidate();
                 OnPropertyChanged(nameof(BorderStyle));
             }
         }
@@ -661,8 +663,7 @@ namespace AntdUI
         {
             if (IsHandleCreated)
             {
-                var rect = ClientRectangle;
-                if (pauseLayout || rect.Width == 0 || rect.Height == 0)
+                if (pauseLayout)
                 {
                     canPrint = false;
                     return false;
@@ -679,7 +680,7 @@ namespace AntdUI
             BeforeAutoSize();
             if (CanLayout(out var canPrint))
             {
-                var rect = ClientRectangle.PaddingRect(Padding);
+                var rect = ClientRectangle.PaddingRect(Padding, Dpi, bordered ? borderWidth / 2F : 0);
                 if (rect.Width > 0)
                 {
                     var tmp = new DescriptionLayout();
@@ -694,6 +695,8 @@ namespace AntdUI
         /// 重新布局
         /// </summary>
         public void Relayout() => ChangeList(true);
+
+        int LineHeight = 0;
 
         /// <summary>
         /// 计算布局
@@ -726,7 +729,7 @@ namespace AntdUI
             int pad_h = bordered ? (int)Math.Round(14F * dpi * sfactor) : (int)Math.Round(4F * dpi * sfactor);
             int pad_v = bordered ? (int)Math.Round(10F * dpi * sfactor) : 0;
             int gap = (int)Math.Round((vertical ? 6F : 8F) * dpi * sfactor);
-            int line_h = g.MeasureString(Config.NullText, Font).Height;
+            int line_h = LineHeight = g.MeasureString(Config.NullText, Font).Height;
             int badge_reserve = line_h;
 
             #region 标题
@@ -1079,7 +1082,6 @@ namespace AntdUI
         protected override void OnDraw(DrawEventArgs e)
         {
             if (layout.Rows.Count == 0 && layout.RectTitle.Width == 0) ChangeList(false);
-            PaintBack(e);
 
             var g = e.Canvas;
             bool enabled = Enabled;
@@ -1120,77 +1122,74 @@ namespace AntdUI
             if (bordered && rows.Count > 0)
             {
                 var rect_table = layout.RectTable;
-                if (rect_table.Width > 0 && rect_table.Height > 0)
+                using (var path = rect_table.RoundPath(radius * dpi))
                 {
-                    using (var path = rect_table.RoundPath(radius * dpi))
+                    g.SetClip(path);
+                    if (back.HasValue || backExtend != null)
                     {
-                        g.SetClip(path);
-                        if (back.HasValue || backExtend != null)
+                        using (var brush = backExtend.BrushEx(rect_table, back ?? Color.Transparent))
                         {
-                            using (var brush = backExtend.BrushEx(rect_table, back ?? Color.Transparent))
-                            {
-                                g.Fill(brush, rect_table);
-                            }
+                            g.Fill(brush, rect_table);
                         }
-                        foreach (var row in rows)
+                    }
+                    foreach (var row in rows)
+                    {
+                        foreach (var cell in row.Cells)
                         {
-                            foreach (var cell in row.Cells)
-                            {
-                                if (cell.CellLabel.Width > 0 && cell.CellLabel.Height > 0) g.Fill(color_label_bg, cell.CellLabel);
-                            }
+                            if (cell.CellLabel.Width > 0 && cell.CellLabel.Height > 0) g.Fill(color_label_bg, cell.CellLabel);
                         }
-                        if (bor_w > 0)
+                    }
+                    if (bor_w > 0)
+                    {
+                        using (var pen = new Pen(color_border, bor_w))
                         {
-                            using (var pen = new Pen(color_border, bor_w))
+                            pen.DashStyle = borderStyle;
+                            for (int i = 0; i < rows.Count - 1; i++)
                             {
-                                pen.DashStyle = borderStyle;
-                                for (int i = 0; i < rows.Count - 1; i++)
+                                float ly = rows[i].Rect.Bottom;
+                                g.DrawLine(pen, rect_table.X, ly, rect_table.Right, ly);
+                            }
+                            foreach (var row in rows)
+                            {
+                                for (int i = 0; i < row.Cells.Count; i++)
                                 {
-                                    float ly = rows[i].Rect.Bottom;
-                                    g.DrawLine(pen, rect_table.X, ly, rect_table.Right, ly);
+                                    var cell = row.Cells[i];
+                                    if (vertical)
+                                    {
+                                        if (i > 0) g.DrawLine(pen, cell.CellLabel.X, row.Rect.Y, cell.CellLabel.X, row.Rect.Bottom);
+                                        if (cell.CellLabel.Height > 0)
+                                        {
+                                            float ly = cell.CellLabel.Bottom;
+                                            g.DrawLine(pen, cell.CellLabel.X, ly, cell.CellLabel.Right, ly);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        if (i > 0) g.DrawLine(pen, cell.CellLabel.X, row.Rect.Y, cell.CellLabel.X, row.Rect.Bottom);
+                                        if (cell.CellLabel.Width > 0 && cell.CellContent.Width > 0)
+                                        {
+                                            float lx = cell.CellLabel.Right;
+                                            g.DrawLine(pen, lx, row.Rect.Y, lx, row.Rect.Bottom);
+                                        }
+                                    }
                                 }
-                                foreach (var row in rows)
+                                //行未铺满时补齐右侧竖线（空单元格）
+                                if (row.Cells.Count > 0)
                                 {
-                                    for (int i = 0; i < row.Cells.Count; i++)
-                                    {
-                                        var cell = row.Cells[i];
-                                        if (vertical)
-                                        {
-                                            if (i > 0) g.DrawLine(pen, cell.CellLabel.X, row.Rect.Y, cell.CellLabel.X, row.Rect.Bottom);
-                                            if (cell.CellLabel.Height > 0)
-                                            {
-                                                float ly = cell.CellLabel.Bottom;
-                                                g.DrawLine(pen, cell.CellLabel.X, ly, cell.CellLabel.Right, ly);
-                                            }
-                                        }
-                                        else
-                                        {
-                                            if (i > 0) g.DrawLine(pen, cell.CellLabel.X, row.Rect.Y, cell.CellLabel.X, row.Rect.Bottom);
-                                            if (cell.CellLabel.Width > 0 && cell.CellContent.Width > 0)
-                                            {
-                                                float lx = cell.CellLabel.Right;
-                                                g.DrawLine(pen, lx, row.Rect.Y, lx, row.Rect.Bottom);
-                                            }
-                                        }
-                                    }
-                                    //行未铺满时补齐右侧竖线（空单元格）
-                                    if (row.Cells.Count > 0)
-                                    {
-                                        var last = row.Cells[row.Cells.Count - 1];
-                                        int rx = vertical ? last.CellLabel.Right : last.CellContent.Right;
-                                        if (rx < rect_table.Right) g.DrawLine(pen, rx, row.Rect.Y, rx, row.Rect.Bottom);
-                                    }
+                                    var last = row.Cells[row.Cells.Count - 1];
+                                    int rx = vertical ? last.CellLabel.Right : last.CellContent.Right;
+                                    if (rx < rect_table.Right) g.DrawLine(pen, rx, row.Rect.Y, rx, row.Rect.Bottom);
                                 }
                             }
                         }
-                        g.ResetClip();
-                        if (bor_w > 0)
+                    }
+                    g.ResetClip();
+                    if (bor_w > 0)
+                    {
+                        using (var pen = new Pen(color_border, bor_w))
                         {
-                            using (var pen = new Pen(color_border, bor_w))
-                            {
-                                pen.DashStyle = borderStyle;
-                                g.Draw(pen, path);
-                            }
+                            pen.DashStyle = borderStyle;
+                            g.Draw(pen, path);
                         }
                     }
                 }
@@ -1209,6 +1208,12 @@ namespace AntdUI
                     {
                         using (var brush = new SolidBrush(enabled ? GetColor(it.Fill, it.State) : Colour.TextQuaternary.Get(ColorScheme, nameof(Descriptions), Name)))
                         {
+                            if (it.State == TState.Processing)
+                            {
+                                var AnimationStateValue = SetAnimationState();
+                                float max = LineHeight * AnimationStateValue, alpha = 255 * (1F - AnimationStateValue);
+                                g.DrawEllipse(Helper.ToColor(alpha, brush.Color), 4F * g.Dpi, new RectangleF(cell.RectDot.X + (cell.RectDot.Width - max) / 2F, cell.RectDot.Y + (cell.RectDot.Height - max) / 2F, max, max));
+                            }
                             g.FillEllipse(brush, cell.RectDot);
                         }
                     }
@@ -1237,18 +1242,6 @@ namespace AntdUI
         {
             if (titleIcon != null) g.Image(titleIcon, rect);
             else if (titleSvg != null) g.Svg(titleSvg, rect, color);
-        }
-        void PaintBack(DrawEventArgs e)
-        {
-            if (back.HasValue || backExtend != null)
-            {
-                var rect = e.Rect;
-                if (rect.Width == 0 || rect.Height == 0) return;
-                using (var brush = backExtend.BrushEx(rect, back ?? Color.Transparent))
-                {
-                    e.Canvas.Fill(brush, rect);
-                }
-            }
         }
 
         #region 渲染帮助
@@ -1279,6 +1272,43 @@ namespace AntdUI
                 case TState.Warn: return Colour.Warning.Get(ColorScheme, nameof(Descriptions), Name);
                 default: return Colour.TextQuaternary.Get(ColorScheme, nameof(Descriptions), Name);
             }
+        }
+
+        #endregion
+
+        #region 动画
+
+        AnimationTask? ThreadState;
+        float AnimationStateValue = 0;
+        bool AnimationStateFlag = false;
+
+        internal float SetAnimationState()
+        {
+            AnimationStateFlag = true;
+            var can = Config.HasAnimation(nameof(Descriptions));
+            if (can)
+            {
+                if (ThreadState == null)
+                {
+                    ThreadState = new AnimationTask(new AnimationLinearConfig(this, i =>
+                    {
+                        if (AnimationStateFlag)
+                        {
+                            AnimationStateFlag = false;
+                            AnimationStateValue = i / 100F;
+                            Invalidate();
+                            return true;
+                        }
+                        return false;
+                    }, 50, 100, 5).SetEndRCall().SetEnd(() => ThreadState = null));
+                }
+            }
+            else
+            {
+                ThreadState?.Dispose();
+                ThreadState = null;
+            }
+            return AnimationStateValue;
         }
 
         #endregion

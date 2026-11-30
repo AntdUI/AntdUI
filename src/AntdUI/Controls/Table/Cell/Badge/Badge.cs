@@ -86,8 +86,7 @@ namespace AntdUI
                 if (_state == value) return;
                 var old = _state;
                 _state = value;
-                if (value == TState.Processing) OnPropertyChanged(true);
-                else if (old == TState.Processing) OnPropertyChanged(true);
+                if (value == TState.Processing || old == TState.Processing) OnPropertyChanged(true);
                 else OnPropertyChanged();
             }
         }

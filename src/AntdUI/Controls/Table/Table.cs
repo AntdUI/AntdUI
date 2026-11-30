@@ -2359,8 +2359,7 @@ namespace AntdUI
         /// <param name="title">显示文字</param>
         public TemplateColumn(string key, string title) : base(key, title) { }
 
-        internal virtual Table.Template CreateCell(Table table, TemplateColumn column, PropertyDescriptor? prop, object? ov, ref int processing, object value) =>
-            new Table.Template(table, column, prop, ov, ref processing, new ICell[] { GetCellValue(value) });
+        internal virtual Table.Template CreateCell(Table table, TemplateColumn column, PropertyDescriptor? prop, object? ov, object value) => new Table.Template(table, column, prop, ov, new ICell[] { GetCellValue(value) });
 
         public virtual ICell GetCellValue(object? value) => new CellText(value?.ToString() ?? string.Empty);
     }

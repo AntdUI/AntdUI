@@ -94,8 +94,12 @@ namespace AntdUI
         public bool TopMost => topMost;
         public bool IsClosingOrClosed => state == LayeredSessionState.Closing || state == LayeredSessionState.Closed;
 
-        /// <summary>注册一层浮层；句柄尚未创建时延迟到 HandleCreated 再参与重排。</summary>
-        public void Attach(Form form, LayeredRole role)
+        /// <summary>
+        /// 注册一层浮层；句柄尚未创建时延迟到 HandleCreated 再参与重排。
+        /// <paramref name="stack"/> 为 false 时只登记不重排，供 DoubleBufferForm 在 OnHandleCreated
+        /// 这种布局重入敏感的时刻使用（由调用方在 Show 之后统一 Stack）。
+        /// </summary>
+        public void Attach(Form form, LayeredRole role, bool stack = true)
         {
             if (finished || form == null) return;
             var layer = new Layer { Form = form, Role = role };
@@ -115,12 +119,12 @@ namespace AntdUI
                     form.HandleCreated -= handler;
                     layer.HandleCreatedHandler = null;
                     layer.Handle = form.Handle;
-                    Stack();
+                    if (stack) Stack();
                 };
                 layer.HandleCreatedHandler = handler;
                 form.HandleCreated += handler;
             }
-            Stack();
+            if (stack) Stack();
         }
 
         void Layer_FormClosed(object? sender, FormClosedEventArgs e)

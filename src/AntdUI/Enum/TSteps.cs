@@ -18,6 +18,40 @@ namespace AntdUI
     }
 
     /// <summary>
+    /// 步骤条类型
+    /// </summary>
+    public enum TStepType
+    {
+        /// <summary>
+        /// 默认步骤条
+        /// </summary>
+        Default = 0,
+        /// <summary>
+        /// 点状步骤条
+        /// </summary>
+        Dot = 1,
+        /// <summary>
+        /// 里程碑
+        /// </summary>
+        Milestone = 4
+    }
+
+    /// <summary>
+    /// 步骤条标题放置位置
+    /// </summary>
+    public enum TStepTitlePlacement
+    {
+        /// <summary>
+        /// 标题放在图标右侧（水平）
+        /// </summary>
+        Horizontal = 0,
+        /// <summary>
+        /// 标题放在图标下方（垂直）
+        /// </summary>
+        Vertical = 1,
+    }
+
+    /// <summary>
     /// 里程碑类型
     /// </summary>
     public enum TMilestoneType

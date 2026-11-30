@@ -59,11 +59,9 @@ namespace AntdUI
             has_check = false;
             if (dataTmp == null)
             {
-                ThreadState?.Dispose();
-                ThreadState = null;
                 if (visibleHeader && emptyHeader && columns != null && columns.Count > 0)
                 {
-                    var _rows = LayoutDesign(rect, new TempTable(new TempiColumn[0], new IRow[0], null), out bool Processing, out var Columns, out var ColWidth, out int LastRowIndex);
+                    var _rows = LayoutDesign(rect, new TempTable(new TempiColumn[0], new IRow[0], null), out var Columns, out var ColWidth, out int LastRowIndex);
                     rows = LayoutDesign(rect, _rows, Columns, ColWidth, LastRowIndex, out int x, out int y, out bool is_exceed);
                     ScrollBar.SetVrSize(is_exceed ? x : 0, y, rect);
                     return;
@@ -71,14 +69,13 @@ namespace AntdUI
             }
             else
             {
-                var _rows = LayoutDesign(rect, dataTmp, out bool Processing, out var Columns, out var ColWidth, out int LastRowIndex);
+                var _rows = LayoutDesign(rect, dataTmp, out var Columns, out var ColWidth, out int LastRowIndex);
                 if (Columns.Count > 0)
                 {
                     if (visibleHeader && EmptyHeader && _rows.Count == 0)
                     {
                         rows = LayoutDesign(rect, _rows, Columns, ColWidth, LastRowIndex, out int x, out int y, out bool is_exceed);
                         ScrollBar.SetVrSize(is_exceed ? x : 0, y, rect);
-                        ThreadState?.Dispose(); ThreadState = null;
                         return;
                     }
                     else if (_rows.Count > 0)
@@ -94,37 +91,17 @@ namespace AntdUI
                             }
                         }
                         ScrollBar.SetVrSize(is_exceed ? x : 0, y, rect);
-                        if (Processing && Config.HasAnimation(nameof(Table)))
-                        {
-                            if (ThreadState == null)
-                            {
-                                ThreadState = new AnimationTask(new AnimationLinearConfig(this, i =>
-                                {
-                                    AnimationStateValue = i / 100F;
-                                    Invalidate();
-                                    return true;
-                                }, 50, 100, 5));
-                            }
-                        }
-                        else
-                        {
-                            ThreadState?.Dispose();
-                            ThreadState = null;
-                        }
                         return;
                     }
                 }
             }
-            ThreadState?.Dispose();
-            ThreadState = null;
             ScrollBar.SetVrSize(0, 0, Rectangle.Empty);
             dividers = new DividerList[0];
             rows = null;
         }
 
-        List<RowTemplate?> LayoutDesign(Rectangle rect, TempTable dataTmp, out bool Processing, out List<Column> Columns, out Dictionary<int, object> ColWidth, out int LastRowIndex)
+        List<RowTemplate?> LayoutDesign(Rectangle rect, TempTable dataTmp, out List<Column> Columns, out Dictionary<int, object> ColWidth, out int LastRowIndex)
         {
-            int processing = 0;
             var col_width = new Dictionary<int, object>();
 
             #region 处理表头
@@ -196,7 +173,7 @@ namespace AntdUI
                 {
                     var cells = new List<CELL>(_columns.Count);
                     int check_count = 0;
-                    foreach (var column in _columns) AddRows(ref cells, ref processing, ref check_count, column, row, column.Key);
+                    foreach (var column in _columns) AddRows(ref cells, ref check_count, column, row, column.Key);
                     if (cells.Count > 0)
                     {
                         AddRows(ref _rows, cells.ToArray(), row, check_count);
@@ -210,7 +187,7 @@ namespace AntdUI
                 {
                     var cells = new List<CELL>(_columns.Count);
                     int check_count = 0;
-                    foreach (var column in _columns) AddRows(ref cells, ref processing, ref check_count, column, row, column.Key, true);
+                    foreach (var column in _columns) AddRows(ref cells, ref check_count, column, row, column.Key, true);
                     if (cells.Count > 0)
                     {
                         rowSummary++;
@@ -222,7 +199,6 @@ namespace AntdUI
             }
             dataOne = false;
             LastRowIndex = lastRowIndex;
-            Processing = processing > 0;
             Columns = _columns;
             ColWidth = col_width;
             return _rows;
@@ -1025,21 +1001,51 @@ namespace AntdUI
         #region 动画
 
         AnimationTask? ThreadState;
-        internal float AnimationStateValue = 0;
+        float AnimationStateValue = 0;
+        bool AnimationStateFlag = false;
+
+        internal float SetAnimationState()
+        {
+            AnimationStateFlag = true;
+            var can = Config.HasAnimation(nameof(Table));
+            if (can)
+            {
+                if (ThreadState == null)
+                {
+                    ThreadState = new AnimationTask(new AnimationLinearConfig(this, i =>
+                    {
+                        if (AnimationStateFlag)
+                        {
+                            AnimationStateFlag = false;
+                            AnimationStateValue = i / 100F;
+                            Invalidate();
+                            return true;
+                        }
+                        return false;
+                    }, 50, 100, 5).SetEndRCall().SetEnd(() => ThreadState = null));
+                }
+            }
+            else
+            {
+                ThreadState?.Dispose();
+                ThreadState = null;
+            }
+            return AnimationStateValue;
+        }
 
         #endregion
 
         float check_radius = 0F, check_border = 1F, check_mark_width = Checkbox.DefaultCheckMarkWidth;
-        void AddRows(ref List<CELL> cells, ref int processing, ref int check, Column column, IRow row, string key, bool summary = false)
+        void AddRows(ref List<CELL> cells, ref int check, Column column, IRow row, string key, bool summary = false)
         {
             if (summary)
             {
                 if (row.cells.TryGetValue(key, out var ov))
                 {
                     var value = OGetValue(ov, row.record, out var property, out var rv);
-                    AddRows(ref cells, ref processing, ref check, column, rv, value, property, summary);
+                    AddRows(ref cells, ref check, column, rv, value, property, summary);
                 }
-                else AddRows(ref cells, ref processing, ref check, column, null, null, null, summary);
+                else AddRows(ref cells, ref check, column, null, null, null, summary);
             }
             else
             {
@@ -1047,10 +1053,10 @@ namespace AntdUI
                 else if (row.cells.TryGetValue(key, out var ov))
                 {
                     var value = OGetValue(ov, row.record, out var property, out var rv);
-                    if (column.Render == null) AddRows(ref cells, ref processing, ref check, column, rv, value, property, summary);
-                    else AddRows(ref cells, ref processing, ref check, column, rv, column.Render(value, row.record, row.i), property, summary);
+                    if (column.Render == null) AddRows(ref cells, ref check, column, rv, value, property, summary);
+                    else AddRows(ref cells, ref check, column, rv, column.Render(value, row.record, row.i), property, summary);
                 }
-                else AddRows(ref cells, ref processing, ref check, column, null, column.Render?.Invoke(null, row.record, row.i), null, summary);
+                else AddRows(ref cells, ref check, column, null, column.Render?.Invoke(null, row.record, row.i), null, summary);
             }
         }
 
@@ -1059,15 +1065,14 @@ namespace AntdUI
         /// 添加行
         /// </summary>
         /// <param name="cells">列</param>
-        /// <param name="processing">动画</param>
         /// <param name="column">表头</param>
         /// <param name="ov">原始值</param>
         /// <param name="value">真值</param>
         /// <param name="prop">反射</param>
-        void AddRows(ref List<CELL> cells, ref int processing, ref int check, Column column, object? ov, object? value, PropertyDescriptor? prop, bool summary)
+        void AddRows(ref List<CELL> cells, ref int check, Column column, object? ov, object? value, PropertyDescriptor? prop, bool summary)
         {
             if (value == null) cells.Add(new TCellText(this, column, prop, ov, null));
-            else cells.Add(GetCELL(column, ref processing, ref check, ov, value, prop, summary));
+            else cells.Add(GetCELL(column, ref check, ov, value, prop, summary));
             if (ov is INotifyPropertyChanged notify)
             {
                 isMVVM = true;
@@ -1076,9 +1081,9 @@ namespace AntdUI
             }
         }
 
-        CELL GetCELL(Column column, ref int processing, ref int check, object? ov, object value, PropertyDescriptor? prop, bool summary)
+        CELL GetCELL(Column column, ref int check, object? ov, object value, PropertyDescriptor? prop, bool summary)
         {
-            if (summary) return AddCells(column, ref processing, ov, value, prop);
+            if (summary) return AddCells(column, ov, value, prop);
             else if (column is ColumnCheck columnCheck)
             {
                 //复选框
@@ -1102,13 +1107,13 @@ namespace AntdUI
                 return new TCellSwitch(this, columnSwitch, prop, ov, value_check, val_int);
             }
             else if (column is ColumnSelect columnSelect) return new TCellSelect(this, columnSelect, prop, ov, value);//键值类型
-            else return AddCells(column, ref processing, ov, value, prop);
+            else return AddCells(column, ov, value, prop);
         }
-        CELL AddCells(Column column, ref int processing, object? ov, object value, PropertyDescriptor? prop)
+        CELL AddCells(Column column, object? ov, object value, PropertyDescriptor? prop)
         {
             if (value is IList<ICell> icells)
             {
-                var tmp = new Template(this, column, prop, ov, ref processing, icells);
+                var tmp = new Template(this, column, prop, ov, icells);
                 foreach (var it in tmp.Value)
                 {
                     it.Changed = layout =>
@@ -1121,7 +1126,7 @@ namespace AntdUI
             }
             else if (value is ICell icell)
             {
-                var tmp = new Template(this, column, prop, ov, ref processing, new ICell[] { icell });
+                var tmp = new Template(this, column, prop, ov, new ICell[] { icell });
                 foreach (var it in tmp.Value)
                 {
                     it.Changed = layout =>
@@ -1132,7 +1137,7 @@ namespace AntdUI
                 }
                 return tmp;
             }
-            else if (column is TemplateColumn tc) return tc.CreateCell(this, tc, prop, ov, ref processing, value);
+            else if (column is TemplateColumn tc) return tc.CreateCell(this, tc, prop, ov, value);
             else return new TCellText(this, column, prop, ov, value);
         }
 

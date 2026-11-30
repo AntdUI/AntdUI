@@ -64,14 +64,6 @@ namespace AntdUI
 
         #region 阴影
 
-        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        [Obsolete("use InnerPadding"), Description("内边距"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(typeof(Padding), "0, 0, 0, 0"), Browsable(false)]
-        public Padding padding
-        {
-            get => InnerPadding;
-            set => InnerPadding = value;
-        }
-
         Padding _padding = new Padding(0);
         /// <summary>
         /// 内边距

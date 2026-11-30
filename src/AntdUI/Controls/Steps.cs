@@ -9,7 +9,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Design;
-using System.Drawing.Drawing2D;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -96,11 +95,101 @@ namespace AntdUI
                 OnPropertyChanged(nameof(Vertical));
             }
         }
+
+        TStepType type = TStepType.Default;
+        /// <summary>
+        /// 步骤条类型（默认 / 点状）
+        /// </summary>
+        [Description("步骤条类型"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TStepType.Default)]
+        public TStepType Type
+        {
+            get => type;
+            set
+            {
+                if (type == value) return;
+                type = value;
+                ChangeList(true);
+                if (value == TStepType.Milestone) OnRunAnimation();
+                OnPropertyChanged(nameof(Type));
+            }
+        }
+
+        TStepTitlePlacement titlePlacement = TStepTitlePlacement.Horizontal;
+        /// <summary>
+        /// 标题放置位置（水平放图标右侧 / 垂直放图标下方），仅默认与点状类型的横向布局生效
+        /// </summary>
+        [Description("标题放置位置"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TStepTitlePlacement.Horizontal)]
+        public TStepTitlePlacement TitlePlacement
+        {
+            get => titlePlacement;
+            set
+            {
+                if (titlePlacement == value) return;
+                titlePlacement = value;
+                ChangeList(true);
+                OnPropertyChanged(nameof(TitlePlacement));
+            }
+        }
+
+        float? percent;
+        /// <summary>
+        /// 当前步骤显示的进度（0-1），仅默认类型生效，当前步骤图标外围显示进度环
+        /// </summary>
+        [Description("当前步骤显示的进度(0-1)，仅默认类型生效"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        public float? Percent
+        {
+            get => percent;
+            set
+            {
+                if (percent == value) return;
+                percent = value;
+                Invalidate();
+                OnPropertyChanged(nameof(Percent));
+            }
+        }
+
+        int gap = 8;
+        /// <summary>
+        /// 间距
+        /// </summary>
+        [Description("间距"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(8)]
+        public int Gap
+        {
+            get => gap;
+            set
+            {
+                if (gap == value) return;
+                gap = value;
+                ChangeList(true);
+                OnPropertyChanged(nameof(Gap));
+            }
+        }
+
+        int lineWidth = 1;
+        /// <summary>
+        /// 间距
+        /// </summary>
+        [Description("线宽度"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(1)]
+        public int LineWidth
+        {
+            get => lineWidth;
+            set
+            {
+                if (lineWidth == value) return;
+                lineWidth = value;
+                ChangeList(true);
+                OnPropertyChanged(nameof(LineWidth));
+            }
+        }
+
+        #region 里程碑模式
+
         bool milestoneMode = false;
         /// <summary>
         /// 全新里程碑模式
         /// </summary>
-        [Description("全新里程碑模式"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        [Description("全新里程碑模式"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(false), Obsolete("use Type"), Browsable(false)]
         public bool MilestoneMode
         {
             get => milestoneMode;
@@ -108,8 +197,7 @@ namespace AntdUI
             {
                 if (milestoneMode == value) return;
                 milestoneMode = value;
-                ChangeList(true);
-                OnPropertyChanged(nameof(MilestoneMode));
+                if (value) Type = TStepType.Milestone;
             }
         }
 
@@ -178,28 +266,25 @@ namespace AntdUI
                 OnPropertyChanged(nameof(MilestoneTimeFormat));
             }
         }
-        int milestoneTimelineThickness = 16;
+
+        int? milestoneTimelineThickness = 10;
         /// <summary>
         /// 里程碑时间轴的显示厚度
         /// </summary>
-        [Description("里程碑时间轴的显示厚度"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(16)]
-        public int MilestoneTimelineThickness
+        [Description("里程碑时间轴的显示厚度"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(10)]
+        public int? MilestoneTimelineThickness
         {
-            get => milestoneTimelineThickness; set
+            get => milestoneTimelineThickness;
+            set
             {
                 if (milestoneTimelineThickness == value) return;
-                if (value < 8) value = 8;
-                else if (value > 18) value = 18;
                 milestoneTimelineThickness = value;
                 ChangeList(true);
                 OnPropertyChanged(nameof(MilestoneTimelineThickness));
             }
         }
-        /// <summary>
-        /// 间距
-        /// </summary>
-        [Description("间距"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(8)]
-        public int Gap { get; set; } = 8;
+
+        #endregion
 
         StepsItemCollection? items;
         /// <summary>
@@ -277,6 +362,7 @@ namespace AntdUI
             canPrint = false;
             return false;
         }
+
         internal void ChangeList(bool print = false)
         {
             if (CanLayout(out var canPrint))
@@ -284,142 +370,346 @@ namespace AntdUI
                 var rect = ClientRectangle.DeflateRect(Padding);
                 this.GDI(g =>
                 {
-                    int gap = (int)(Gap * Dpi), split = (!milestoneMode ? 1 : milestoneTimelineThickness) * (int)Dpi;
-                    var _splits = new List<RectangleF>(items!.Count);
-                    using (var font_description = Font.GetFont(0.875F))
-                    {
-                        int gap2 = gap * 2;
-                        int i = 0, ri = 0, count = 0;
-                        foreach (var it in items)
-                        {
-                            it.PARENT = this;
-                            if (it.Visible) count++;
-                        }
-                        if (vertical)
-                        {
-                            if (milestoneMode) rect.X += (int)(milestoneTimelineThickness * Dpi);
-                            int t_height_one = rect.Height / count, iod = 0;
-                            foreach (var it in items)
-                            {
-                                if (it.Visible)
-                                {
-                                    it.TitleSize = g.MeasureText(string.IsNullOrEmpty(it.GetTitle) ? "T" : it.GetTitle, Font);
-                                    int ico_size = !milestoneMode ? (int)(it.TitleSize.Height * 1.6F) : (int)(milestoneTimelineThickness * 2F);
-                                    if (milestoneMode && ico_size > rect.Width) ico_size = rect.Width;
-                                    it.pen_w = it.TitleSize.Height * 0.136F;
-                                    int width_one = it.TitleSize.Width + gap, height_one = ico_size, width_ex = 0;
-
-                                    if (it.showSub)
-                                    {
-                                        it.SubTitleSize = g.MeasureText(it.SubTitle, Font);
-                                        height_one += it.SubTitleSize.Height;
-                                    }
-                                    if (it.showDescription)
-                                    {
-                                        it.DescriptionSize = g.MeasureText(it.Description, font_description);
-                                        width_ex = it.DescriptionSize.Width;
-                                    }
-
-                                    int centery = rect.Y + t_height_one * i + t_height_one / 2;//居中X
-                                    it.title_rect = new Rectangle(rect.X + gap + ico_size + (!milestoneMode ? 0 : milestoneTimelineThickness), centery - height_one / 2, it.TitleSize.Width, height_one);
-                                    int read_y = it.title_rect.Y - gap - ico_size;
-
-                                    it.ico_rect = new Rectangle(rect.X, it.title_rect.Y + (it.title_rect.Height - ico_size) / 2, ico_size, ico_size);
-
-                                    int tmp_max_width = it.title_rect.Width, tmp_max_height = it.ico_rect.Height, tmp_max_wr = it.title_rect.Right;
-
-                                    if (it.showSub)
-                                    {
-                                        it.subtitle_rect = new Rectangle(it.title_rect.X + it.TitleSize.Width + gap, it.title_rect.Y, it.SubTitleSize.Width, height_one);
-                                        tmp_max_width = it.subtitle_rect.Width + it.title_rect.Width;
-                                        tmp_max_wr = it.subtitle_rect.Right;
-                                    }
-                                    if (it.showDescription)
-                                    {
-                                        it.description_rect = new Rectangle(it.title_rect.X, it.title_rect.Y + (height_one - it.TitleSize.Height) / 2 + it.TitleSize.Height + gap / 2, it.DescriptionSize.Width, it.DescriptionSize.Height);
-                                        if (it.description_rect.Width > tmp_max_width)
-                                        {
-                                            tmp_max_width = it.description_rect.Width;
-                                            tmp_max_wr = it.description_rect.Right;
-                                        }
-                                        tmp_max_height += it.DescriptionSize.Height;
-                                    }
-                                    it.rect = new Rectangle(it.ico_rect.X - gap, it.ico_rect.Y - gap, tmp_max_wr - it.ico_rect.X + gap2, tmp_max_height + gap2);
-
-                                    if (ri > 0)
-                                    {
-                                        var old = items[iod];
-                                        if (old != null) _splits.Add(new RectangleF(it.ico_rect.X + (ico_size - split) / 2F, !milestoneMode ? old.ico_rect.Bottom + gap : old.ico_rect.Bottom - (old.ico_rect.Height / 2), split, !milestoneMode ? it.ico_rect.Y - old.ico_rect.Bottom - gap2 : it.ico_rect.Y - old.ico_rect.Bottom - gap2 + it.ico_rect.Height));
-                                    }
-                                    i++;
-                                    iod = ri;
-                                }
-                                ri++;
-                            }
-                        }
-                        else
-                        {
-                            //横向
-                            int read_width = MaxHeight(g, font_description, gap, out var maxHeight);
-                            if (milestoneMode) read_width = rect.Height;
-                            int sp = (rect.Width - read_width) / count, spline = sp - gap;
-                            int has_x = milestoneMode ? rect.X + gap / 2 : rect.X + sp / 2;
-                            count -= 1;
-                            foreach (var it in items)
-                            {
-                                if (it.Visible)
-                                {
-                                    int icon_size = it.IconSize ?? (!milestoneMode ? (int)(it.TitleSize.Height * 1.6F) : (int)(milestoneTimelineThickness * 2F));
-                                    if (milestoneMode && icon_size > read_width) icon_size = read_width;
-                                    int y = rect.Y + (rect.Height - maxHeight) / 2;
-                                    it.ico_rect = new Rectangle(has_x + (!milestoneMode ? 0 : 16), y + (it.TitleSize.Height - icon_size) / 2, icon_size, icon_size);
-                                    it.title_rect = new Rectangle(it.ico_rect.Right + gap2, !milestoneMode ? y : y - it.TitleSize.Height, it.TitleSize.Width, it.TitleSize.Height);
-
-                                    int tmp_max_height = it.ico_rect.Height;
-                                    if (it.showSub) it.subtitle_rect = new Rectangle(it.title_rect.X + it.TitleSize.Width + gap, it.title_rect.Y, it.SubTitleSize.Width, it.title_rect.Height);
-
-                                    if (it.showDescription)
-                                    {
-                                        it.description_rect = new Rectangle(it.title_rect.X, !milestoneMode ? it.title_rect.Bottom + gap / 2 : y + split + gap, it.DescriptionSize.Width, it.DescriptionSize.Height);
-                                        tmp_max_height += it.DescriptionSize.Height;
-                                    }
-
-                                    it.rect = new Rectangle(it.ico_rect.X - gap, it.ico_rect.Y - gap, it.ReadWidth + gap2, tmp_max_height + gap2);
-                                    if (spline > 0 && i < count) _splits.Add(new RectangleF(!milestoneMode ? it.rect.Right - gap : it.ico_rect.Right - (it.ico_rect.Width / 2), it.ico_rect.Y + (it.ico_rect.Height - split) / 2F, spline + (!milestoneMode ? 0 : icon_size * 1.5F), split));
-                                    has_x += it.ReadWidth + sp;
-                                    i++;
-                                }
-                                ri++;
-                            }
-                        }
-                    }
-                    splits = _splits.ToArray();
+                    if (type == TStepType.Milestone) LayoutMilestone(g, rect);
+                    else if (vertical) LayoutVertical(g, rect);
+                    else LayoutHorizontal(g, rect);
                 });
             }
             if (print && canPrint) Invalidate();
         }
 
-        int MaxHeight(Canvas g, Font font_description, int gap, out int height)
+        #endregion
+
+        #region 布局
+
+        /// <summary>
+        /// 垂直方向布局（默认 / 点状）
+        /// </summary>
+        void LayoutVertical(Canvas g, Rectangle rect)
+        {
+            int gap = (int)(Gap * Dpi), gap2 = gap * 2, split = (int)(lineWidth * Dpi);
+            bool isDot = type == TStepType.Dot;
+            var _splits = new List<SplitLine>(items!.Count);
+            using (var font_description = Font.GetFont(0.875F))
+            {
+                int i = 0, ri = 0, count = 0, iod = 0;
+                foreach (var it in items)
+                {
+                    it.PARENT = this;
+                    if (it.Visible) count++;
+                }
+                if (count == 0) return;
+                int t_height_one = rect.Height / count;
+                foreach (var it in items)
+                {
+                    if (it.Visible)
+                    {
+                        MeasureItem(g, it, font_description);
+                        int ico_size = IconSizeOf(it, isDot);
+                        int height_one = ico_size;
+
+                        if (it.showSub) height_one += it.SubTitleSize.Height;
+
+                        int centery = rect.Y + t_height_one * i + t_height_one / 2;//居中Y
+                        it.title_rect = new Rectangle(rect.X + gap + ico_size, centery - height_one / 2, it.TitleSize.Width, height_one);
+                        it.ico_rect = new Rectangle(rect.X, it.title_rect.Y + (it.title_rect.Height - ico_size) / 2, ico_size, ico_size);
+
+                        int tmp_max_width = it.title_rect.Width, tmp_max_height = it.ico_rect.Height, tmp_max_wr = it.title_rect.Right;
+
+                        if (it.showSub)
+                        {
+                            it.subtitle_rect = new Rectangle(it.title_rect.X + it.TitleSize.Width + gap, it.title_rect.Y, it.SubTitleSize.Width, height_one);
+                            tmp_max_width = it.subtitle_rect.Width + it.title_rect.Width;
+                            tmp_max_wr = it.subtitle_rect.Right;
+                        }
+                        if (it.showDescription)
+                        {
+                            it.description_rect = new Rectangle(it.title_rect.X, it.title_rect.Y + (height_one - it.TitleSize.Height) / 2 + it.TitleSize.Height + gap / 2, it.DescriptionSize.Width, it.DescriptionSize.Height);
+                            if (it.description_rect.Width > tmp_max_width)
+                            {
+                                tmp_max_width = it.description_rect.Width;
+                                tmp_max_wr = it.description_rect.Right;
+                            }
+                            tmp_max_height += it.DescriptionSize.Height;
+                        }
+                        it.rect = new Rectangle(it.ico_rect.X - gap, it.ico_rect.Y - gap, tmp_max_wr - it.ico_rect.X + gap2, tmp_max_height + gap2);
+
+                        if (ri > 0)
+                        {
+                            var old = items[iod];
+                            if (old != null) _splits.Add(new SplitLine(new RectangleF(it.ico_rect.X + (ico_size - split) / 2F, old.ico_rect.Bottom, split, it.ico_rect.Y - old.ico_rect.Bottom), iod));
+                        }
+                        i++;
+                        iod = ri;
+                    }
+                    ri++;
+                }
+            }
+            foreach (var it in _splits) it.ZoomVertical(gap, gap2);
+            splits = _splits.ToArray();
+        }
+
+        /// <summary>
+        /// 横向布局（默认 / 点状），含标题放置位置
+        /// </summary>
+        void LayoutHorizontal(Canvas g, Rectangle rect)
+        {
+            int gap = (int)(Gap * Dpi), gap2 = gap * 2, split = (int)(lineWidth * Dpi);
+            bool isDot = type == TStepType.Dot;
+            bool labelVertical = isDot || titlePlacement == TStepTitlePlacement.Vertical;
+            var _splits = new List<SplitLine>();
+
+            using (var font_description = Font.GetFont(0.875F))
+            {
+                var entries = new List<StepsItem>();
+                foreach (var it in items!)
+                {
+                    it.PARENT = this;
+                    if (it.Visible) entries.Add(it);
+                }
+                int n = entries.Count;
+                if (n == 0)
+                {
+                    splits = _splits.ToArray();
+                    return;
+                }
+
+                //测量与自然宽度
+                int iconMax = 0, blockMax = 0, titleMaxH = 0, descMaxH = 0;
+                bool hasDesc = false;
+                var widths = new int[n];
+                int natural = 0;
+                for (int index = 0; index < n; index++)
+                {
+                    var en = entries[index];
+                    MeasureItem(g, en, font_description);
+                    int icon = IconSizeOf(en, isDot);
+                    if (icon > iconMax) iconMax = icon;
+                    int trow = en.TitleSize.Width + (en.showSub ? gap + en.SubTitleSize.Width : 0);
+                    int descW = en.showDescription ? en.DescriptionSize.Width : 0;
+                    if (en.TitleSize.Height > titleMaxH) titleMaxH = en.TitleSize.Height;
+                    if (en.showDescription)
+                    {
+                        hasDesc = true;
+                        if (en.DescriptionSize.Height + gap / 2 > descMaxH) descMaxH = en.DescriptionSize.Height + gap / 2;
+                    }
+                    int wE;
+                    if (labelVertical)
+                    {
+                        wE = Math.Max(icon, Math.Max(trow, descW));
+                        int blockH = icon + gap + en.TitleSize.Height + (en.showDescription ? gap / 2 + en.DescriptionSize.Height : 0);
+                        if (blockH > blockMax) blockMax = blockH;
+                    }
+                    else
+                    {
+                        wE = icon + gap2 + Math.Max(trow, descW);
+                        en.ReadWidth = wE;
+                    }
+                    widths[index] = wE;
+                    natural += wE;
+                }
+
+                int yRow = rect.Y + (rect.Height - (titleMaxH + (hasDesc ? descMaxH : 0))) / 2;//标题水平放置时的行基准
+                float blockTop = rect.Y + (rect.Height - blockMax) / 2F;                        //标题垂直放置时的块基准
+                float lineY = blockTop + iconMax / 2F;
+
+                int sp = n > 0 ? (rect.Width - natural) / n : 0;
+                if (sp < 0) sp = 0;
+                float x = rect.X + sp / 2F;
+                float? line_from = null;
+                int line_from_index = -1;
+
+                for (int index = 0; index < n; index++)
+                {
+                    var en = entries[index];
+                    int idx = ItemIndexOf(en);
+                    int icon = IconSizeOf(en, isDot);
+                    int wE = widths[index];
+
+                    if (labelVertical)
+                    {
+                        //标题放图标下方
+                        en.ico_rect = new Rectangle((int)(x + (wE - icon) / 2F), (int)(lineY - icon / 2F), icon, icon);
+                        int tY = (int)(blockTop + iconMax + gap);
+                        int combined = en.TitleSize.Width + (en.showSub ? gap + en.SubTitleSize.Width : 0);
+                        int tx = (int)(x + (wE - combined) / 2F);
+                        en.title_rect = new Rectangle(tx, tY, en.TitleSize.Width, en.TitleSize.Height);
+                        if (en.showSub) en.subtitle_rect = new Rectangle(en.title_rect.Right + gap, tY, en.SubTitleSize.Width, en.TitleSize.Height);
+                        if (en.showDescription) en.description_rect = new Rectangle((int)(x + (wE - en.DescriptionSize.Width) / 2F), tY + en.TitleSize.Height + gap / 2, en.DescriptionSize.Width, en.DescriptionSize.Height);
+                        en.rect = new Rectangle((int)(x - gap / 2F), (int)blockTop, wE + gap, blockMax + gap);
+
+                        float cy = en.ico_rect.Y + icon / 2F;
+                        if (line_from.HasValue) AddSplit(_splits, line_from.Value, en.ico_rect.X, cy, split, line_from_index);
+                        line_from = en.ico_rect.Right;
+                    }
+                    else
+                    {
+                        //标题放图标右侧
+                        en.ico_rect = new Rectangle((int)x, yRow + (en.TitleSize.Height - icon) / 2, icon, icon);
+                        en.title_rect = new Rectangle(en.ico_rect.Right + gap2, yRow, en.TitleSize.Width, en.TitleSize.Height);
+                        if (en.showSub) en.subtitle_rect = new Rectangle(en.title_rect.Right + gap, yRow, en.SubTitleSize.Width, en.TitleSize.Height);
+                        if (en.showDescription) en.description_rect = new Rectangle(en.title_rect.X, en.title_rect.Bottom + gap / 2, en.DescriptionSize.Width, en.DescriptionSize.Height);
+                        en.rect = new Rectangle(en.ico_rect.X - gap, en.ico_rect.Y - gap, en.ReadWidth + gap2, icon + (en.showDescription ? en.DescriptionSize.Height : 0) + gap2);
+
+                        float cy = en.ico_rect.Y + icon / 2F;
+                        if (line_from.HasValue) AddSplit(_splits, line_from.Value, en.ico_rect.X, cy, split, line_from_index);
+                        line_from = en.showSub ? en.subtitle_rect.Right : en.title_rect.Right;
+                    }
+                    line_from_index = idx;
+                    x += wE + sp;
+                }
+            }
+            foreach (var it in _splits) it.ZoomHorizontal(gap, gap2);
+            splits = _splits.ToArray();
+        }
+
+        /// <summary>
+        /// 里程碑模式布局
+        /// </summary>
+        void LayoutMilestone(Canvas g, Rectangle rect)
+        {
+            int gap = (int)(Gap * Dpi), gap2 = gap * 2, split = (int)((milestoneTimelineThickness ?? lineWidth) * Dpi), split2 = split * 2;
+            var _splits = new List<SplitLine>(items!.Count);
+            using (var font_description = Font.GetFont(0.875F))
+            {
+                int i = 0, ri = 0, count = 0;
+                foreach (var it in items)
+                {
+                    it.PARENT = this;
+                    if (it.Visible) count++;
+                }
+                if (count == 0) return;
+                if (vertical)
+                {
+                    rect.X += split;
+                    int t_height_one = rect.Height / count, iod = 0;
+                    foreach (var it in items)
+                    {
+                        if (it.Visible)
+                        {
+                            MeasureItem(g, it, font_description);
+                            int ico_size = split2;
+                            if (ico_size > rect.Width) ico_size = rect.Width;
+                            int height_one = ico_size;
+
+                            if (it.showSub) height_one += it.SubTitleSize.Height;
+
+                            int centery = rect.Y + t_height_one * i + t_height_one / 2;//居中X
+                            it.title_rect = new Rectangle(rect.X + gap + ico_size + split, centery - height_one / 2, it.TitleSize.Width, height_one);
+
+                            it.ico_rect = new Rectangle(rect.X, it.title_rect.Y + (it.title_rect.Height - ico_size) / 2, ico_size, ico_size);
+
+                            int tmp_max_width = it.title_rect.Width, tmp_max_height = it.ico_rect.Height, tmp_max_wr = it.title_rect.Right;
+
+                            if (it.showSub)
+                            {
+                                it.subtitle_rect = new Rectangle(it.title_rect.X + it.TitleSize.Width + gap, it.title_rect.Y, it.SubTitleSize.Width, height_one);
+                                tmp_max_width = it.subtitle_rect.Width + it.title_rect.Width;
+                                tmp_max_wr = it.subtitle_rect.Right;
+                            }
+                            if (it.showDescription)
+                            {
+                                it.description_rect = new Rectangle(it.title_rect.X, it.title_rect.Y + (height_one - it.TitleSize.Height) / 2 + it.TitleSize.Height + gap / 2, it.DescriptionSize.Width, it.DescriptionSize.Height);
+                                if (it.description_rect.Width > tmp_max_width)
+                                {
+                                    tmp_max_width = it.description_rect.Width;
+                                    tmp_max_wr = it.description_rect.Right;
+                                }
+                                tmp_max_height += it.DescriptionSize.Height;
+                            }
+                            it.rect = new Rectangle(it.ico_rect.X - gap, it.ico_rect.Y - gap, tmp_max_wr - it.ico_rect.X + gap2, tmp_max_height + gap2);
+
+                            if (ri > 0)
+                            {
+                                var old = items[iod];
+                                if (old != null) _splits.Add(new SplitLine(new RectangleF(it.ico_rect.X + (ico_size - split) / 2F, old.ico_rect.Bottom, split, it.ico_rect.Y - old.ico_rect.Bottom), iod));
+                            }
+                            i++;
+                            iod = ri;
+                        }
+                        ri++;
+                    }
+                }
+                else
+                {
+                    //横向
+                    int read_width = MeasureItems(g, font_description, gap, true, out var maxHeight);
+                    read_width = rect.Height;
+                    int sp = (rect.Width - read_width) / count, spline = sp - gap;
+                    int has_x = rect.X + gap / 2;
+                    count -= 1;
+                    float? line_from = null;
+                    foreach (var it in items)
+                    {
+                        if (it.Visible)
+                        {
+                            int icon_size = it.IconSize ?? split2;
+                            if (icon_size > read_width) icon_size = read_width;
+                            int y = rect.Y + (rect.Height - maxHeight) / 2;
+                            it.ico_rect = new Rectangle(has_x + 16, y + (it.TitleSize.Height - icon_size) / 2, icon_size, icon_size);
+                            it.title_rect = new Rectangle(it.ico_rect.Right + gap2, y - it.TitleSize.Height, it.TitleSize.Width, it.TitleSize.Height);
+
+                            int tmp_max_height = it.ico_rect.Height;
+                            if (it.showSub) it.subtitle_rect = new Rectangle(it.title_rect.X + it.TitleSize.Width + gap, it.title_rect.Y, it.SubTitleSize.Width, it.title_rect.Height);
+
+                            if (it.showDescription)
+                            {
+                                it.description_rect = new Rectangle(it.title_rect.X, y + split + gap, it.DescriptionSize.Width, it.DescriptionSize.Height);
+                                tmp_max_height += it.DescriptionSize.Height;
+                            }
+
+                            it.rect = new Rectangle(it.ico_rect.X - gap, it.ico_rect.Y - gap, it.ReadWidth + gap2, tmp_max_height + gap2);
+                            if (line_from.HasValue) _splits.Add(new SplitLine(new RectangleF(line_from.Value, it.ico_rect.Y + (it.ico_rect.Height - split) / 2F, it.ico_rect.Right - line_from.Value, split), i));
+                            line_from = it.ico_rect.Right;
+                            has_x += it.ReadWidth + sp;
+                            i++;
+                        }
+                        ri++;
+                    }
+                }
+            }
+            splits = _splits.ToArray();
+        }
+
+        #region 布局辅助
+
+        /// <summary>
+        /// 条目在集合中的序号
+        /// </summary>
+        int ItemIndexOf(StepsItem it)
+        {
+            if (items == null) return 0;
+            int i = 0;
+            foreach (var tmp in items)
+            {
+                if (tmp == it) return i;
+                i++;
+            }
+            return 0;
+        }
+
+        int IconSizeOf(StepsItem it, bool isDot) => it.IconSize ?? (isDot ? DotSizeOf(it) : (int)(it.TitleSize.Height * 1.6F));
+
+        int DotSizeOf(StepsItem it) => Math.Max((int)(it.TitleSize.Height * 0.45F), (int)(10 * Dpi));
+
+        void MeasureItem(Canvas g, StepsItem it, Font font_description)
+        {
+            it.TitleSize = g.MeasureText(it.GetTitle ?? "T", Font);
+            if (it.showSub) it.SubTitleSize = g.MeasureText(it.SubTitle, Font);
+            if (it.showDescription) it.DescriptionSize = g.MeasureText(it.Description, font_description);
+        }
+
+        int MeasureItems(Canvas g, Font font_description, int gap, bool isMilestone, out int height)
         {
             int w = 0, temp_t = 0, temp = 0;
-            foreach (var it in Items)
+            foreach (var it in items!)
             {
                 if (it.Visible)
                 {
-                    #region 计算
-
-                    it.TitleSize = g.MeasureText(string.IsNullOrEmpty(it.GetTitle) ? "T" : it.GetTitle, Font);
-                    if (it.showSub) it.SubTitleSize = g.MeasureText(it.SubTitle, Font);
-                    if (it.showDescription) it.DescriptionSize = g.MeasureText(it.Description, font_description);
-
+                    MeasureItem(g, it, font_description);
                     int icon_size = it.IconSize ?? (int)(it.TitleSize.Height * 1.6F);
                     int width_top = it.TitleSize.Width + (it.showSub ? it.SubTitleSize.Width : 0), width_buttom = (it.showDescription ? it.DescriptionSize.Width : 0);
-
-                    it.ReadWidth = icon_size + gap + (!milestoneMode ? width_top > width_buttom ? width_top : width_buttom : 0);
-
-                    #endregion
-
-                    it.pen_w = it.TitleSize.Height * 0.136F;
+                    it.ReadWidth = icon_size + gap + (isMilestone ? 0 : width_top > width_buttom ? width_top : width_buttom);
                     w += it.ReadWidth;
                     if (temp_t == 0) temp_t = it.TitleSize.Height;
                     if (temp == 0 && it.showDescription) temp = it.DescriptionSize.Height + gap / 2;
@@ -429,7 +719,15 @@ namespace AntdUI
             return w;
         }
 
-        RectangleF[] splits = new RectangleF[0];
+        static void AddSplit(List<SplitLine> list, float x1, float x2, float cy, float split, int index)
+        {
+            if (x2 - x1 <= 1) return;
+            list.Add(new SplitLine(new RectangleF(x1, cy - split / 2F, x2 - x1, split), index));
+        }
+
+        SplitLine[] splits = new SplitLine[0];
+
+        #endregion
 
         #endregion
 
@@ -445,175 +743,120 @@ namespace AntdUI
                 base.OnDraw(e);
                 return;
             }
-            var g = e.Canvas;
-            Color color_fore = fore ?? Colour.Text.Get(ColorScheme, nameof(Steps), Name);
-            using (var brush_fore = new SolidBrush(color_fore))
-            using (var brush_primarybg = new SolidBrush(Colour.PrimaryBg.Get(ColorScheme, nameof(Steps), Name)))
-            using (var brush_primary = new SolidBrush(Colour.Primary.Get(ColorScheme, nameof(Steps), Name)))
-            using (var brush_primary_fore = new SolidBrush(Colour.PrimaryColor.Get(ColorScheme, nameof(Steps), Name)))
-            using (var brush_fore2 = new SolidBrush(Colour.TextTertiary.Get(ColorScheme, nameof(Steps), Name)))
-            using (var brush_fore3 = new SolidBrush(Colour.TextSecondary.Get(ColorScheme, nameof(Steps), Name)))
-            using (var brush_bg2 = new SolidBrush(Colour.FillSecondary.Get(ColorScheme, nameof(Steps), Name)))
-            using (var font_description = Font.GetFont(0.875F))
+            switch (type)
             {
-                using (var brush_split = new SolidBrush(Colour.Split.Get(ColorScheme, nameof(Steps), Name)))
-                {
-                    for (int sp = 0; sp < splits.Length; sp++)
-                    {
-                        RectangleF rect = splits[sp];
-                        if (sp < current) g.Fill(brush_primary, rect);
-                        else g.Fill(brush_split, rect);
-
-                        if (milestoneMode && (milestoneCurrentCompleted ? sp == current : sp == current - 1 && current > 0))
-                        {
-                            using (var path = new GraphicsPath())
-                            {
-                                path.AddRectangle(rect);
-                                var alpha = 100 * (1F - AnimationLoadingValue);
-                                using (var brush_prog = new SolidBrush(Helper.ToColor(alpha, Colour.TextBase.Get(ColorScheme, nameof(Progress), Name))))
-                                {
-                                    var state = g.Save();
-                                    if (vertical)
-                                        g.SetClip(new RectangleF(rect.X, rect.Y, rect.Width, rect.Height * AnimationLoadingValue));
-                                    else
-                                        g.SetClip(new RectangleF(rect.X, rect.Y, rect.Width * AnimationLoadingValue, rect.Height));
-                                    g.Fill(brush_prog, path);
-                                    g.Restore(state);
-                                }
-                            }
-                        }
-                    }
-                }
-
-                int i = 0;
-                foreach (var it in items)
-                {
-                    if (it.Visible)
-                    {
-                        Color ccolor;
-                        if (i == current)
-                        {
-                            switch (status)
-                            {
-                                case TStepState.Finish:
-                                    g.DrawText(it.GetTitle, Font, brush_fore, it.title_rect, stringLeft);
-                                    g.DrawText(it.SubTitle, Font, brush_fore2, it.subtitle_rect, stringLeft);
-                                    g.DrawText(it.Description, font_description, brush_fore2, it.description_rect, stringLeft);
-                                    ccolor = brush_primary.Color;
-                                    break;
-                                case TStepState.Wait:
-                                    g.DrawText(it.GetTitle, Font, brush_fore2, it.title_rect, stringLeft);
-                                    g.DrawText(it.SubTitle, Font, brush_fore2, it.subtitle_rect, stringLeft);
-                                    g.DrawText(it.Description, font_description, brush_fore2, it.description_rect, stringLeft);
-                                    ccolor = brush_fore2.Color;
-                                    break;
-                                case TStepState.Error:
-                                    using (var brush_error = new SolidBrush(Colour.Error.Get(ColorScheme, nameof(Steps), Name)))
-                                    {
-                                        g.DrawText(it.GetTitle, Font, brush_error, it.title_rect, stringLeft);
-                                        g.DrawText(it.SubTitle, Font, brush_fore2, it.subtitle_rect, stringLeft);
-                                        g.DrawText(it.Description, font_description, brush_error, it.description_rect, stringLeft);
-                                        ccolor = brush_error.Color;
-                                    }
-                                    break;
-                                case TStepState.Process:
-                                default:
-
-                                    g.DrawText(it.GetTitle, Font, brush_fore, it.title_rect, stringLeft);
-                                    g.DrawText(it.SubTitle, Font, brush_fore2, it.subtitle_rect, stringLeft);
-                                    g.DrawText(it.Description, font_description, brush_fore, it.description_rect, stringLeft);
-
-                                    ccolor = brush_primary.Color;
-                                    break;
-                            }
-                        }
-                        else if (i < current)
-                        {
-                            //过
-                            g.DrawText(it.GetTitle, Font, milestoneMode ? brush_primary : brush_fore, it.title_rect, stringLeft);
-                            g.DrawText(it.SubTitle, Font, brush_fore2, it.subtitle_rect, stringLeft);
-                            g.DrawText(it.Description, font_description, milestoneMode ? brush_fore : brush_fore2, it.description_rect, stringLeft);
-                            ccolor = brush_primary.Color;
-                        }
-                        else
-                        {
-                            //未
-                            g.DrawText(it.GetTitle, Font, brush_fore2, it.title_rect, stringLeft);
-                            g.DrawText(it.SubTitle, Font, brush_fore2, it.subtitle_rect, stringLeft);
-                            g.DrawText(it.Description, font_description, brush_fore2, it.description_rect, stringLeft);
-                            ccolor = brush_fore2.Color;
-                        }
-                        if (milestoneMode)
-                        {
-                            Rectangle rect = it.ico_rect;
-                            int space = i == current ? milestoneTimelineThickness : (int)(milestoneTimelineThickness / 1.35f);
-                            rect.Inflate(space, space);
-
-                            using (var brush_dotback = new SolidBrush(BackColor != Color.Transparent ? BackColor : Colour.BgBase.Get(ColorScheme, nameof(Steps), Name)))
-                            {
-                                g.FillEllipse(brush_dotback, rect);
-                            }
-
-                            rect = it.ico_rect;
-                            space = i == current ? (int)(milestoneTimelineThickness / 1.5f) : milestoneTimelineThickness / 2;
-
-                            rect.Inflate(space, space);
-                            if (it.BackColor != null) brush_primary.Color = it.BackColor.Value;
-                            g.FillEllipse(i > current ? brush_primarybg : brush_primary, rect);
-                            float sizeF = 8F * Dpi;
-                            rect.Inflate((int)sizeF, (int)sizeF);
-                            if (i == current)
-                            {
-                                float max = rect.Width * AnimationLoadingValue, alpha = 255 * (1F - AnimationLoadingValue);
-                                g.DrawEllipse(Helper.ToColor(alpha, brush_primary.Color), sizeF, new RectangleF(rect.X + (rect.Width - max) / 2F, rect.Y + (rect.Height - max) / 2F, max, max));
-                            }
-
-                        }
-                        if (PaintIcon(g, it, !milestoneMode ? ccolor : it.ForeColor ?? Color.White, i == current))
-                        {
-                            using (var font_Id = Font.GetFont(1.5F))
-                            {
-                                if (i == current)
-                                {
-                                    switch (status)
-                                    {
-                                        case TStepState.Finish:
-                                            g.PaintIconCore(it.ico_rect, SvgDb.IcoSuccess, brush_primary.Color, brush_primarybg.Color);
-                                            break;
-                                        case TStepState.Wait:
-                                            g.FillEllipse(brush_bg2, it.ico_rect);
-                                            g.DrawText((i + 1).ToString(), font_Id, brush_fore3, it.ico_rect, stringCenter);
-                                            break;
-                                        case TStepState.Error:
-                                            g.PaintIconCore(it.ico_rect, SvgDb.IcoError, Colour.ErrorColor.Get(ColorScheme, nameof(Steps), Name), Colour.Error.Get(ColorScheme, nameof(Steps), Name));
-                                            break;
-                                        case TStepState.Process:
-                                        default:
-                                            g.FillEllipse(brush_primary, it.ico_rect);
-                                            g.DrawText((i + 1).ToString(), font_Id, brush_primary_fore, it.ico_rect, stringCenter);
-                                            break;
-                                    }
-                                }
-                                else if (i < current) g.PaintIconCore(it.ico_rect, SvgDb.IcoSuccess, brush_primary.Color, brush_primarybg.Color);
-                                else
-                                {
-                                    g.FillEllipse(brush_bg2, it.ico_rect);
-                                    g.DrawText((i + 1).ToString(), font_Id, brush_fore3, it.ico_rect, stringCenter);
-                                }
-                            }
-                        }
-                        i++;
-                    }
-                }
+                case TStepType.Dot:
+                    PaintSplits(e.Canvas);
+                    PaintDotMode(e.Canvas);
+                    break;
+                case TStepType.Milestone:
+                    PaintMilestone(e.Canvas);
+                    break;
+                default:
+                    PaintSplits(e.Canvas);
+                    PaintDefaultMode(e.Canvas);
+                    break;
             }
             base.OnDraw(e);
+        }
+
+        void PaintTexts(Canvas g, StepsItem it, int i, Font font_description, SolidBrush Fore, SolidBrush Fore2, SolidBrush Error, out Color c_icon)
+        {
+            Brush b_title, b_sub, b_desc;
+            if (i < current)
+            {
+                //已完成
+                b_title = Fore;
+                b_sub = Fore2;
+                b_desc = Fore2;
+                c_icon = Colour.Primary.Get(ColorScheme, nameof(Steps), Name);
+            }
+            else if (i > current)
+            {
+                //未开始
+                b_title = Fore2;
+                b_sub = Fore2;
+                b_desc = Fore2;
+                c_icon = Fore2.Color;
+            }
+            else
+            {
+                //当前步骤
+                b_sub = Fore2;
+                switch (status)
+                {
+                    case TStepState.Finish:
+                        b_title = Fore;
+                        b_desc = Fore2;
+                        c_icon = Colour.Primary.Get(ColorScheme, nameof(Steps), Name);
+                        break;
+                    case TStepState.Wait:
+                        b_title = Fore2;
+                        b_desc = Fore2;
+                        c_icon = Fore2.Color;
+                        break;
+                    case TStepState.Error:
+                        b_title = Error;
+                        b_desc = Error;
+                        c_icon = Error.Color;
+                        break;
+                    case TStepState.Process:
+                    default:
+                        b_title = Fore;
+                        b_desc = Fore;
+                        c_icon = Colour.Primary.Get(ColorScheme, nameof(Steps), Name);
+                        break;
+                }
+            }
+
+            g.DrawText(it.GetTitle, Font, b_title, it.title_rect, stringLeft);
+            if (it.showSub) g.DrawText(it.SubTitle, Font, b_sub, it.subtitle_rect, stringLeft);
+            if (it.showDescription) g.DrawText(it.Description, font_description, b_desc, it.description_rect, stringLeft);
+        }
+
+        /// <summary>
+        /// 绘制连线
+        /// </summary>
+        void PaintSplits(Canvas g)
+        {
+            using (var Split = new SolidBrush(Colour.Split.Get(ColorScheme, nameof(Steps), Name)))
+            {
+                foreach (var sp in splits)
+                {
+                    if (sp.Index < current)
+                    {
+                        switch (status)
+                        {
+                            case TStepState.Error:
+                                g.Fill(Colour.Error.Get(ColorScheme, nameof(Steps), Name), sp.Rect);
+                                break;
+                            default:
+                                g.Fill(Colour.Primary.Get(ColorScheme, nameof(Steps), Name), sp.Rect);
+                                break;
+                        }
+                    }
+                    else g.Fill(Split, sp.Rect);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 绘制自定义图标，返回是否无自定义图标
+        /// </summary>
+        bool PaintIcon(Canvas g, StepsItem it, Color fore)
+        {
+            int count = 0;
+            Rectangle rect = it.ico_rect;
+            if (it.Icon != null) { g.Image(it.Icon, rect); count++; }
+            if (it.IconSvg != null && g.Svg(it.IconSvg, rect, fore)) count++;
+            return count == 0;
         }
 
         bool PaintIcon(Canvas g, StepsItem it, Color fore, bool current)
         {
             int count = 0;
             Rectangle rect = it.ico_rect;
-            if (milestoneMode && current)
+            if (current)
             {
                 int max = (int)(rect.Width * (AnimationLoadingValue > 0.15f ? 0.15f : AnimationLoadingValue));
                 rect.Inflate(max, max);
@@ -623,35 +866,257 @@ namespace AntdUI
             return count == 0;
         }
 
-        #region 动画
-        protected void OnRunAnimation()
+        /// <summary>
+        /// 默认类型：数字圆图标
+        /// </summary>
+        void PaintNumberIcon(Canvas g, StepsItem it, int i, SolidBrush Fore3, SolidBrush PrimaryFore, SolidBrush Bg2)
         {
-            ThreadLoading?.Dispose();
-            if (!animation) return;
-
-            ThreadLoading = new AnimationTask(new AnimationLoopConfig(this, () =>
+            if (i == current)
             {
-                AnimationLoadingValue = AnimationLoadingValue.Calculate(0.01F);
-                if (AnimationLoadingValue > 1)
+                switch (status)
                 {
-                    AnimationLoadingValue = 0;
-                    Invalidate();
-                    Thread.Sleep(1000);
+                    case TStepState.Finish:
+                        g.PaintIconCore(it.ico_rect, SvgDb.IcoSuccess, Colour.Primary.Get(ColorScheme, nameof(Steps), Name), Colour.PrimaryBg.Get(ColorScheme, nameof(Steps), Name));
+                        break;
+                    case TStepState.Wait:
+                        g.FillEllipse(Bg2, it.ico_rect);
+                        g.DrawText((i + 1).ToString(), Font, Fore3, it.ico_rect, stringCenter);
+                        break;
+                    case TStepState.Error:
+                        g.PaintIconCore(it.ico_rect, SvgDb.IcoError, Colour.ErrorColor.Get(ColorScheme, nameof(Steps), Name), Colour.Error.Get(ColorScheme, nameof(Steps), Name));
+                        break;
+                    case TStepState.Process:
+                    default:
+                        g.FillEllipse(Colour.Primary.Get(ColorScheme, nameof(Steps), Name), it.ico_rect);
+                        g.DrawText((i + 1).ToString(), Font, PrimaryFore, it.ico_rect, stringCenter);
+                        break;
                 }
-                Invalidate();
-                return true;
-            }, 10).SetEnd(Invalidate).SetPriority());
-
+            }
+            else if (i < current) g.PaintIconCore(it.ico_rect, SvgDb.IcoSuccess, Colour.Primary.Get(ColorScheme, nameof(Steps), Name), Colour.PrimaryBg.Get(ColorScheme, nameof(Steps), Name));
+            else
+            {
+                g.FillEllipse(Bg2, it.ico_rect);
+                g.DrawText((i + 1).ToString(), Font, Fore3, it.ico_rect, stringCenter);
+            }
         }
-        protected override void Dispose(bool disposing)
+
+        /// <summary>
+        /// 进度环（默认类型、当前步骤、进行中）
+        /// </summary>
+        void PaintPercent(Canvas g, StepsItem it, int i)
         {
-            ThreadLoading?.Dispose();
-
-            base.Dispose(disposing);
+            if (i == current && percent.HasValue)
+            {
+                int pad = (int)(it.ico_rect.Height * 0.1f), pad2 = pad * 2;
+                var rect = new Rectangle(it.ico_rect.X - pad, it.ico_rect.Y - pad, it.ico_rect.Width + pad2, it.ico_rect.Height + pad2);
+                using (var penbg = new Pen(Colour.Split.Get(ColorScheme, nameof(Steps), Name), pad))
+                using (var pen = new Pen(Colour.Primary.Get(ColorScheme, nameof(Steps), Name), (int)(it.TitleSize.Height * 0.1f)))
+                {
+                    g.DrawEllipse(penbg, rect);
+                    g.DrawArc(pen, rect, -90, 360 * percent.Value);
+                }
+            }
         }
-        AnimationTask? ThreadLoading;
-        float AnimationLoadingValue = 0F;
-        #endregion
+
+        /// <summary>
+        /// 默认步骤条渲染
+        /// </summary>
+        void PaintDefaultMode(Canvas g)
+        {
+            int i = 0;
+            using (var Fore = new SolidBrush(fore ?? Colour.Text.Get(ColorScheme, nameof(Steps), Name)))
+            using (var Fore2 = new SolidBrush(Colour.TextTertiary.Get(ColorScheme, nameof(Steps), Name)))
+            using (var Fore3 = new SolidBrush(Colour.TextSecondary.Get(ColorScheme, nameof(Steps), Name)))
+            using (var Bg2 = new SolidBrush(Colour.FillSecondary.Get(ColorScheme, nameof(Steps), Name)))
+            using (var PrimaryFore = new SolidBrush(Colour.PrimaryColor.Get(ColorScheme, nameof(Steps), Name)))
+            using (var Error = new SolidBrush(Colour.Error.Get(ColorScheme, nameof(Steps), Name)))
+            using (var font_description = Font.GetFont(0.875F))
+            {
+                foreach (var it in items!)
+                {
+                    if (it.Visible)
+                    {
+                        PaintTexts(g, it, i, font_description, Fore, Fore2, Error, out var c_icon);
+                        if (PaintIcon(g, it, c_icon)) PaintNumberIcon(g, it, i, Fore3, PrimaryFore, Bg2);
+                        PaintPercent(g, it, i);
+                    }
+                    i++;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 点状步骤条渲染
+        /// </summary>
+        void PaintDotMode(Canvas g)
+        {
+            int i = 0;
+            using (var Fore = new SolidBrush(fore ?? Colour.Text.Get(ColorScheme, nameof(Steps), Name)))
+            using (var Fore2 = new SolidBrush(Colour.TextTertiary.Get(ColorScheme, nameof(Steps), Name)))
+            using (var Error = new SolidBrush(Colour.Error.Get(ColorScheme, nameof(Steps), Name)))
+            using (var font_description = Font.GetFont(0.875F))
+            {
+                foreach (var it in items!)
+                {
+                    if (it.Visible)
+                    {
+                        PaintTexts(g, it, i, font_description, Fore, Fore2, Error, out var c_icon);
+
+                        //圆点
+                        using (var brush_hollow = new SolidBrush(BackColor != Color.Transparent ? BackColor : Colour.BgBase.Get(ColorScheme, nameof(Steps), Name)))
+                        {
+                            bool hollow = i > current || (i == current && status == TStepState.Wait);
+                            if (hollow)
+                            {
+                                var border = i == current ? c_icon : Colour.Split.Get(ColorScheme, nameof(Steps), Name);
+                                using (var pen = new Pen(border, it.TitleSize.Height * 0.136F))
+                                {
+                                    g.DrawEllipse(pen, it.ico_rect);
+                                }
+                            }
+                            else
+                            {
+                                var color = i == current && status == TStepState.Error ? Colour.Error.Get(ColorScheme, nameof(Steps), Name) : c_icon;
+                                using (var brush = new SolidBrush(color))
+                                {
+                                    if (i == current && status == TStepState.Process)
+                                    {
+                                        //当前进行中的点略大
+                                        var rect = it.ico_rect;
+                                        rect.Inflate((int)(rect.Width * 0.12F), (int)(rect.Width * 0.12F));
+                                        g.FillEllipse(brush, rect);
+                                    }
+                                    else g.FillEllipse(brush, it.ico_rect);
+                                }
+                            }
+                        }
+                        PaintIcon(g, it, c_icon);
+                    }
+                    i++;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 里程碑模式渲染
+        /// </summary>
+        void PaintMilestone(Canvas g)
+        {
+            using (var Fore = new SolidBrush(fore ?? Colour.Text.Get(ColorScheme, nameof(Steps), Name)))
+            using (var Fore2 = new SolidBrush(Colour.TextTertiary.Get(ColorScheme, nameof(Steps), Name)))
+            using (var Fore3 = new SolidBrush(Colour.TextSecondary.Get(ColorScheme, nameof(Steps), Name)))
+            using (var Bg2 = new SolidBrush(Colour.FillSecondary.Get(ColorScheme, nameof(Steps), Name)))
+            using (var PrimaryFore = new SolidBrush(Colour.PrimaryColor.Get(ColorScheme, nameof(Steps), Name)))
+            using (var Primary = new SolidBrush(Colour.Primary.Get(ColorScheme, nameof(Steps), Name)))
+            using (var Error = new SolidBrush(Colour.Error.Get(ColorScheme, nameof(Steps), Name)))
+            using (var font_description = Font.GetFont(0.875F))
+            {
+                #region 线
+
+                for (int sp = 0; sp < splits.Length; sp++)
+                {
+                    var rect = splits[sp].Rect;
+                    if (sp < current) g.Fill(Primary, rect);
+                    else g.Fill(Colour.Split.Get(ColorScheme, nameof(Steps), Name), rect);
+
+                    if (milestoneCurrentCompleted ? sp == current : sp == current - 1 && current > 0)
+                    {
+                        var color_textbase = Colour.TextBase.Get(ColorScheme, nameof(Steps), Name);
+                        var alpha = 100 * (1F - AnimationLoadingValue);
+                        using (var brush_prog = new SolidBrush(Helper.ToColor(alpha, color_textbase)))
+                        {
+                            if (vertical) g.Fill(brush_prog, new RectangleF(rect.X, rect.Y, rect.Width, rect.Height * AnimationLoadingValue));
+                            else g.Fill(brush_prog, new RectangleF(rect.X, rect.Y, rect.Width * AnimationLoadingValue, rect.Height));
+                        }
+                    }
+                }
+
+                #endregion
+
+                int i = 0;
+                foreach (var it in items!)
+                {
+                    if (it.Visible)
+                    {
+                        bool isCurrent = i == current;
+                        if (isCurrent)
+                        {
+                            switch (status)
+                            {
+                                case TStepState.Finish:
+                                    g.DrawText(it.GetTitle, Font, Fore, it.title_rect, stringLeft);
+                                    g.DrawText(it.SubTitle, Font, Fore2, it.subtitle_rect, stringLeft);
+                                    g.DrawText(it.Description, font_description, Fore2, it.description_rect, stringLeft);
+                                    break;
+                                case TStepState.Wait:
+                                    g.DrawText(it.GetTitle, Font, Fore2, it.title_rect, stringLeft);
+                                    g.DrawText(it.SubTitle, Font, Fore2, it.subtitle_rect, stringLeft);
+                                    g.DrawText(it.Description, font_description, Fore2, it.description_rect, stringLeft);
+                                    break;
+                                case TStepState.Error:
+                                    g.DrawText(it.GetTitle, Font, Error, it.title_rect, stringLeft);
+                                    g.DrawText(it.SubTitle, Font, Fore2, it.subtitle_rect, stringLeft);
+                                    g.DrawText(it.Description, font_description, Error, it.description_rect, stringLeft);
+                                    break;
+                                case TStepState.Process:
+                                default:
+                                    g.DrawText(it.GetTitle, Font, Fore, it.title_rect, stringLeft);
+                                    g.DrawText(it.SubTitle, Font, Fore2, it.subtitle_rect, stringLeft);
+                                    g.DrawText(it.Description, font_description, Fore, it.description_rect, stringLeft);
+                                    break;
+                            }
+                        }
+                        else if (i < current)
+                        {
+                            //过
+                            g.DrawText(it.GetTitle, Font, Primary, it.title_rect, stringLeft);
+                            g.DrawText(it.SubTitle, Font, Fore2, it.subtitle_rect, stringLeft);
+                            g.DrawText(it.Description, font_description, Fore, it.description_rect, stringLeft);
+                        }
+                        else
+                        {
+                            //未
+                            g.DrawText(it.GetTitle, Font, Fore2, it.title_rect, stringLeft);
+                            g.DrawText(it.SubTitle, Font, Fore2, it.subtitle_rect, stringLeft);
+                            g.DrawText(it.Description, font_description, Fore2, it.description_rect, stringLeft);
+                        }
+
+                        #region 里程碑圆点
+
+                        Rectangle rect = it.ico_rect;
+                        int space = isCurrent ? (int)((milestoneTimelineThickness ?? lineWidth) * Dpi) : (int)((milestoneTimelineThickness ?? lineWidth) * Dpi / 1.35f);
+                        rect.Inflate(space, space);
+
+                        using (var brush_dotback = new SolidBrush(BackColor != Color.Transparent ? BackColor : Colour.BgBase.Get(ColorScheme, nameof(Steps), Name)))
+                        {
+                            g.FillEllipse(brush_dotback, rect);
+                        }
+
+                        rect = it.ico_rect;
+                        space = isCurrent ? (int)((milestoneTimelineThickness ?? lineWidth) * Dpi / 1.5f) : (int)((milestoneTimelineThickness ?? lineWidth) * Dpi / 2f);
+
+                        rect.Inflate(space, space);
+                        var tmp_primary = it.BackColor ?? Colour.Primary.Get(ColorScheme, nameof(Steps), Name);
+                        using (var brush_tmp = new SolidBrush(i > current ? Colour.PrimaryBg.Get(ColorScheme, nameof(Steps), Name) : tmp_primary))
+                        {
+                            g.FillEllipse(brush_tmp, rect);
+                        }
+                        float sizeF = 8F * Dpi;
+                        rect.Inflate((int)sizeF, (int)sizeF);
+                        if (isCurrent)
+                        {
+                            float max = rect.Width * AnimationLoadingValue, alpha = 255 * (1F - AnimationLoadingValue);
+                            g.DrawEllipse(Helper.ToColor(alpha, i > current ? Colour.PrimaryBg.Get(ColorScheme, nameof(Steps), Name) : tmp_primary), sizeF, new RectangleF(rect.X + (rect.Width - max) / 2F, rect.Y + (rect.Height - max) / 2F, max, max));
+                        }
+
+                        #endregion
+
+                        if (PaintIcon(g, it, it.ForeColor ?? Color.White, isCurrent)) PaintNumberIcon(g, it, i, Fore3, PrimaryFore, Bg2);
+                    }
+                    i++;
+                }
+            }
+        }
 
         #endregion
 
@@ -663,15 +1128,17 @@ namespace AntdUI
         [Description("点击项时发生"), Category(nameof(CategoryAttribute.Behavior))]
         public event StepsItemEventHandler? ItemClick;
 
+        protected virtual void OnItemClick(StepsItem item, MouseEventArgs e) => ItemClick?.Invoke(this, new StepsItemEventArgs(item, e));
+
         protected override void OnMouseClick(MouseEventArgs e)
         {
             base.OnMouseClick(e);
-            if (items == null || items.Count == 0 || ItemClick == null) return;
+            if (items == null || items.Count == 0) return;
             foreach (var it in items)
             {
                 if (it.Visible && it.rect.Contains(e.X, e.Y))
                 {
-                    ItemClick(this, new StepsItemEventArgs(it, e));
+                    OnItemClick(it, e);
                     return;
                 }
             }
@@ -693,6 +1160,68 @@ namespace AntdUI
         }
 
         #endregion
+
+        #region 动画
+
+        protected void OnRunAnimation()
+        {
+            ThreadLoading?.Dispose();
+            ThreadLoading = null;
+            if (type == TStepType.Milestone && animation)
+            {
+                ThreadLoading = new AnimationTask(new AnimationLoopConfig(this, () =>
+                {
+                    AnimationLoadingValue = AnimationLoadingValue.Calculate(0.01F);
+                    if (AnimationLoadingValue > 1)
+                    {
+                        AnimationLoadingValue = 0;
+                        Invalidate();
+                        Thread.Sleep(1000);
+                    }
+                    Invalidate();
+                    return true;
+                }, 10).SetEnd(Invalidate).SetPriority());
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            ThreadLoading?.Dispose();
+            base.Dispose(disposing);
+        }
+        AnimationTask? ThreadLoading;
+        float AnimationLoadingValue = 0F;
+
+        #endregion
+    }
+
+    /// <summary>
+    /// 连线
+    /// </summary>
+    internal class SplitLine
+    {
+        public SplitLine(RectangleF rect, int index)
+        {
+            Rect = rect;
+            Index = index;
+        }
+
+        public RectangleF Rect;
+        /// <summary>线段前一个步骤的序号</summary>
+        public int Index { get; set; }
+
+
+        public void ZoomHorizontal(int gap, int gap2)
+        {
+            Rect.X += gap;
+            Rect.Width -= gap2;
+        }
+
+        public void ZoomVertical(int gap, int gap2)
+        {
+            Rect.Y += gap;
+            Rect.Height -= gap2;
+        }
     }
 
     public class StepsItemCollection : iCollection<StepsItem>
@@ -800,10 +1329,7 @@ namespace AntdUI
         [Description("标题"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue("")]
         public string Title
         {
-            get
-            {
-                return Localization.GetLangIN(LocalizationTitle, title, new string?[] { "{id}", ID });
-            }
+            get => Localization.GetLangIN(LocalizationTitle, title, new string?[] { "{id}", ID });
             set
             {
                 if (title == value) return;
@@ -820,10 +1346,8 @@ namespace AntdUI
             get
             {
                 string tmp = Localization.GetLangIN(LocalizationTitle, title, new string?[] { "{id}", ID });
-                if (PARENT != null && PARENT.MilestoneMode && MilestoneTimePoint != null)
+                if (PARENT != null && PARENT.Type == TStepType.Milestone && MilestoneTimePoint != null)
                 {
-                    if (PARENT.MilestoneMode == false) return tmp;
-
                     switch (PARENT.MilestoneType)
                     {
                         case TMilestoneType.Time:
@@ -893,6 +1417,22 @@ namespace AntdUI
 
         internal Size DescriptionSize { get; set; }
 
+        bool disabled = false;
+        /// <summary>
+        /// 禁用点击
+        /// </summary>
+        [Description("禁用点击"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
+        public bool Disabled
+        {
+            get => disabled;
+            set
+            {
+                if (disabled == value) return;
+                disabled = value;
+                Invalidate();
+            }
+        }
+
         DateTime? milestoneTime;
         /// <summary>
         /// 里程碑的时间点
@@ -928,9 +1468,9 @@ namespace AntdUI
 
         Color? back;
         /// <summary>
-        /// 时间轴背景色
+        /// 背景色
         /// </summary>
-        [Description("时间轴背景色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        [Description("背景色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
         public Color? BackColor
         {
             get => back;
@@ -944,9 +1484,9 @@ namespace AntdUI
 
         Color? fore;
         /// <summary>
-        /// 时间轴前景色
+        /// 前景色
         /// </summary>
-        [Description("时间轴前景色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        [Description("前景色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
         public Color? ForeColor
         {
             get => fore;
@@ -968,7 +1508,6 @@ namespace AntdUI
 
         internal Steps? PARENT { get; set; }
 
-        internal float pen_w { get; set; } = 3F;
         internal Rectangle rect { get; set; }
         internal Rectangle title_rect { get; set; }
         internal Rectangle subtitle_rect { get; set; }
@@ -1035,6 +1574,12 @@ namespace AntdUI
             description = value;
             LocalizationDescription = localization;
             showDescription = description != null;
+            return this;
+        }
+
+        public StepsItem SetDisabled(bool value = true)
+        {
+            disabled = value;
             return this;
         }
 

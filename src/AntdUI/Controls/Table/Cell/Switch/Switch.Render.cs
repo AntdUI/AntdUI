@@ -92,14 +92,14 @@ namespace AntdUI
                 {
                     var text = CheckedText;
                     if (text == null) return;
-                    int padd = (int)(dot_rect.Height * 1.1F);
+                    int padd = (int)(dot_rect.Height * TextOffset);
                     g.DrawText(text, font, _fore ?? Colour.PrimaryColor.Get(colorScheme, nameof(Switch), name), new Rectangle(rect.X, rect.Y, rect.Width - padd, rect.Height));
                 }
                 else
                 {
                     var text = UnCheckedText;
                     if (text == null) return;
-                    int padd = (int)(dot_rect.Height * 1.1F);
+                    int padd = (int)(dot_rect.Height * TextOffset);
                     g.DrawText(text, font, _fore ?? Colour.PrimaryColor.Get(colorScheme, nameof(Switch), name), new Rectangle(rect.X + padd, rect.Y, rect.Width - padd, rect.Height));
                 }
             }
@@ -108,7 +108,7 @@ namespace AntdUI
                 g.SetClip(rect);
                 string? text = CheckedText, untext = UnCheckedText;
                 if (text == null && untext == null) return;
-                int padd = (int)(dot_rect.Height * 1.1F), prog = (int)(rect.Width * AnimationCheckValue);
+                int padd = (int)(dot_rect.Height * TextOffset), prog = (int)(rect.Width * AnimationCheckValue);
                 using (var brush = new SolidBrush(_fore ?? Colour.PrimaryColor.Get(colorScheme, nameof(Switch), name)))
                 {
                     int tmp = rect.Width - padd;

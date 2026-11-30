@@ -401,6 +401,7 @@ namespace AntdUI
                 form_.Bounds = hidelocation;
                 form_.StartPosition = FormStartPosition.Manual;
                 form = form_;
+                Session?.Attach(form, LayeredRole.Content);
             }
             else
             {
@@ -412,11 +413,10 @@ namespace AntdUI
                     BackColor = Colour.BgElevated.Get(config.ColorScheme, nameof(Drawer)),
                     FormBorderStyle = FormBorderStyle.None,
                     StartPosition = FormStartPosition.Manual,
+                    Session = Session,
                     Bounds = hidelocation
                 };
             }
-            if (form is DoubleBufferForm dbf) dbf.Session = Session;      // OnHandleCreated 自动注册为 Content 层
-            else Session?.Attach(form, LayeredRole.Content);
 
             if (!config.Dispose && config.Content.Tag is Size size)
             {

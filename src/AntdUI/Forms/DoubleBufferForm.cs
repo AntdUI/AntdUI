@@ -37,7 +37,10 @@ namespace AntdUI
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            Session?.Attach(this, LayeredRole.Content);
+            // 只登记，不在句柄创建期调 SetWindowPos：此时 UserControl 正在首次布局，
+            // 重入的 Z 序变更会让自绘滚动条（FlowPanel.YScrollBar）显隐判定震荡。
+            // 调用方（Drawer.ShowContent / Popover.LoadContent）在 Show 之后会统一 Stack。
+            Session?.Attach(this, LayeredRole.Content, false);
         }
 
         #region 无焦点窗体

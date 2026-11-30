@@ -21,7 +21,7 @@ namespace AntdUI
     [ToolboxItem(true)]
     [DefaultProperty("Checked")]
     [DefaultEvent("CheckedChanged")]
-    public class Switch : IControl
+    public class Switch : IControl, IEventListener
     {
         public Switch() : base(ControlType.Select) { }
 
@@ -109,14 +109,36 @@ namespace AntdUI
         [Description("点击时自动改变选中状态"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(true)]
         public bool AutoCheck { get; set; } = true;
 
+        int waveSize = 4;
         /// <summary>
         /// 波浪大小
         /// </summary>
         [Description("波浪大小"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(4)]
-        public int WaveSize { get; set; } = 4;
+        public int WaveSize
+        {
+            get => waveSize;
+            set
+            {
+                if (waveSize == value) return;
+                waveSize = value;
+                if (BeforeAutoSize()) Invalidate();
+                OnPropertyChanged(nameof(WaveSize));
+            }
+        }
 
+        int gap = 2;
         [Description("间距"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(2)]
-        public int Gap { get; set; } = 2;
+        public int Gap
+        {
+            get => gap;
+            set
+            {
+                if (gap == value) return;
+                gap = value;
+                if (BeforeAutoSize()) Invalidate();
+                OnPropertyChanged(nameof(Gap));
+            }
+        }
 
         string? _checkedText, _unCheckedText;
 
@@ -129,7 +151,7 @@ namespace AntdUI
             {
                 if (_checkedText == value) return;
                 _checkedText = value;
-                if (_checked) Invalidate();
+                if (BeforeAutoSize() || _checked) Invalidate();
                 OnPropertyChanged(nameof(CheckedText));
             }
         }
@@ -146,13 +168,19 @@ namespace AntdUI
             {
                 if (_unCheckedText == value) return;
                 _unCheckedText = value;
-                if (!_checked) Invalidate();
+                if (BeforeAutoSize() || !_checked) Invalidate();
                 OnPropertyChanged(nameof(UnCheckedText));
             }
         }
 
         [Description("未选中时显示的文本"), Category("国际化"), DefaultValue(null)]
         public string? LocalizationUnCheckedText { get; set; }
+
+        /// <summary>
+        /// 文本偏移量
+        /// </summary>
+        [Description("文本偏移量"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(0.86F)]
+        public float TextOffset { get; set; } = 0.86F;
 
         #region 加载中
 
@@ -309,14 +337,14 @@ namespace AntdUI
                 {
                     var text = CheckedText;
                     if (text == null) return;
-                    int padd = (int)(dot_rect.Height * 1.1F);
+                    int padd = (int)(dot_rect.Height * TextOffset);
                     g.DrawText(text, Font, fore ?? Colour.PrimaryColor.Get(ColorScheme, nameof(Switch), Name), new Rectangle(rect.X, rect.Y, rect.Width - padd, rect.Height));
                 }
                 else
                 {
                     var text = UnCheckedText;
                     if (text == null) return;
-                    int padd = (int)(dot_rect.Height * 1.1F);
+                    int padd = (int)(dot_rect.Height * TextOffset);
                     g.DrawText(text, Font, fore ?? Colour.PrimaryColor.Get(ColorScheme, nameof(Switch), Name), new Rectangle(rect.X + padd, rect.Y, rect.Width - padd, rect.Height));
                 }
             }
@@ -325,7 +353,7 @@ namespace AntdUI
                 g.SetClip(rect);
                 string? text = CheckedText, untext = UnCheckedText;
                 if (text == null && untext == null) return;
-                int padd = (int)(dot_rect.Height * 1.1F), prog = (int)(rect.Width * AnimationCheckValue);
+                int padd = (int)(dot_rect.Height * TextOffset), prog = (int)(rect.Width * AnimationCheckValue);
                 using (var brush = new SolidBrush(fore ?? Colour.PrimaryColor.Get(ColorScheme, nameof(Switch), Name)))
                 {
                     int tmp = rect.Width - padd;
@@ -476,6 +504,99 @@ namespace AntdUI
 
         #endregion
 
+        #region 自动大小
+
+        /// <summary>
+        /// 自动大小
+        /// </summary>
+        [Browsable(true)]
+        [Description("自动大小"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(false)]
+        public override bool AutoSize
+        {
+            get => base.AutoSize;
+            set
+            {
+                if (base.AutoSize == value) return;
+                base.AutoSize = value;
+                if (value)
+                {
+                    if (autoSize == TAutoSize.None) autoSize = TAutoSize.Auto;
+                }
+                else autoSize = TAutoSize.None;
+                BeforeAutoSize();
+            }
+        }
+
+        TAutoSize autoSize = TAutoSize.None;
+        /// <summary>
+        /// 自动大小模式
+        /// </summary>
+        [Description("自动大小模式"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TAutoSize.None)]
+        public TAutoSize AutoSizeMode
+        {
+            get => autoSize;
+            set
+            {
+                if (autoSize == value) return;
+                autoSize = value;
+                base.AutoSize = autoSize != TAutoSize.None;
+                BeforeAutoSize();
+            }
+        }
+
+        protected override void OnFontChanged(EventArgs e)
+        {
+            if (BeforeAutoSize()) Invalidate();
+            base.OnFontChanged(e);
+        }
+
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            switch (autoSize)
+            {
+                case TAutoSize.None: return base.GetPreferredSize(proposedSize);
+                case TAutoSize.Width: return new Size(PSize.Width, base.GetPreferredSize(proposedSize).Height);
+                case TAutoSize.Height: return new Size(base.GetPreferredSize(proposedSize).Width, PSize.Height);
+                default: return PSize;
+            }
+        }
+
+        /// <summary>
+        /// 首选大小，取 CheckedText / UnCheckedText 中较长的文本，避免切换时宽度变化
+        /// </summary>
+        public virtual Size PSize
+        {
+            get
+            {
+                return this.GDI(g =>
+                {
+                    var font_size = g.MeasureString(Config.NullText, Font);
+                    int size = (int)(font_size.Height * 1.6F), wave = (int)Math.Ceiling(WaveSize * Dpi), wave2 = wave * 2;
+                    int width = (int)(size * 1.8F), sp = (int)(size * 1.54F);
+                    var text = CheckedText;
+                    if (!string.IsNullOrEmpty(text)) width = Math.Max(width, (g.MeasureText(text, Font).Width + sp));
+                    text = UnCheckedText;
+                    if (!string.IsNullOrEmpty(text)) width = Math.Max(width, (g.MeasureText(text, Font).Width + sp));
+                    return new Size(width + Padding.Horizontal + wave2, size + Padding.Vertical + wave2);
+                });
+            }
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            BeforeAutoSize();
+            base.OnResize(e);
+        }
+
+        internal bool BeforeAutoSize()
+        {
+            if (autoSize == TAutoSize.None) return true;
+            if (InvokeRequired) return ITask.Invoke(this, BeforeAutoSize);
+            return this.SetAutoSize(autoSize, PSize);
+        }
+
+        #endregion
+
         #region 焦点
 
         bool hasFocus = false;
@@ -506,6 +627,26 @@ namespace AntdUI
         {
             base.OnLostFocus(e);
             HasFocus = false;
+        }
+
+        #endregion
+
+        #region 语言变化
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            this.AddListener();
+        }
+
+        public void HandleEvent(EventType id, object? tag)
+        {
+            switch (id)
+            {
+                case EventType.LANG:
+                    BeforeAutoSize();
+                    break;
+            }
         }
 
         #endregion
