@@ -1,5 +1,16 @@
 [首页](Home.md)・[更新日志](UpdateLog.md)・[配置](Config.md)・[主题](Theme.md)
 
+### `2.4.22` 2026-12-01
+
+- ➕ Switch 新增 AutoSize
+- ➕ Descriptions 新增 Badge Processing 动画
+- ➕ Steps 新增点模式/进度/标题位置
+- ✍️ 修复 Menu 包含分割线无法触发点击
+- ✍️ 修复 Steps 里程碑横向等比例宽度
+- ✍️ 修复 FlowPanel 在 Drawer 下滚动条异常
+- ✍️ 修复 Table CellBadge Processing 动画失效
+- ✍️ Descriptions 边距修复
+
 ### `2.4.21` 2026-11-26
 
 - ➕ Tag 对齐 Button 大部分属性

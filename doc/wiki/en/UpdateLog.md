@@ -1,5 +1,16 @@
 [Home](Home.md)・[UpdateLog](UpdateLog.md)・[Config](Config.md)・[Theme](Theme.md)
 
+### `2.4.22` 2026-12-01
+
+- ➕ Switch adds AutoSize
+- ➕ Descriptions adds Badge Processing animation
+- ➕ Steps adds dot mode / progress / title position
+- ✍️ Fix Menu unable to trigger click when it contains a separator
+- ✍️ Fix Steps milestone horizontal proportional width
+- ✍️ Fix FlowPanel scrollbar anomaly under Drawer
+- ✍️ Fix Table CellBadge Processing animation failure
+- ✍️ Descriptions margin fix
+
 ### `2.4.21` 2026-11-26
 
 - ➕ Tag aligns with most Button properties
