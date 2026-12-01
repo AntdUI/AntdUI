@@ -144,7 +144,7 @@ namespace Demo
                 case "Timeline":
                     return new Controls.Timeline(this);
                 case "Steps":
-                    return new Controls.Steps(this);
+                    return new Module(this, "Steps", "步骤条", "引导用户按照流程完成任务的导航条。", Steps.Page(this));
                 case "ColorPicker":
                     return new Controls.ColorPicker(this);
                 case "InputNumber":
@@ -176,6 +176,8 @@ namespace Demo
                     return new Controls.Breadcrumb(this);
                 case "Collapse":
                     return new Controls.Collapse(this);
+                case "Descriptions":
+                    return new Module(this, "Descriptions", "描述列表", "成组展示多个只读字段，常见于详情页的信息展示。", Descriptions.Page(this));
 
                 case "GridPanel":
                     return new Controls.GridPanel(this);
@@ -481,6 +483,7 @@ namespace Demo
                 new IList("Panel", "面板", res_light.Panel, res_dark.Panel),
                 new IList("Carousel", "走马灯", res_light.Carousel, res_dark.Carousel),
                 new IList("Collapse", "折叠面板", res_light.Collapse, res_dark.Collapse),
+                new IList("Descriptions", "描述列表", res_light.Descriptions, res_dark.Descriptions),
                 new IList("Image", "图片", res_light.Image, res_dark.Image),
                 new IList("Popover", "气泡卡片", res_light.Popover, res_dark.Popover),
                 new IList("Segmented", "分段控制器", res_light.Segmented, res_dark.Segmented),

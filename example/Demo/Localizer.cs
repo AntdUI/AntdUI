@@ -276,6 +276,24 @@ namespace Demo
                 case "Collapse.divider2":
                     return "Borderless";
 
+                //Descriptions ----------------------------
+                case "Descriptions":
+                    return "Descriptions";
+                case "Descriptions.Description":
+                    return "Display multiple read-only fields in groups, common in detail pages.";
+                case "Descriptions.dBasic":
+                    return "Basic";
+                case "Descriptions.dBordered":
+                    return "Bordered";
+                case "Descriptions.dCustomSize":
+                    return "Custom Size";
+                case "Descriptions.dVertical":
+                    return "Vertical";
+                case "Descriptions.dVerticalBordered":
+                    return "Vertical Bordered";
+                case "Descriptions.dWholeRow":
+                    return "Whole Row";
+
                 //ColorPicker ----------------------------
                 case "ColorPicker":
                     return "ColorPicker";
@@ -641,6 +659,20 @@ namespace Demo
                     return "Current Completed";
                 case "Steps.CurrentProcessing":
                     return "Current Processing";
+                case "Steps.dBasic":
+                    return "Basic";
+                case "Steps.dError":
+                    return "Error";
+                case "Steps.dVertical":
+                    return "Vertical";
+                case "Steps.dIcon":
+                    return "Icon";
+                case "Steps.dPlacement":
+                    return "Placement & Progress";
+                case "Steps.dDot":
+                    return "Dot";
+                case "Steps.dMilestone":
+                    return "Milestone";
 
                 //Switch ----------------------------
                 case "Switch":

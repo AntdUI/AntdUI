@@ -178,6 +178,15 @@ namespace Demo {
         }
         
         /// <summary>
+        ///   查找类似 &lt;svg viewBox=&quot;0 0 187 74&quot; xmlns:xlink=&quot;http://www.w3.org/1999/xlink&quot;&gt;&lt;g id=&quot;组件骨架图更新&quot; stroke=&quot;none&quot; stroke-width=&quot;1&quot; fill=&quot;none&quot; fill-rule=&quot;evenodd&quot;&gt;&lt;g id=&quot;🎉-5.0-新版&quot; transform=&quot;translate(-889.000000, -3266.000000)&quot; fill-rule=&quot;nonzero&quot;&gt;&lt;g id=&quot;Descriptions&quot; transform=&quot;translate(889.000000, 3266.000000)&quot;&gt;&lt;rect id=&quot;矩形复制-57&quot; fill=&quot;#EBEBEB&quot; x=&quot;0&quot; y=&quot;0&quot; width=&quot;65&quot; height=&quot;10&quot;&gt;&lt;/rect&gt;&lt;g id=&quot;编组-33&quot; transform=&quot;translate(0.000000, 26.000000)&quot;&gt;&lt;rect id=&quot;矩形复制-61&quot; fill=&quot;#EBEBEB&quot; x=&quot;0&quot; y=&quot;6&quot; width=&quot;28&quot; height=&quot;10&quot;&gt;&lt;/rect&gt; [字符串的其余部分被截断]&quot;; 的本地化字符串。
+        /// </summary>
+        internal static string Descriptions {
+            get {
+                return ResourceManager.GetString("Descriptions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 &lt;svg width=&quot;155px&quot; height=&quot;101px&quot; viewBox=&quot;0 0 155 101&quot; xmlns:xlink=&quot;http://www.w3.org/1999/xlink&quot;&gt;&lt;g id=&quot;组件骨架图更新&quot; stroke=&quot;none&quot; stroke-width=&quot;1&quot; fill=&quot;none&quot; fill-rule=&quot;evenodd&quot;&gt;&lt;g id=&quot;🎉-5.0-新版&quot; transform=&quot;translate(-176.000000, -775.000000)&quot; fill-rule=&quot;nonzero&quot;&gt;&lt;g id=&quot;Divider&quot; transform=&quot;translate(176.000000, 775.000000)&quot;&gt;&lt;rect id=&quot;矩形复制-81&quot; fill=&quot;#F5F5F5&quot; x=&quot;0&quot; y=&quot;0&quot; width=&quot;150&quot; height=&quot;6&quot;&gt;&lt;/rect&gt;&lt;rect id=&quot;矩形复制-85&quot; fill=&quot;#F5F5F5&quot; x=&quot;0&quot; y=&quot;67&quot; width=&quot;150&quot; height=&quot;6&quot;&gt;&lt;/rect&gt;&lt;rect id=&quot;矩形复制-82&quot; fill=&quot;#F5F5F5&quot; [字符串的其余部分被截断]&quot;; 的本地化字符串。
         /// </summary>
         internal static string Divider {
