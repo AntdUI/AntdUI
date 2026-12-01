@@ -1704,7 +1704,7 @@ namespace AntdUI
             {
                 if (it.show && it.Visible)
                 {
-                    if (it is MenuDividerItem) return null;
+                    if (it is MenuDividerItem) continue;
                     if (it.rect.Contains(x, y)) return it;
                     if (it.CanExpand && it.Expand && !collapsed)
                     {

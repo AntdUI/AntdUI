@@ -345,6 +345,10 @@ namespace AntdUI
             }
         }
 
+        #endregion
+
+        #region 布局
+
         bool CanLayout(out bool canPrint)
         {
             if (IsHandleCreated)
@@ -367,51 +371,208 @@ namespace AntdUI
         {
             if (CanLayout(out var canPrint))
             {
-                var rect = ClientRectangle.DeflateRect(Padding);
-                this.GDI(g =>
+                var tmps = new List<StepsItem>(items!.Count);
+                foreach (var it in items)
                 {
-                    if (type == TStepType.Milestone) LayoutMilestone(g, rect);
-                    else if (vertical) LayoutVertical(g, rect);
-                    else LayoutHorizontal(g, rect);
-                });
+                    it.PARENT = this;
+                    if (it.Visible) tmps.Add(it);
+                }
+                if (tmps.Count > 0)
+                {
+                    var rect = ClientRectangle.DeflateRect(Padding);
+                    this.GDI(g =>
+                    {
+                        if (type == TStepType.Milestone) LayoutMilestone(g, rect, tmps);
+                        else if (vertical) LayoutVertical(g, rect, tmps);
+                        else LayoutHorizontal(g, rect, tmps);
+                    });
+                }
             }
             if (print && canPrint) Invalidate();
         }
 
-        #endregion
-
-        #region 布局
-
         /// <summary>
         /// 垂直方向布局（默认 / 点状）
         /// </summary>
-        void LayoutVertical(Canvas g, Rectangle rect)
+        void LayoutVertical(Canvas g, Rectangle rect, List<StepsItem> items)
         {
             int gap = (int)(Gap * Dpi), gap2 = gap * 2, split = (int)(lineWidth * Dpi);
+            float split_2 = split / 2f;
             bool isDot = type == TStepType.Dot;
+            var _splits = new List<SplitLine>(items.Count);
+            using (var font_description = Font.GetFont(0.875F))
+            {
+                int count = items.Count;
+                int t_height_one = rect.Height / count;
+                int? line_from = null;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var it = items[i];
+                    MeasureItem(g, it, font_description);
+                    int ico_size = IconSizeOf(it, isDot), height_one = ico_size;
+
+                    if (it.showSub) height_one += it.SubTitleSize.Height;
+
+                    int centery = rect.Y + t_height_one * i + t_height_one / 2;//居中Y
+                    it.title_rect = new Rectangle(rect.X + gap + ico_size, centery - height_one / 2, it.TitleSize.Width, height_one);
+                    it.ico_rect = new Rectangle(rect.X, it.title_rect.Y + (it.title_rect.Height - ico_size) / 2, ico_size, ico_size);
+
+                    int tmp_max_width = it.title_rect.Width, tmp_max_height = it.ico_rect.Height, tmp_max_wr = it.title_rect.Right;
+
+                    if (it.showSub)
+                    {
+                        it.subtitle_rect = new Rectangle(it.title_rect.X + it.TitleSize.Width + gap, it.title_rect.Y, it.SubTitleSize.Width, height_one);
+                        tmp_max_width = it.subtitle_rect.Width + it.title_rect.Width;
+                        tmp_max_wr = it.subtitle_rect.Right;
+                    }
+                    if (it.showDescription)
+                    {
+                        it.description_rect = new Rectangle(it.title_rect.X, it.title_rect.Y + (height_one - it.TitleSize.Height) / 2 + it.TitleSize.Height + gap / 2, it.DescriptionSize.Width, it.DescriptionSize.Height);
+                        if (it.description_rect.Width > tmp_max_width)
+                        {
+                            tmp_max_width = it.description_rect.Width;
+                            tmp_max_wr = it.description_rect.Right;
+                        }
+                        tmp_max_height += it.DescriptionSize.Height;
+                    }
+                    it.rect = new Rectangle(it.ico_rect.X - gap, it.ico_rect.Y - gap, tmp_max_wr - it.ico_rect.X + gap2, tmp_max_height + gap2);
+
+                    int cx = it.ico_rect.X + ico_size / 2;
+                    if (line_from.HasValue) AddSplitV(ref _splits, line_from.Value, it.ico_rect.Y, cx, split, split_2, i - 1);
+                    line_from = it.ico_rect.Bottom;
+                }
+            }
+            foreach (var it in _splits) it.ZoomVertical(gap, gap2);
+            splits = _splits.ToArray();
+        }
+
+        /// <summary>
+        /// 横向布局（默认 / 点状），含标题放置位置
+        /// </summary>
+        void LayoutHorizontal(Canvas g, Rectangle rect, List<StepsItem> items)
+        {
+            int gap = (int)(Gap * Dpi), gap2 = gap * 2, split = (int)(lineWidth * Dpi);
+            float split_2 = split / 2f;
+            bool isDot = type == TStepType.Dot;
+            bool labelVertical = isDot || titlePlacement == TStepTitlePlacement.Vertical;
+            var _splits = new List<SplitLine>();
+
+            using (var font_description = Font.GetFont(0.875F))
+            {
+                int count = items.Count;
+                //测量与自然宽度
+                int iconMax = 0, blockMax = 0, titleMaxH = 0, descMaxH = 0;
+                bool hasDesc = false;
+                var widths = new int[count];
+                int natural = 0;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var it = items[i];
+                    MeasureItem(g, it, font_description);
+                    int icon = IconSizeOf(it, isDot);
+                    if (icon > iconMax) iconMax = icon;
+                    int trow = it.TitleSize.Width + (it.showSub ? gap + it.SubTitleSize.Width : 0);
+                    int descW = it.showDescription ? it.DescriptionSize.Width : 0;
+                    if (it.TitleSize.Height > titleMaxH) titleMaxH = it.TitleSize.Height;
+                    if (it.showDescription)
+                    {
+                        hasDesc = true;
+                        if (it.DescriptionSize.Height + gap / 2 > descMaxH) descMaxH = it.DescriptionSize.Height + gap / 2;
+                    }
+                    int wE;
+                    if (labelVertical)
+                    {
+                        wE = Math.Max(icon, Math.Max(trow, descW));
+                        int blockH = icon + gap + it.TitleSize.Height + (it.showDescription ? gap / 2 + it.DescriptionSize.Height : 0);
+                        if (blockH > blockMax) blockMax = blockH;
+                    }
+                    else
+                    {
+                        wE = icon + gap2 + Math.Max(trow, descW);
+                        it.ReadWidth = wE;
+                    }
+                    widths[i] = wE;
+                    natural += wE;
+                }
+
+                int yRow = rect.Y + (rect.Height - (titleMaxH + (hasDesc ? descMaxH : 0))) / 2;//标题水平放置时的行基准
+                int blockTop = rect.Y + (rect.Height - blockMax) / 2, lineY = blockTop + iconMax / 2;
+
+                int sp = (rect.Width - natural) / count;
+                if (sp < 0) sp = 0;
+                int x = rect.X + sp / 2;
+                int? line_from = null;
+
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var it = items[i];
+                    int icon = IconSizeOf(it, isDot);
+                    int wE = widths[i];
+
+                    if (labelVertical)
+                    {
+                        //标题放图标下方
+                        it.ico_rect = new Rectangle(x + (wE - icon) / 2, lineY - icon / 2, icon, icon);
+                        int tY = blockTop + iconMax + gap;
+                        int combined = it.TitleSize.Width + (it.showSub ? gap + it.SubTitleSize.Width : 0);
+                        it.title_rect = new Rectangle(x + (wE - combined) / 2, tY, it.TitleSize.Width, it.TitleSize.Height);
+                        if (it.showSub) it.subtitle_rect = new Rectangle(it.title_rect.Right + gap, tY, it.SubTitleSize.Width, it.TitleSize.Height);
+                        if (it.showDescription) it.description_rect = new Rectangle(x + (wE - it.DescriptionSize.Width) / 2, tY + it.TitleSize.Height + gap / 2, it.DescriptionSize.Width, it.DescriptionSize.Height);
+                        it.rect = new Rectangle(x - gap, blockTop - gap, wE + gap2, blockMax + gap2);
+
+                        float cy = it.ico_rect.Y + icon / 2F;
+                        if (line_from.HasValue) AddSplit(ref _splits, line_from.Value, it.ico_rect.X, cy, split, split_2, i - 1);
+                        line_from = it.ico_rect.Right;
+                    }
+                    else
+                    {
+                        //标题放图标右侧
+                        it.ico_rect = new Rectangle(x, yRow + (it.TitleSize.Height - icon) / 2, icon, icon);
+                        it.title_rect = new Rectangle(it.ico_rect.Right + gap2, yRow, it.TitleSize.Width, it.TitleSize.Height);
+                        if (it.showSub) it.subtitle_rect = new Rectangle(it.title_rect.Right + gap, yRow, it.SubTitleSize.Width, it.TitleSize.Height);
+                        if (it.showDescription) it.description_rect = new Rectangle(it.title_rect.X, it.title_rect.Bottom + gap / 2, it.DescriptionSize.Width, it.DescriptionSize.Height);
+                        it.rect = new Rectangle(it.ico_rect.X - gap, it.ico_rect.Y - gap, it.ReadWidth + gap2, icon + (it.showDescription ? it.DescriptionSize.Height : 0) + gap2);
+
+                        float cy = it.ico_rect.Y + icon / 2F;
+                        if (line_from.HasValue) AddSplit(ref _splits, line_from.Value, it.ico_rect.X, cy, split, split_2, i - 1);
+                        line_from = it.showSub ? it.subtitle_rect.Right : it.title_rect.Right;
+                    }
+                    x += wE + sp;
+                }
+            }
+            foreach (var it in _splits) it.ZoomHorizontal(gap, gap2);
+            splits = _splits.ToArray();
+        }
+
+        /// <summary>
+        /// 里程碑模式布局
+        /// </summary>
+        void LayoutMilestone(Canvas g, Rectangle rect, List<StepsItem> items)
+        {
+            int gap = (int)(Gap * Dpi), gap2 = gap * 2, split = (int)((milestoneTimelineThickness ?? lineWidth) * Dpi), split2 = split * 2;
+            float split_2 = split / 2f;
             var _splits = new List<SplitLine>(items!.Count);
             using (var font_description = Font.GetFont(0.875F))
             {
-                int i = 0, ri = 0, count = 0, iod = 0;
-                foreach (var it in items)
+                int count = items.Count;
+                if (vertical)
                 {
-                    it.PARENT = this;
-                    if (it.Visible) count++;
-                }
-                if (count == 0) return;
-                int t_height_one = rect.Height / count;
-                foreach (var it in items)
-                {
-                    if (it.Visible)
+                    rect.X += split;
+                    int t_height_one = rect.Height / count;
+                    int? line_from = null;
+                    for (int i = 0; i < items.Count; i++)
                     {
+                        var it = items[i];
                         MeasureItem(g, it, font_description);
-                        int ico_size = IconSizeOf(it, isDot);
+                        int ico_size = split2;
+                        if (ico_size > rect.Width) ico_size = rect.Width;
                         int height_one = ico_size;
 
                         if (it.showSub) height_one += it.SubTitleSize.Height;
 
-                        int centery = rect.Y + t_height_one * i + t_height_one / 2;//居中Y
-                        it.title_rect = new Rectangle(rect.X + gap + ico_size, centery - height_one / 2, it.TitleSize.Width, height_one);
+                        int centery = rect.Y + t_height_one * i + t_height_one / 2;//居中X
+                        it.title_rect = new Rectangle(rect.X + gap + ico_size + split, centery - height_one / 2, it.TitleSize.Width, height_one);
+
                         it.ico_rect = new Rectangle(rect.X, it.title_rect.Y + (it.title_rect.Height - ico_size) / 2, ico_size, ico_size);
 
                         int tmp_max_width = it.title_rect.Width, tmp_max_height = it.ico_rect.Height, tmp_max_wr = it.title_rect.Right;
@@ -434,237 +595,60 @@ namespace AntdUI
                         }
                         it.rect = new Rectangle(it.ico_rect.X - gap, it.ico_rect.Y - gap, tmp_max_wr - it.ico_rect.X + gap2, tmp_max_height + gap2);
 
-                        if (ri > 0)
-                        {
-                            var old = items[iod];
-                            if (old != null) _splits.Add(new SplitLine(new RectangleF(it.ico_rect.X + (ico_size - split) / 2F, old.ico_rect.Bottom, split, it.ico_rect.Y - old.ico_rect.Bottom), iod));
-                        }
-                        i++;
-                        iod = ri;
-                    }
-                    ri++;
-                }
-            }
-            foreach (var it in _splits) it.ZoomVertical(gap, gap2);
-            splits = _splits.ToArray();
-        }
-
-        /// <summary>
-        /// 横向布局（默认 / 点状），含标题放置位置
-        /// </summary>
-        void LayoutHorizontal(Canvas g, Rectangle rect)
-        {
-            int gap = (int)(Gap * Dpi), gap2 = gap * 2, split = (int)(lineWidth * Dpi);
-            bool isDot = type == TStepType.Dot;
-            bool labelVertical = isDot || titlePlacement == TStepTitlePlacement.Vertical;
-            var _splits = new List<SplitLine>();
-
-            using (var font_description = Font.GetFont(0.875F))
-            {
-                var entries = new List<StepsItem>();
-                foreach (var it in items!)
-                {
-                    it.PARENT = this;
-                    if (it.Visible) entries.Add(it);
-                }
-                int n = entries.Count;
-                if (n == 0)
-                {
-                    splits = _splits.ToArray();
-                    return;
-                }
-
-                //测量与自然宽度
-                int iconMax = 0, blockMax = 0, titleMaxH = 0, descMaxH = 0;
-                bool hasDesc = false;
-                var widths = new int[n];
-                int natural = 0;
-                for (int index = 0; index < n; index++)
-                {
-                    var en = entries[index];
-                    MeasureItem(g, en, font_description);
-                    int icon = IconSizeOf(en, isDot);
-                    if (icon > iconMax) iconMax = icon;
-                    int trow = en.TitleSize.Width + (en.showSub ? gap + en.SubTitleSize.Width : 0);
-                    int descW = en.showDescription ? en.DescriptionSize.Width : 0;
-                    if (en.TitleSize.Height > titleMaxH) titleMaxH = en.TitleSize.Height;
-                    if (en.showDescription)
-                    {
-                        hasDesc = true;
-                        if (en.DescriptionSize.Height + gap / 2 > descMaxH) descMaxH = en.DescriptionSize.Height + gap / 2;
-                    }
-                    int wE;
-                    if (labelVertical)
-                    {
-                        wE = Math.Max(icon, Math.Max(trow, descW));
-                        int blockH = icon + gap + en.TitleSize.Height + (en.showDescription ? gap / 2 + en.DescriptionSize.Height : 0);
-                        if (blockH > blockMax) blockMax = blockH;
-                    }
-                    else
-                    {
-                        wE = icon + gap2 + Math.Max(trow, descW);
-                        en.ReadWidth = wE;
-                    }
-                    widths[index] = wE;
-                    natural += wE;
-                }
-
-                int yRow = rect.Y + (rect.Height - (titleMaxH + (hasDesc ? descMaxH : 0))) / 2;//标题水平放置时的行基准
-                float blockTop = rect.Y + (rect.Height - blockMax) / 2F;                        //标题垂直放置时的块基准
-                float lineY = blockTop + iconMax / 2F;
-
-                int sp = n > 0 ? (rect.Width - natural) / n : 0;
-                if (sp < 0) sp = 0;
-                float x = rect.X + sp / 2F;
-                float? line_from = null;
-                int line_from_index = -1;
-
-                for (int index = 0; index < n; index++)
-                {
-                    var en = entries[index];
-                    int idx = ItemIndexOf(en);
-                    int icon = IconSizeOf(en, isDot);
-                    int wE = widths[index];
-
-                    if (labelVertical)
-                    {
-                        //标题放图标下方
-                        en.ico_rect = new Rectangle((int)(x + (wE - icon) / 2F), (int)(lineY - icon / 2F), icon, icon);
-                        int tY = (int)(blockTop + iconMax + gap);
-                        int combined = en.TitleSize.Width + (en.showSub ? gap + en.SubTitleSize.Width : 0);
-                        int tx = (int)(x + (wE - combined) / 2F);
-                        en.title_rect = new Rectangle(tx, tY, en.TitleSize.Width, en.TitleSize.Height);
-                        if (en.showSub) en.subtitle_rect = new Rectangle(en.title_rect.Right + gap, tY, en.SubTitleSize.Width, en.TitleSize.Height);
-                        if (en.showDescription) en.description_rect = new Rectangle((int)(x + (wE - en.DescriptionSize.Width) / 2F), tY + en.TitleSize.Height + gap / 2, en.DescriptionSize.Width, en.DescriptionSize.Height);
-                        en.rect = new Rectangle((int)(x - gap / 2F), (int)blockTop, wE + gap, blockMax + gap);
-
-                        float cy = en.ico_rect.Y + icon / 2F;
-                        if (line_from.HasValue) AddSplit(_splits, line_from.Value, en.ico_rect.X, cy, split, line_from_index);
-                        line_from = en.ico_rect.Right;
-                    }
-                    else
-                    {
-                        //标题放图标右侧
-                        en.ico_rect = new Rectangle((int)x, yRow + (en.TitleSize.Height - icon) / 2, icon, icon);
-                        en.title_rect = new Rectangle(en.ico_rect.Right + gap2, yRow, en.TitleSize.Width, en.TitleSize.Height);
-                        if (en.showSub) en.subtitle_rect = new Rectangle(en.title_rect.Right + gap, yRow, en.SubTitleSize.Width, en.TitleSize.Height);
-                        if (en.showDescription) en.description_rect = new Rectangle(en.title_rect.X, en.title_rect.Bottom + gap / 2, en.DescriptionSize.Width, en.DescriptionSize.Height);
-                        en.rect = new Rectangle(en.ico_rect.X - gap, en.ico_rect.Y - gap, en.ReadWidth + gap2, icon + (en.showDescription ? en.DescriptionSize.Height : 0) + gap2);
-
-                        float cy = en.ico_rect.Y + icon / 2F;
-                        if (line_from.HasValue) AddSplit(_splits, line_from.Value, en.ico_rect.X, cy, split, line_from_index);
-                        line_from = en.showSub ? en.subtitle_rect.Right : en.title_rect.Right;
-                    }
-                    line_from_index = idx;
-                    x += wE + sp;
-                }
-            }
-            foreach (var it in _splits) it.ZoomHorizontal(gap, gap2);
-            splits = _splits.ToArray();
-        }
-
-        /// <summary>
-        /// 里程碑模式布局
-        /// </summary>
-        void LayoutMilestone(Canvas g, Rectangle rect)
-        {
-            int gap = (int)(Gap * Dpi), gap2 = gap * 2, split = (int)((milestoneTimelineThickness ?? lineWidth) * Dpi), split2 = split * 2;
-            var _splits = new List<SplitLine>(items!.Count);
-            using (var font_description = Font.GetFont(0.875F))
-            {
-                int i = 0, ri = 0, count = 0;
-                foreach (var it in items)
-                {
-                    it.PARENT = this;
-                    if (it.Visible) count++;
-                }
-                if (count == 0) return;
-                if (vertical)
-                {
-                    rect.X += split;
-                    int t_height_one = rect.Height / count, iod = 0;
-                    foreach (var it in items)
-                    {
-                        if (it.Visible)
-                        {
-                            MeasureItem(g, it, font_description);
-                            int ico_size = split2;
-                            if (ico_size > rect.Width) ico_size = rect.Width;
-                            int height_one = ico_size;
-
-                            if (it.showSub) height_one += it.SubTitleSize.Height;
-
-                            int centery = rect.Y + t_height_one * i + t_height_one / 2;//居中X
-                            it.title_rect = new Rectangle(rect.X + gap + ico_size + split, centery - height_one / 2, it.TitleSize.Width, height_one);
-
-                            it.ico_rect = new Rectangle(rect.X, it.title_rect.Y + (it.title_rect.Height - ico_size) / 2, ico_size, ico_size);
-
-                            int tmp_max_width = it.title_rect.Width, tmp_max_height = it.ico_rect.Height, tmp_max_wr = it.title_rect.Right;
-
-                            if (it.showSub)
-                            {
-                                it.subtitle_rect = new Rectangle(it.title_rect.X + it.TitleSize.Width + gap, it.title_rect.Y, it.SubTitleSize.Width, height_one);
-                                tmp_max_width = it.subtitle_rect.Width + it.title_rect.Width;
-                                tmp_max_wr = it.subtitle_rect.Right;
-                            }
-                            if (it.showDescription)
-                            {
-                                it.description_rect = new Rectangle(it.title_rect.X, it.title_rect.Y + (height_one - it.TitleSize.Height) / 2 + it.TitleSize.Height + gap / 2, it.DescriptionSize.Width, it.DescriptionSize.Height);
-                                if (it.description_rect.Width > tmp_max_width)
-                                {
-                                    tmp_max_width = it.description_rect.Width;
-                                    tmp_max_wr = it.description_rect.Right;
-                                }
-                                tmp_max_height += it.DescriptionSize.Height;
-                            }
-                            it.rect = new Rectangle(it.ico_rect.X - gap, it.ico_rect.Y - gap, tmp_max_wr - it.ico_rect.X + gap2, tmp_max_height + gap2);
-
-                            if (ri > 0)
-                            {
-                                var old = items[iod];
-                                if (old != null) _splits.Add(new SplitLine(new RectangleF(it.ico_rect.X + (ico_size - split) / 2F, old.ico_rect.Bottom, split, it.ico_rect.Y - old.ico_rect.Bottom), iod));
-                            }
-                            i++;
-                            iod = ri;
-                        }
-                        ri++;
+                        int cx = it.ico_rect.X + ico_size / 2;
+                        if (line_from.HasValue) AddSplitV(ref _splits, line_from.Value, it.ico_rect.Y, cx, split, split_2, i - 1);
+                        line_from = it.ico_rect.Bottom;
                     }
                 }
                 else
                 {
-                    //横向
-                    int read_width = MeasureItems(g, font_description, gap, true, out var maxHeight);
-                    read_width = rect.Height;
-                    int sp = (rect.Width - read_width) / count, spline = sp - gap;
-                    int has_x = rect.X + gap / 2;
-                    count -= 1;
-                    float? line_from = null;
-                    foreach (var it in items)
+                    //横向：按内容宽度分配（与 LayoutHorizontal 一致），标题长短参与宽度计算
+                    var widths = new int[count];
+                    int natural = 0, titleH = 0, descH = 0;
+                    for (int i = 0; i < items.Count; i++)
                     {
-                        if (it.Visible)
+                        var it = items[i];
+                        MeasureItem(g, it, font_description);
+                        int icon_size = it.IconSize ?? split2;
+                        if (icon_size > rect.Height) icon_size = rect.Height;
+                        int trow = it.TitleSize.Width + (it.showSub ? gap + it.SubTitleSize.Width : 0);
+                        int descW = it.showDescription ? it.DescriptionSize.Width : 0;
+                        int wE = icon_size + gap2 + Math.Max(trow, descW);
+                        it.ReadWidth = wE;
+                        widths[i] = wE;
+                        natural += wE;
+                        if (titleH == 0) titleH = it.TitleSize.Height;
+                        if (descH == 0 && it.showDescription) descH = it.DescriptionSize.Height + gap / 2;
+                    }
+                    int maxHeight = titleH + descH;
+                    int sp = (rect.Width - natural) / count;
+                    if (sp < 0) sp = 0;
+                    int x = rect.X + sp / 2;
+
+                    int? line_from = null;
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        var it = items[i];
+                        int icon_size = it.IconSize ?? split2;
+                        if (icon_size > rect.Height) icon_size = rect.Height;
+                        int wE = widths[i];
+                        int y = rect.Y + (rect.Height - maxHeight) / 2;
+                        it.ico_rect = new Rectangle(x, y + (it.TitleSize.Height - icon_size) / 2, icon_size, icon_size);
+                        it.title_rect = new Rectangle(it.ico_rect.Right + gap2, y - it.TitleSize.Height, it.TitleSize.Width, it.TitleSize.Height);
+
+                        int tmp_max_height = it.ico_rect.Height;
+                        if (it.showSub) it.subtitle_rect = new Rectangle(it.title_rect.X + it.TitleSize.Width + gap, it.title_rect.Y, it.SubTitleSize.Width, it.title_rect.Height);
+
+                        if (it.showDescription)
                         {
-                            int icon_size = it.IconSize ?? split2;
-                            if (icon_size > read_width) icon_size = read_width;
-                            int y = rect.Y + (rect.Height - maxHeight) / 2;
-                            it.ico_rect = new Rectangle(has_x + 16, y + (it.TitleSize.Height - icon_size) / 2, icon_size, icon_size);
-                            it.title_rect = new Rectangle(it.ico_rect.Right + gap2, y - it.TitleSize.Height, it.TitleSize.Width, it.TitleSize.Height);
-
-                            int tmp_max_height = it.ico_rect.Height;
-                            if (it.showSub) it.subtitle_rect = new Rectangle(it.title_rect.X + it.TitleSize.Width + gap, it.title_rect.Y, it.SubTitleSize.Width, it.title_rect.Height);
-
-                            if (it.showDescription)
-                            {
-                                it.description_rect = new Rectangle(it.title_rect.X, y + split + gap, it.DescriptionSize.Width, it.DescriptionSize.Height);
-                                tmp_max_height += it.DescriptionSize.Height;
-                            }
-
-                            it.rect = new Rectangle(it.ico_rect.X - gap, it.ico_rect.Y - gap, it.ReadWidth + gap2, tmp_max_height + gap2);
-                            if (line_from.HasValue) _splits.Add(new SplitLine(new RectangleF(line_from.Value, it.ico_rect.Y + (it.ico_rect.Height - split) / 2F, it.ico_rect.Right - line_from.Value, split), i));
-                            line_from = it.ico_rect.Right;
-                            has_x += it.ReadWidth + sp;
-                            i++;
+                            it.description_rect = new Rectangle(it.title_rect.X, y + split + gap, it.DescriptionSize.Width, it.DescriptionSize.Height);
+                            tmp_max_height += it.DescriptionSize.Height;
                         }
-                        ri++;
+
+                        it.rect = new Rectangle(it.ico_rect.X - gap, it.ico_rect.Y - gap, it.ReadWidth + gap2, tmp_max_height + gap2);
+                        if (line_from.HasValue) _splits.Add(new SplitLine(new RectangleF(line_from.Value, it.ico_rect.Y + (it.ico_rect.Height - split) / 2F, it.ico_rect.Right - line_from.Value, split), i));
+                        line_from = it.ico_rect.Right;
+                        x += wE + sp;
                     }
                 }
             }
@@ -672,21 +656,6 @@ namespace AntdUI
         }
 
         #region 布局辅助
-
-        /// <summary>
-        /// 条目在集合中的序号
-        /// </summary>
-        int ItemIndexOf(StepsItem it)
-        {
-            if (items == null) return 0;
-            int i = 0;
-            foreach (var tmp in items)
-            {
-                if (tmp == it) return i;
-                i++;
-            }
-            return 0;
-        }
 
         int IconSizeOf(StepsItem it, bool isDot) => it.IconSize ?? (isDot ? DotSizeOf(it) : (int)(it.TitleSize.Height * 1.6F));
 
@@ -699,30 +668,16 @@ namespace AntdUI
             if (it.showDescription) it.DescriptionSize = g.MeasureText(it.Description, font_description);
         }
 
-        int MeasureItems(Canvas g, Font font_description, int gap, bool isMilestone, out int height)
-        {
-            int w = 0, temp_t = 0, temp = 0;
-            foreach (var it in items!)
-            {
-                if (it.Visible)
-                {
-                    MeasureItem(g, it, font_description);
-                    int icon_size = it.IconSize ?? (int)(it.TitleSize.Height * 1.6F);
-                    int width_top = it.TitleSize.Width + (it.showSub ? it.SubTitleSize.Width : 0), width_buttom = (it.showDescription ? it.DescriptionSize.Width : 0);
-                    it.ReadWidth = icon_size + gap + (isMilestone ? 0 : width_top > width_buttom ? width_top : width_buttom);
-                    w += it.ReadWidth;
-                    if (temp_t == 0) temp_t = it.TitleSize.Height;
-                    if (temp == 0 && it.showDescription) temp = it.DescriptionSize.Height + gap / 2;
-                }
-            }
-            height = temp_t + temp;
-            return w;
-        }
-
-        static void AddSplit(List<SplitLine> list, float x1, float x2, float cy, float split, int index)
+        static void AddSplit(ref List<SplitLine> list, float x1, float x2, float cy, float split, float split_2, int index)
         {
             if (x2 - x1 <= 1) return;
-            list.Add(new SplitLine(new RectangleF(x1, cy - split / 2F, x2 - x1, split), index));
+            list.Add(new SplitLine(new RectangleF(x1, cy - split_2, x2 - x1, split), index));
+        }
+
+        static void AddSplitV(ref List<SplitLine> list, float y1, float y2, float cx, float split, float split_2, int index)
+        {
+            if (y2 - y1 <= 1) return;
+            list.Add(new SplitLine(new RectangleF(cx - split_2, y1, split, y2 - y1), index));
         }
 
         SplitLine[] splits = new SplitLine[0];
