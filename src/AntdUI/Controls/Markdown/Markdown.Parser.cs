@@ -33,10 +33,7 @@ namespace AntdUI
         /// <summary>
         /// 为全部标题分配锚点（GitHub 风格 slug，重复标题追加 -1、-2）
         /// </summary>
-        public static void AssignAnchors(List<MDBlock> blocks)
-        {
-            AssignAnchors(blocks, new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase));
-        }
+        public static void AssignAnchors(List<MDBlock> blocks) => AssignAnchors(blocks, new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase));
 
         static void AssignAnchors(List<MDBlock> blocks, Dictionary<string, int> used)
         {
@@ -117,10 +114,7 @@ namespace AntdUI
 
         #region 块级解析
 
-        public static List<MDBlock> ParseBlocks(List<string> lines)
-        {
-            return ParseBlocks(lines, false);
-        }
+        public static List<MDBlock> ParseBlocks(List<string> lines) => ParseBlocks(lines, false);
 
         /// <summary>
         /// 解析块级元素

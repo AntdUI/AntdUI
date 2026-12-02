@@ -153,6 +153,23 @@ namespace AntdUI
             }
         }
 
+        Padding _padding = new Padding(0);
+        /// <summary>
+        /// 内边距
+        /// </summary>
+        [Description("内边距"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(typeof(Padding), "0, 0, 0, 0")]
+        public Padding InnerPadding
+        {
+            get => _padding;
+            set
+            {
+                if (_padding == value) return;
+                _padding = value;
+                IOnSizeChanged();
+                OnPropertyChanged(nameof(InnerPadding));
+            }
+        }
+
         #endregion
 
         #region 公共方法
@@ -334,7 +351,8 @@ namespace AntdUI
         {
             if (rendererLayouting) return;
             if (!IsHandleCreated) return;
-            var rect = ClientRectangle.PaddingRect(Padding);
+            var rect_t = ClientRectangle.PaddingRect(Padding);
+            var rect = rect_t.DeflateRect(_padding, Dpi);
             if (rect.Width <= 0 || rect.Height <= 0) return;
             renderer.SetHost(Font, Dpi, ColorScheme, Name ?? nameof(Markdown));
             rendererLayouting = true;
@@ -348,7 +366,7 @@ namespace AntdUI
                         int w = rect.Width - reserve;
                         if (w <= 0) return;
                         renderer.Layout(g, w, pass == 0 ? full : true);
-                        ScrollBar.SetVrSize(renderer.ContentHeight, rect);
+                        ScrollBar.SetVrSize(renderer.ContentHeight, rect_t);
                         int now = ScrollBar.ShowY ? ScrollBar.SIZE : 0;
                         if (now == reserve) break;
                         reserve = now;
@@ -380,7 +398,11 @@ namespace AntdUI
             {
                 downPoint = e.Location;
                 movedAfterDown = false;
-                if (selectable) renderer.SelectMouseDown(e.X - Padding.Left, e.Y - Padding.Top + ScrollBar.Value);
+                if (selectable)
+                {
+                    RealMouseXYScroll(e.X, e.Y, out int x, out int y);
+                    renderer.SelectMouseDown(x, y);
+                }
             }
             if (ScrollBar.MouseDown(e.X, e.Y)) OnTouchDown(e.X, e.Y);
             if (!Focused) Focus();
@@ -404,11 +426,11 @@ namespace AntdUI
             }
             if (ScrollBar.MouseMove(e.X, e.Y))
             {
-                if (selectable && e.Button == MouseButtons.Left && movedAfterDown) renderer.SelectMouseMove(e.X - Padding.Left, e.Y - Padding.Top + ScrollBar.Value);
+                RealMouseXYScroll(e.X, e.Y, out int x, out int y);
+                if (selectable && e.Button == MouseButtons.Left && movedAfterDown) renderer.SelectMouseMove(x, y);
                 else
                 {
-                    var pos = ClientRectangle.PaddingRect(Padding);
-                    var frag = renderer.HitTest(e.X - pos.X, e.Y - pos.Y + ScrollBar.Value);
+                    var frag = renderer.HitTest(x, y);
                     string? url = frag == null ? null : frag.Url;
                     if (url == null && frag != null && frag.Kind == MDInlineKind.Image) url = frag.Src;
                     if (url != renderer.HoverUrl)
@@ -439,6 +461,24 @@ namespace AntdUI
             ScrollBar.Leave();
         }
 
+        void RealMouseXYScroll(int x, int y, out int x_r, out int y_r)
+        {
+            x_r = x - Padding.Left;
+            y_r = y - Padding.Top + ScrollBar.Value;
+            if (_padding.All == 0) return;
+            if (_padding.All > 0)
+            {
+                int padd = (int)(_padding.All * Dpi);
+                x_r -= padd;
+                y_r -= padd;
+            }
+            else
+            {
+                x_r -= (int)(_padding.Left * Dpi);
+                y_r -= (int)(_padding.Top * Dpi);
+            }
+        }
+
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             ScrollBar.MouseWheel(e);
@@ -452,8 +492,8 @@ namespace AntdUI
         {
             base.OnMouseClick(e);
             if (e.Button != MouseButtons.Left || movedAfterDown) return;
-            var pos = ClientRectangle.PaddingRect(Padding);
-            var frag = renderer.HitTest(e.X - pos.X, e.Y - pos.Y + ScrollBar.Value);
+            RealMouseXYScroll(e.X, e.Y, out int x, out int y);
+            var frag = renderer.HitTest(x, y);
             if (frag == null) return;
             string? url = frag.Url;
             if (url == null && frag.Kind == MDInlineKind.Image) url = frag.Src;
@@ -471,7 +511,8 @@ namespace AntdUI
             base.OnDoubleClick(e);
             if (!selectable) return;
             var mouse = PointToClient(MousePosition);
-            renderer.SelectWord(mouse.X - Padding.Left, mouse.Y - Padding.Top + ScrollBar.Value);
+            RealMouseXYScroll(mouse.X, mouse.Y, out int x, out int y);
+            renderer.SelectWord(x, y);
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
@@ -522,7 +563,7 @@ namespace AntdUI
 
         protected override void OnDraw(DrawEventArgs e)
         {
-            var rect = e.Rect.PaddingRect(Padding);
+            var rect = ClientRectangle.PaddingRect(Padding).DeflateRect(_padding, Dpi);
             renderer.SyncEnv(Dpi, ColorScheme, Name ?? nameof(Markdown));
             renderer.Draw(e.Canvas, rect, ScrollBar.Value, rect.Height);
             ScrollBar.Paint(e.Canvas, ColorScheme);

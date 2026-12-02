@@ -79,7 +79,6 @@ namespace AntdUI
                 shadow_temp.Change();
                 IOnSizeChanged();
                 OnPropertyChanged(nameof(InnerPadding));
-
             }
         }
 

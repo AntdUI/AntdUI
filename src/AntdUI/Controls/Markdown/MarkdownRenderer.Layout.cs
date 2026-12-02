@@ -210,47 +210,63 @@ namespace AntdUI
             var src = block.Raw ?? "";
             var codeLines = MarkdownParser.SplitLines(src);
             bool diff = MarkdownHighlighter.IsDiff(block.Lang, src);
-            int h = codeLines.Count * lh + pad * 2;
-            paints.Add(new MDPaint
-            {
-                Rect = new Rectangle(x, y, width, h),
-                Back = ColorCodeBack,
-                Radius = radius * Dpi,
-            });
+            var paint = new MDPaint { Back = ColorCodeBack, Radius = radius * Dpi };
+            paints.Add(paint);
             int cy = y + pad;
             int textX = x + padx;
             int textW = width - padx * 2;
             bool inComment = false;
             var segs = new List<MDSeg>(8);
+            var ranges = new List<MDCodeRange>(4);
             foreach (var rawLine in codeLines)
             {
-                // Tab 等宽展开为空格，保证多层级缩进对齐（Raw 保留原文用于复制
+                // Tab 等宽展开为空格，保证多层级缩进对齐（Raw 保留原文用于复制）
                 string text = rawLine.IndexOf('\t') >= 0 ? ExpandTabs(rawLine) : rawLine;
-                var line = new MDVisualLine { Block = bi, Y = cy, Height = lh, Raw = rawLine };
+                MDToken token = MDToken.Plain;
                 if (diff)
                 {
-                    var token = MarkdownHighlighter.DiffLine(text);
-                    var back = ColorDiffBack(token);
-                    if (back.A > 0) paints.Add(new MDPaint { Rect = new Rectangle(x + padx, cy, Math.Max(1, width - padx * 2), lh), Back = back });
-                    line.Fragments.Add(new MDFragment
-                    {
-                        Text = text,
-                        Font = font,
-                        Fore = ColorToken(token),
-                        Md = text,
-                        X = textX,
-                        Y = cy,
-                        Width = Measure(g, text, font),
-                        Height = lh,
-                    });
+                    token = MarkdownHighlighter.DiffLine(text);
+                    segs.Clear();
+                    segs.Add(new MDSeg(0, text.Length, token));
                 }
+                else MarkdownHighlighter.Tokenize(text, block.Lang, ref inComment, segs);
+
+                // 超出容器宽度时按字素折行（不截断，避免长行右侧内容被裁掉）
+                int rowTop = cy;
+                ranges.Clear();
+                if (text.Length == 0) ranges.Add(new MDCodeRange(0, 0));
+                else if (textW <= 0 || Measure(g, text, font) <= textW) ranges.Add(new MDCodeRange(0, text.Length));
                 else
                 {
-                    MarkdownHighlighter.Tokenize(text, block.Lang, ref inComment, segs);
+                    int start = 0;
+                    while (true)
+                    {
+                        int end = WrapCodeEnd(g, text, start, textW, font);
+                        ranges.Add(new MDCodeRange(start, end));
+                        if (end >= text.Length) break;
+                        start = end;
+                    }
+                }
+
+                bool single = ranges.Count == 1;
+                for (int i = 0; i < ranges.Count; i++)
+                {
+                    var range = ranges[i];
+                    var line = new MDVisualLine
+                    {
+                        Block = bi,
+                        Y = cy,
+                        Height = lh,
+                        // 折行后每个视觉行只保留自身片段原文，复制整行时拼接即为完整源码
+                        Raw = single ? rawLine : text.Substring(range.Start, range.Length),
+                    };
                     int fx = textX;
                     foreach (var seg in segs)
                     {
-                        string value = text.Substring(seg.Start, seg.Length);
+                        int s = Math.Max(range.Start, seg.Start);
+                        int e = Math.Min(range.End, seg.Start + seg.Length);
+                        if (e <= s) continue;
+                        string value = text.Substring(s, e - s);
                         int w = Measure(g, value, font);
                         line.Fragments.Add(new MDFragment
                         {
@@ -264,26 +280,97 @@ namespace AntdUI
                         });
                         fx += w;
                     }
+                    lines.Add(line);
+                    cy += lh;
                 }
-                if (textW > 0 && line.Fragments.Count > 0)
+
+                if (diff)
                 {
-                    var last = line.Fragments[line.Fragments.Count - 1];
-                    if (last.X + last.Width > textX + textW)
+                    var back = ColorDiffBack(token);
+                    if (back.A > 0 && cy > rowTop)
                     {
-                        // 超出可视宽度：截断显示
-                        int maxRight = textX + textW;
-                        for (int i = line.Fragments.Count - 1; i >= 0; i--)
+                        paints.Add(new MDPaint
                         {
-                            var frag = line.Fragments[i];
-                            if (frag.X >= maxRight) line.Fragments.RemoveAt(i);
-                            else break;
-                        }
+                            Rect = new Rectangle(x + padx, rowTop, Math.Max(1, width - padx * 2), cy - rowTop),
+                            Back = back,
+                        });
                     }
                 }
-                lines.Add(line);
-                cy += lh;
             }
+            int h = Math.Max(lh + pad * 2, cy + pad - y);
+            paint.Rect = new Rectangle(x, y, width, h);
             return y + h;
+        }
+
+        /// <summary>
+        /// 计算代码行从 start 起的可视行结束位置（按可用宽度折行）
+        /// </summary>
+        /// <remarks>
+        /// 优先在空白与常见分隔符后断开（逐字素累加宽度），超长无分隔内容则按字素硬折行；
+        /// 单字素宽度已超过可用宽度时至少输出一个字素，保证折行必定前进。
+        /// </remarks>
+        int WrapCodeEnd(Canvas g, string text, int start, int textW, Font font)
+        {
+            int n = text.Length;
+            if (start >= n) return n;
+            if (textW <= 0) return n;
+            int curW = 0, lastBreak = -1, lastBreakW = 0;
+            int i = start;
+            while (i < n)
+            {
+                int len = GraphemeLen(text, i);
+                int w = Measure(g, text.Substring(i, len), font);
+                if (curW + w > textW && i > start)
+                {
+                    // 断点之后的无断点片段若本身已超一行，放到下一行也无用，直接硬折行
+                    if (lastBreak > start && curW - lastBreakW <= textW) return lastBreak;
+                    return i;
+                }
+                curW += w;
+                i += len;
+                if (IsCodeWrapPoint(text[i - 1]))
+                {
+                    lastBreak = i;
+                    lastBreakW = curW;
+                }
+            }
+            return n;
+        }
+
+        /// <summary>代码折行优先断点（空白与常见分隔符之后）</summary>
+        static bool IsCodeWrapPoint(char c)
+        {
+            switch (c)
+            {
+                case ' ':
+                case '\t':
+                case ',':
+                case ';':
+                case '.':
+                case ':':
+                case '(':
+                case ')':
+                case '[':
+                case ']':
+                case '{':
+                case '}':
+                case '<':
+                case '>':
+                case '=':
+                case '+':
+                case '-':
+                case '*':
+                case '/':
+                case '&':
+                case '|':
+                case '?':
+                case '!':
+                case '"':
+                case '\'':
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         /// <summary>
@@ -1207,6 +1294,23 @@ namespace AntdUI
         }
 
         #endregion
+    }
+
+    /// <summary>
+    /// 代码行折行区间（一个逻辑源码行折行后的一段可视行，Start/End 为行内字符下标）
+    /// </summary>
+    internal struct MDCodeRange
+    {
+        public int Start;
+        public int End;
+
+        public MDCodeRange(int start, int end)
+        {
+            Start = start;
+            End = end;
+        }
+
+        public int Length => End - Start;
     }
 
     /// <summary>
