@@ -65,7 +65,7 @@ namespace AntdUI
         public override void SetRect(Canvas g, Font font, Rectangle rect, Size size, int maxwidth, TableGaps gap)
         {
             TxtHeight = size.Height;
-            int dot_size = (int)(size.Height * dotratio);
+            int dot_size = (int)(size.Height * dotRatio);
             if (string.IsNullOrEmpty(Text)) RectDot = new Rectangle(rect.X + (rect.Width - dot_size) / 2, rect.Y + (rect.Height - dot_size) / 2, dot_size, dot_size);
             else
             {

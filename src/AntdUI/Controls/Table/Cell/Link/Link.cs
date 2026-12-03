@@ -25,7 +25,7 @@ namespace AntdUI
         /// </summary>
         /// <param name="id">id</param>
         /// <param name="text">文本</param>
-        public CellLink(string id, string? text) { Id = id; this.text = text; }
+        public CellLink(string id, string? text) { Id = id; _text = text; }
 
         #region 属性
 
@@ -36,17 +36,17 @@ namespace AntdUI
 
         #region 文本
 
-        string? text;
+        string? _text;
         /// <summary>
         /// 文本
         /// </summary>
         public string? Text
         {
-            get => Localization.GetLangI(LocalizationText, text, new string?[] { "{id}", Id });
+            get => Localization.GetLangI(LocalizationText, _text, new string?[] { "{id}", Id });
             set
             {
-                if (text == value) return;
-                text = value;
+                if (_text == value) return;
+                _text = value;
                 OnPropertyChanged(true);
             }
         }
@@ -88,6 +88,21 @@ namespace AntdUI
             }
         }
 
+        internal Color? fore;
+        /// <summary>
+        /// 文字颜色
+        /// </summary>
+        public Color? Fore
+        {
+            get => fore;
+            set
+            {
+                if (fore == value) return;
+                fore = value;
+                OnPropertyChanged();
+            }
+        }
+
         /// <summary>
         /// 文本提示
         /// </summary>
@@ -99,7 +114,7 @@ namespace AntdUI
 
         public CellLink SetText(string? value, string? localization = null)
         {
-            text = value;
+            _text = value;
             LocalizationText = localization;
             return this;
         }
@@ -117,6 +132,11 @@ namespace AntdUI
         public CellLink SetEnabled(bool value = false)
         {
             enabled = value;
+            return this;
+        }
+        public CellLink SetFore(Color? value)
+        {
+            fore = value;
             return this;
         }
         public CellLink SetTooltip(string? tooltip)

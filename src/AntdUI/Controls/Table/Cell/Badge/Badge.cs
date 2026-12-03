@@ -91,17 +91,17 @@ namespace AntdUI
             }
         }
 
-        float dotratio = .4F;
+        float dotRatio = .4F;
         /// <summary>
         /// 点比例
         /// </summary>
         public float DotRatio
         {
-            get => dotratio;
+            get => dotRatio;
             set
             {
-                if (dotratio == value) return;
-                dotratio = value;
+                if (dotRatio == value) return;
+                dotRatio = value;
                 OnPropertyChanged();
             }
         }
@@ -160,7 +160,7 @@ namespace AntdUI
 
         public CellBadge SetDotRatio(float value)
         {
-            dotratio = value;
+            dotRatio = value;
             return this;
         }
 

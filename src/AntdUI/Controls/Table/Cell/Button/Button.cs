@@ -32,32 +32,17 @@ namespace AntdUI
         /// </summary>
         /// <param name="id">id</param>
         /// <param name="text">文本</param>
-        /// <param name="_type">类型</param>
-        public CellButton(string id, string text, TTypeMini _type) : base(id, text) { type = _type; }
+        /// <param name="type">类型</param>
+        public CellButton(string id, string text, TTypeMini type) : base(id, text) { _type = type; }
 
         /// <summary>
         /// 按钮
         /// </summary>
         /// <param name="id">id</param>
-        /// <param name="_type">类型</param>
-        public CellButton(string id, TTypeMini _type) : base(id) { type = _type; }
+        /// <param name="type">类型</param>
+        public CellButton(string id, TTypeMini type) : base(id) { _type = type; }
 
         #region 属性
-
-        Color? fore;
-        /// <summary>
-        /// 文字颜色
-        /// </summary>
-        public Color? Fore
-        {
-            get => fore;
-            set
-            {
-                if (fore == value) return;
-                fore = value;
-                OnPropertyChanged();
-            }
-        }
 
         #region 背景
 
@@ -116,7 +101,7 @@ namespace AntdUI
             {
                 if (defaultback == value) return;
                 defaultback = value;
-                if (type == TTypeMini.Default) OnPropertyChanged();
+                if (_type == TTypeMini.Default) OnPropertyChanged();
             }
         }
 
@@ -131,7 +116,7 @@ namespace AntdUI
             {
                 if (defaultbordercolor == value) return;
                 defaultbordercolor = value;
-                if (type == TTypeMini.Default) OnPropertyChanged();
+                if (_type == TTypeMini.Default) OnPropertyChanged();
             }
         }
 
@@ -285,17 +270,17 @@ namespace AntdUI
             }
         }
 
-        TTypeMini type = TTypeMini.Default;
+        TTypeMini _type = TTypeMini.Default;
         /// <summary>
         /// 类型
         /// </summary>
         public TTypeMini Type
         {
-            get => type;
+            get => _type;
             set
             {
-                if (type == value) return;
-                type = value;
+                if (_type == value) return;
+                _type = value;
                 OnPropertyChanged();
             }
         }
@@ -411,7 +396,7 @@ namespace AntdUI
 
         #region 设置
 
-        public CellButton SetFore(Color? value)
+        public new CellButton SetFore(Color? value)
         {
             fore = value;
             return this;
@@ -527,7 +512,7 @@ namespace AntdUI
         }
         public CellButton SetType(TTypeMini value = TTypeMini.Primary)
         {
-            type = value;
+            _type = value;
             return this;
         }
         public CellButton SetGhost(bool value = true)
