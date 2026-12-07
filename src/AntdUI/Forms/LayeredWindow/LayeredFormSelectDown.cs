@@ -339,19 +339,16 @@ namespace AntdUI
 
         void InitKeyboardSelection()
         {
-            int firstIndex = -1;
             for (int i = 0; i < Items.Count; i++)
             {
                 var item = Items[i];
                 if (!item.Enable || !item.SID) continue;
-                if (firstIndex < 0) firstIndex = i;
-                if (Equals(item.Tag, selectedValue))
+                if (FindSelectedValue(item))
                 {
                     hoveindex = i;
                     break;
                 }
             }
-            if (hoveindex < 0) hoveindex = firstIndex;
             if (hoveindex > -1) Items[hoveindex].SetHover(true);
         }
 
@@ -624,10 +621,10 @@ namespace AntdUI
                         for (int i = 0; i < group.Sub.Count; i++)
                         {
                             var sub = group.Sub[i];
-                            lists.Add(ItemC(sub, i, ref item_count, ref divider_count, ref y, gap_x, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, text_height, maxwr, ref sy, false));
+                            lists.Add(ItemLayout(sub, i, ref item_count, ref divider_count, ref y, gap_x, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, text_height, maxwr, ref sy, false));
                         }
                     }
-                    else lists.Add(ItemC(value, index, ref item_count, ref divider_count, ref y, 0, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, text_height, maxwr, ref sy));
+                    else lists.Add(ItemLayout(value, index, ref item_count, ref divider_count, ref y, 0, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, text_height, maxwr, ref sy));
                 }
 
                 #endregion
@@ -735,7 +732,7 @@ namespace AntdUI
                 }
             }
         }
-        ObjectItem ItemC(object value, int i, ref int item_count, ref int divider_count, ref int y, int offset_x, int padd, int padd2, int sp, int gap_x, int gap_x2, int icon_size, int icon_gap, int icon_xy, int item_height, int text_height, int maxwr, ref int sy, bool no_id = true)
+        ObjectItem ItemLayout(object value, int i, ref int item_count, ref int divider_count, ref int y, int offset_x, int padd, int padd2, int sp, int gap_x, int gap_x2, int icon_size, int icon_gap, int icon_xy, int item_height, int text_height, int maxwr, ref int sy, bool no_id = true)
         {
             ObjectItem item;
             if (value is DividerSelectItem)
@@ -817,7 +814,7 @@ namespace AntdUI
                     }
                     else item = new ObjectItem(value, i, rect, new Rectangle(rect.X + gap_x + offset_x, rect.Y, rect.Width - gap_x2 - offset_x, rect.Height)) { NoIndex = no_id };
                 }
-                if (Equals(item.Tag, selectedValue)) sy = y;
+                if (FindSelectedValue(item)) sy = y;
                 y += item_height;
             }
             return item;
@@ -1171,6 +1168,45 @@ namespace AntdUI
                 }
             }
         }
+
+        #endregion
+
+        #region 查找
+
+        bool FindSelectedValue(SelectItem val)
+        {
+            if (Equals(val.Tag, selectedValue)) return true;
+            else
+            {
+                if (val.Sub == null || val.Sub.Count == 0) return false;
+                foreach (var it in val.Sub)
+                {
+                    if (it is SelectItem item)
+                    {
+                        if (FindSelectedValue(item)) return true;
+                    }
+                    else if (FindSelectedValue(it)) return true;
+                }
+            }
+            return false;
+        }
+
+        bool FindSelectedValue(ObjectItem val)
+        {
+            if (Equals(val.Tag, selectedValue)) return true;
+            if (val.Sub == null || val.Sub.Count == 0) return false;
+            foreach (var it in val.Sub)
+            {
+                if (it is SelectItem item)
+                {
+                    if (FindSelectedValue(item)) return true;
+                }
+                else if (FindSelectedValue(it)) return true;
+            }
+            return false;
+        }
+
+        bool FindSelectedValue(object val) => Equals(val, selectedValue);
 
         #endregion
     }

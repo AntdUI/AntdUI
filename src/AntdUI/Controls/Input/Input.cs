@@ -639,6 +639,18 @@ namespace AntdUI
             return true;
         }
 
+        /// <summary>
+        /// 值已变化但文本未变化时刷新清除图标状态
+        /// </summary>
+        protected void RefreshClearState()
+        {
+            if (OnAllowClear())
+            {
+                CalculateRect();
+                Invalidate();
+            }
+        }
+
         bool autoscroll = false;
         /// <summary>
         /// 是否显示滚动条

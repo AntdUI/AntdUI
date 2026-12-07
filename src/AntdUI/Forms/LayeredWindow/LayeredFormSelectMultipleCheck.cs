@@ -101,6 +101,7 @@ namespace AntdUI
 
         void Init()
         {
+            InitKeyboardSelection();
             if (OS.Win7OrLower && ScrollBar.ShowY) Select();
             KeyCall = keys =>
             {
@@ -150,6 +151,21 @@ namespace AntdUI
                 }
                 return false;
             };
+        }
+
+        void InitKeyboardSelection()
+        {
+            for (int i = 0; i < Items.Count; i++)
+            {
+                var item = Items[i];
+                if (!item.Enable || !item.SID) continue;
+                if (FindSelectedValue(item))
+                {
+                    hoveindex = i;
+                    break;
+                }
+            }
+            if (hoveindex > -1) Items[hoveindex].SetHover(true);
         }
 
         #endregion
@@ -490,9 +506,9 @@ namespace AntdUI
                         var rect = new Rectangle(padd, padd + y, maxwr, item_height);
                         lists.Add(new ObjectItemCheck(group, rect, new Rectangle(rect.X + gap_x, rect.Y, rect.Width - gap_x2, rect.Height)));
                         y += item_height;
-                        foreach (var sub in group.Sub) lists.Add(ItemC(sub, ref item_count, ref divider_count, ref y, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, text_height, maxwr, ref sy, false));
+                        foreach (var sub in group.Sub) lists.Add(ItemLayout(sub, ref item_count, ref divider_count, ref y, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, text_height, maxwr, ref sy, false));
                     }
-                    else lists.Add(ItemC(value, ref item_count, ref divider_count, ref y, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, text_height, maxwr, ref sy));
+                    else lists.Add(ItemLayout(value, ref item_count, ref divider_count, ref y, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, text_height, maxwr, ref sy));
                 }
 
                 #endregion
@@ -553,7 +569,7 @@ namespace AntdUI
                 return size.Width + text_height + icon_gap;
             }
         }
-        ObjectItemCheck ItemC(object value, ref int item_count, ref int divider_count, ref int y, int padd, int padd2, int sp, int gap_x, int gap_x2, int icon_size, int icon_gap, int icon_xy, int item_height, int text_height, int maxwr, ref int sy, bool no_id = true)
+        ObjectItemCheck ItemLayout(object value, ref int item_count, ref int divider_count, ref int y, int padd, int padd2, int sp, int gap_x, int gap_x2, int icon_size, int icon_gap, int icon_xy, int item_height, int text_height, int maxwr, ref int sy, bool no_id = true)
         {
             ObjectItemCheck item;
             if (value is DividerSelectItem)
@@ -595,7 +611,7 @@ namespace AntdUI
                     item.RectText = new Rectangle(rect.X + ux, rect.Y, rect.Width - uw, rect.Height);
                 }
                 else item = new ObjectItemCheck(value, rect, new Rectangle(rect.X + ux, rect.Y, rect.Width - uw, rect.Height), rect_check) { NoIndex = no_id };
-                if (sy == 0 && selectedValue.Contains(item.Tag)) sy = y;
+                if (sy == 0 && FindSelectedValue(item)) sy = y;
                 y += item_height;
             }
             return item;
@@ -912,6 +928,45 @@ namespace AntdUI
                 }
             }
         }
+
+        #endregion
+
+        #region 查找
+
+        bool FindSelectedValue(SelectItem val)
+        {
+            if (selectedValue.Contains(val.Tag)) return true;
+            else
+            {
+                if (val.Sub == null || val.Sub.Count == 0) return false;
+                foreach (var it in val.Sub)
+                {
+                    if (it is SelectItem item)
+                    {
+                        if (FindSelectedValue(item)) return true;
+                    }
+                    else if (FindSelectedValue(it)) return true;
+                }
+            }
+            return false;
+        }
+
+        bool FindSelectedValue(ObjectItemCheck val)
+        {
+            if (selectedValue.Contains(val.Tag)) return true;
+            if (val.Sub == null || val.Sub.Count == 0) return false;
+            foreach (var it in val.Sub)
+            {
+                if (it is SelectItem item)
+                {
+                    if (FindSelectedValue(item)) return true;
+                }
+                else if (FindSelectedValue(it)) return true;
+            }
+            return false;
+        }
+
+        bool FindSelectedValue(object val) => selectedValue.Contains(val);
 
         #endregion
     }

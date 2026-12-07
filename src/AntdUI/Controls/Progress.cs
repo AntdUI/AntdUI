@@ -1235,6 +1235,22 @@ namespace AntdUI
     /// </summary>
     public class ProgressSegment
     {
+        public ProgressSegment(float value)
+        {
+            _value = value;
+        }
+        public ProgressSegment(float value, Color? fill)
+        {
+            _value = value;
+            Fill = fill;
+        }
+        public ProgressSegment(float value, TType state)
+        {
+            _value = value;
+            State = state;
+        }
+        public ProgressSegment() { }
+
         float _value = 0F;
         /// <summary>
         /// 段宽占比，0-1。
