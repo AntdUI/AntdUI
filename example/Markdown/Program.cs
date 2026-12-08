@@ -15,6 +15,7 @@ namespace MarkdownDemo
         static void Main()
         {
             AntdUI.Config.TextRenderingHighQuality = true;
+            AntdUI.Config.ScrollBarHide = true;
             AntdUI.SvgDb.Emoji = AntdUI.FluentFlat.Emoji;
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             Application.Run(new MainForm());

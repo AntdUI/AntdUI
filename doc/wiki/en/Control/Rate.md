@@ -16,7 +16,8 @@ Name | Description | Type | Default Value |
 ||||
 **Fill** | colour | Color | 250, 219, 20 |
 ||||
-**AutoSize** | Auto Width | bool | false |
+**AutoSize** | Auto size | bool | false |
+**AutoSizeMode** | Auto size mode | [TAutoSize](Enum.md#tautosize) | None |
 **AllowClear** | Support clearing | bool | false |
 **AllowHalf** | Is half selection allowed | bool | false |
 ||||

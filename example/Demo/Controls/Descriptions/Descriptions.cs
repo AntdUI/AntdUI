@@ -14,12 +14,12 @@ namespace Demo
         public static List<ViewPage> Page(AntdUI.BaseForm form)
         {
             return new List<ViewPage> {
-                new ViewPage("Descriptions.dBasic", "基本", new MDescriptions01(form)) { H = 175 },
-                new ViewPage("Descriptions.dBordered", "带边框的", new MDescriptions02(form)) { H = 330 },
-                new ViewPage("Descriptions.dCustomSize", "自定义尺寸", new MDescriptions03(form)) { H = 270 },
-                new ViewPage("Descriptions.dVertical", "垂直", new MDescriptions04(form)) { H = 210 },
-                new ViewPage("Descriptions.dVerticalBordered", "垂直带边框的", new MDescriptions05(form)) { H = 380 },
-                new ViewPage("Descriptions.dWholeRow", "整行", new MDescriptions06(form)) { H = 220 }
+                new ViewPage("Descriptions.dBasic", "基本", new ModuleDescriptions01(form)),
+                new ViewPage("Descriptions.dBordered", "带边框的", new ModuleDescriptions02(form)),
+                new ViewPage("Descriptions.dCustomSize", "自定义尺寸", new ModuleDescriptions03(form)),
+                new ViewPage("Descriptions.dVertical", "垂直", new ModuleDescriptions04(form)),
+                new ViewPage("Descriptions.dVerticalBordered", "垂直带边框的", new ModuleDescriptions05(form)),
+                new ViewPage("Descriptions.dWholeRow", "整行", new ModuleDescriptions06(form))
             };
         }
     }

@@ -538,6 +538,15 @@ namespace Demo {
         }
         
         /// <summary>
+        ///   查找类似 &lt;svg viewBox=&quot;0 0 141 110&quot; xmlns:xlink=&quot;http://www.w3.org/1999/xlink&quot;&gt;&lt;g id=&quot;组件骨架图更新_202311&quot; stroke=&quot;none&quot; stroke-width=&quot;1&quot; fill=&quot;none&quot; fill-rule=&quot;evenodd&quot;&gt;&lt;g id=&quot;🎉-5.0-新版---黑&quot; transform=&quot;translate(-1277.000000, -2423.000000)&quot;&gt;&lt;g id=&quot;编组-9&quot; transform=&quot;translate(1278.000000, 2424.000000)&quot;&gt;&lt;g id=&quot;编组-60&quot;&gt;&lt;g id=&quot;path-1-link&quot; stroke=&quot;#167CDB&quot;&gt;&lt;rect id=&quot;矩形&quot; x=&quot;0&quot; y=&quot;0&quot; width=&quot;139&quot; height=&quot;20&quot; rx=&quot;3&quot;&gt;&lt;/rect&gt;&lt;/g&gt;&lt;text id=&quot;Please-Select&quot; fill-opacity=&quot;0.25&quot; fill=&quot;#FFFFFF&quot; fill-rule=&quot;nonzero&quot; font-family=&quot;PingFangSC- [字符串的其余部分被截断]&quot;; 的本地化字符串。
+        /// </summary>
+        internal static string TreeSelect {
+            get {
+                return ResourceManager.GetString("TreeSelect", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 &lt;svg width=&quot;194px&quot; height=&quot;116px&quot; viewBox=&quot;0 0 194 116&quot; xmlns:xlink=&quot;http://www.w3.org/1999/xlink&quot;&gt;&lt;defs&gt;&lt;rect id=&quot;path-1&quot; x=&quot;0&quot; y=&quot;0&quot; width=&quot;194&quot; height=&quot;116&quot; rx=&quot;6.4000001&quot;&gt;&lt;/rect&gt;&lt;/defs&gt;&lt;g stroke=&quot;none&quot; stroke-width=&quot;1&quot; fill=&quot;none&quot; fill-rule=&quot;evenodd&quot;&gt;&lt;g transform=&quot;translate(-521.000000, -5481.000000)&quot;&gt;&lt;g transform=&quot;translate(521.000000, 5481.000000)&quot;&gt;&lt;mask id=&quot;mask-2&quot; fill=&quot;#fff&quot;&gt;&lt;use xlink:href=&quot;#path-1&quot;&gt;&lt;/use&gt;&lt;/mask&gt;&lt;use fill=&quot;#1F1F1F&quot; xlink:href=&quot;#path-1&quot;&gt;&lt;/use&gt;&lt;text mask=&quot;url(#mask-2)&quot; transform=&quot;tr [字符串的其余部分被截断]&quot;; 的本地化字符串。
         /// </summary>
         internal static string Watermark {

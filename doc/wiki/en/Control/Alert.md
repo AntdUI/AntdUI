@@ -36,3 +36,6 @@ Name | Description | Type | Default Value |
 ||||
 **BorderWidth** | Border width | float | 0F |
 **Radius** | Rounded corners | int | 6 |
+||||
+**AutoSize** | Auto size | bool | false |
+**AutoSizeMode** | Auto size mode | [TAutoSize](Enum.md#tautosize) | None |

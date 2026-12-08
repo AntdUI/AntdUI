@@ -28,7 +28,7 @@ Select 选择器 👚
 ||||
 **MaxCount** | 列表最多显示条数 | int | 4 |
 **Placement** | 菜单弹出位置 | [TAlignFrom](Enum.md#talignfrom) | BL |
-**ArrowKeyDropDown** | Whether the Down arrow opens the drop-down | bool | true |
+**ArrowKeyDropDown** | 是否允许向下方向键打开下拉 | bool | true |
 **DropDownArrow** | 下拉箭头是否显示 | bool | false |
 **DropDownPadding** | 下拉边距 | Size | 12, 5 |
 **DropDownTextAlign** | 下拉文本方向 | [TAlign](Enum.md#talign) | Left |
@@ -47,7 +47,6 @@ Select 选择器 👚
 名称 | 描述 | 返回值 | 参数 |
 :--|:--|:--|:--|
 **SelectedIndexChanged** | SelectedIndex 属性值更改时发生 | void | int index `序号` |
-**SelectedIndexsChanged** | 多层树结构更改时发生 | void | int x `第几列`, int y `第几行` |
 **SelectedValueChanged** | SelectedValue 属性值更改时发生 | void | object? value `数值` |
 **ExpandDropChanged** | 下拉展开 属性值更改时发生 | void | bool value `展开状态` |
 **FilterChanged** | 控制筛选 Text更改时发生 | IList<object>`?` | string value `搜索内容` |
@@ -71,22 +70,43 @@ Select 多选器 👚
 
 名称 | 描述 | 类型 | 默认值 |
 :--|:--|:--|:--|
-**Items** | 数据 [更多样式](../DropdownStyles.md) | object[] | [] |
-||||
+**Items** | 数据 [更多样式](../DropdownStyles.md) | BaseCollection | [] |
 **SelectedValue** | 选中值 | object[] | [] |
-**AutoHeight** | 自动高度 | bool | false |
+||||
+**AutoHeight** | 高度随标签行数变化 `单行 = 标签高 + 上下各一个 Gap`，多行每行递增 `标签高 + Gap` | bool | false |
 **CanDelete** | 是否可以删除 | bool | true |
 **CheckMode** | 复选框模式 | bool | false |
-**ListAutoWidth** | 是否列表自动宽度 | bool | true |
-||||
-**Gap** | 间距 | int | 2 |
 **MaxChoiceCount** | 最大选中数量 | int | 0 |
+**ShowIcon** | 是否显示图标 | bool | true |
+||||
+**MaxTagCount** | 标签最多显示数量 `0 不限制` | int | 0 |
+**MaxTagTextLength** | 标签文本最大长度 `0 不限制` | int | 0 |
+**TagPlaceholder** | 标签溢出占位 `{0} 隐藏数量` | string | +{0} |
+||||
+**TagHeight** | 标签高度 `0 自适应` | int`?` | `null` |
+**TagRadius** | 标签圆角 `-1 半圆` | int | 4 |
+**TagPadding** | 标签内边距 | int | 8 |
+**Gap** | 间距 | int | 4 |
+**TagBordered** | 是否显示勾选项的边框 | bool | false |
+**TagBack** | 标签背景颜色 | Color`?` | `null` |
+**TagFore** | 标签文字颜色 | Color`?` | `null` |
+**TagBorderColor** | 标签边框颜色 | Color`?` | `null` |
+**TagCloseSvg** | 标签关闭图标 | string`?` | `null` |
+||||
 **MaxCount** | 列表最多显示条数 | int | 4 |
 **Placement** | 菜单弹出位置 | [TAlignFrom](Enum.md#talignfrom) | BL |
 **DropDownArrow** | 下拉箭头是否显示 | bool | false |
 **DropDownPadding** | 下拉边距 | Size | 12, 5 |
+**DropDownTextAlign** | 下拉文本方向 | [TAlign](Enum.md#talign) | Left |
+**DropDownEmptyClose** | 下拉为空关闭 | bool | false |
+**ListAutoWidth** | 是否列表自动宽度 | bool | false |
 ||||
 **List** | 是否列表样式 `与Dropdown一样` | bool | false |
+**Empty** | 为空依旧下拉 | bool | false |
+**Expand** | 箭头是否展开(UI) | bool | false |
+**ExpandDrop** | 展开下拉菜单 | bool | false |
+
+> `Items` 中的 [SelectItem](../DropdownStyles.md) 支持 `Sub` 多层级子选项：悬停该行时右侧显示箭头并展开子级下拉，点击父级会级联选中/取消其所有子项（`CheckMode` 与标签模式一致）。
 
 ### 方法
 
@@ -100,3 +120,6 @@ Select 多选器 👚
 名称 | 描述 | 返回值 | 参数 |
 :--|:--|:--|:--|
 **SelectedValueChanged** | SelectedValue 属性值更改时发生 | void | object[] value `数组` |
+**ExpandDropChanged** | 下拉展开 属性值更改时发生 | void | bool value `展开状态` |
+**DrawItem** | 子项外部渲染前触发 | bool `是否处理了渲染` | DrawItemEventArgs e `事件参数，包含画布、矩形、项目信息等` |
+**DrawTag** | 标签外部渲染前触发 | bool `是否处理了渲染` | TagDrawEventArgs e `事件参数，包含画布、标签信息等` |

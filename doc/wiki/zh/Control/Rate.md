@@ -17,7 +17,8 @@ Rate 评分 👚
 ||||
 **Fill** | 颜色 | Color | 250, 219, 20 |
 ||||
-**AutoSize** | 自动宽度 | bool | false |
+**AutoSize** | 自动大小 | bool | false |
+**AutoSizeMode** | 自动大小模式 | [TAutoSize](Enum.md#tautosize) | None |
 **AllowClear** | 支持清除 | bool | false |
 **AllowHalf** | 是否允许半选 | bool | false |
 ||||

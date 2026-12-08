@@ -90,7 +90,7 @@ namespace MarkdownDemo
             render.Dock = DockStyle.Fill;
             render.Location = new Point(0, 0);
             render.Name = "render";
-            render.Padding = new Padding(12);
+            render.InnerPadding = new Padding(12);
             render.Size = new Size(637, 780);
             render.TabIndex = 0;
             // 

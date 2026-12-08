@@ -83,7 +83,6 @@ namespace Demo.Controls
             datePicker3.PlaceholderText = "请选择日期";
             datePicker3.Size = new Size(112, 44);
             datePicker3.TabIndex = 1;
-            datePicker3.Text = "00:00:00";
             // 
             // datePicker2
             // 
@@ -93,7 +92,6 @@ namespace Demo.Controls
             datePicker2.Placement = AntdUI.TAlignFrom.BR;
             datePicker2.Size = new Size(112, 44);
             datePicker2.TabIndex = 2;
-            datePicker2.Text = "00:00:00";
             // 
             // datePicker1
             // 
@@ -102,7 +100,6 @@ namespace Demo.Controls
             datePicker1.PlaceholderText = "请选择日期";
             datePicker1.Size = new Size(112, 44);
             datePicker1.TabIndex = 3;
-            datePicker1.Text = "00:00:00";
             datePicker1.ValueTimeHorizontal = true;
             // 
             // divider1

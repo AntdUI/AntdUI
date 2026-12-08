@@ -91,7 +91,6 @@ namespace Demo.Controls
             timeline2.Name = "timeline2";
             timeline2.Size = new Size(343, 602);
             timeline2.TabIndex = 20;
-            timeline2.Text = "timeline2";
             // 
             // timeline1
             // 
@@ -115,7 +114,6 @@ namespace Demo.Controls
             timeline1.Name = "timeline1";
             timeline1.Size = new Size(337, 602);
             timeline1.TabIndex = 19;
-            timeline1.Text = "timeline1";
             // 
             // Timeline
             // 

@@ -63,7 +63,7 @@ Ant Design for WinForms, reimagines desktop app aesthetics with modern frontend 
 ➡️| [**Pagination**](doc/wiki/en/Control/Pagination.md) | ✅ | ✅ |
 ➡️| [**Steps**](doc/wiki/en/Control/Steps.md) | ❎ | ❎ |
 ||||
-⬇️| Data Entry `16` | Animation | Disable |
+⬇️| Data Entry `17` | Animation | Disable |
 ➡️| [**Checkbox**](doc/wiki/en/Control/Checkbox.md) | ✅ | ✅ |
 ➡️| [**ColorPicker**](doc/wiki/en/Control/ColorPicker.md) | ✅ | ✅ |
 ➡️| [**DatePicker**](doc/wiki/en/Control/DatePicker.md) | ✅ | ✅ |
@@ -79,6 +79,7 @@ Ant Design for WinForms, reimagines desktop app aesthetics with modern frontend 
 ➡️| [**Switch**](doc/wiki/en/Control/Switch.md) | ✅ | ✅ |
 ➡️| [**TimePicker**](doc/wiki/en/Control/TimePicker.md) | ✅ | ✅ |
 ➡️| [**Transfer**](doc/wiki/en/Control/Transfer.md) | ✅ | ❎ |
+➡️| [**TreeSelect**](doc/wiki/en/Control/TreeSelect.md) | ✅ | ✅ |
 ➡️| [**UploadDragger**](doc/wiki/en/Control/UploadDragger.md) | ✅ | ❎ |
 ||||
 ⬇️| Data Display `26` | Animation | Disable |

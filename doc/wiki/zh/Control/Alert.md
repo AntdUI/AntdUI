@@ -37,3 +37,6 @@ Alert 警告提示 👚
 ||||
 **BorderWidth** | 边框宽度 | float | 0F |
 **Radius** | 圆角 | int | 6 |
+||||
+**AutoSize** | 自动大小 | bool | false |
+**AutoSizeMode** | 自动大小模式 | [TAutoSize](Enum.md#tautosize) | None |

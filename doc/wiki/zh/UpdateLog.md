@@ -1,5 +1,16 @@
 [首页](Home.md)・[更新日志](UpdateLog.md)・[配置](Config.md)・[主题](Theme.md)
 
+### `2.4.23` 2026-12-08
+
+- ➕ 新增 TreeSelect
+- ➕ Battery 新增镂空电池
+- ➕ Alert/Battery/LabelLed 新增 AutoSize
+- ➕ SelectMultiple 适配多层级
+- ➕ Table CellLink 新增自定义文本颜色
+- ✍️ 重构 SelectMultiple
+- ✍️ SelectMultiple 修复展开图标
+- ✍️ Markdown 修复代码块自动换行
+
 ### `2.4.22` 2026-12-01
 
 - ➕ Switch 新增 AutoSize

@@ -31,3 +31,6 @@ Battery 电量 👚
 **FillWarn** | 警告电量颜色 | Color | 250, 173, 20 |
 **ValueDanger** | 危险电量阈值 | int | 20 |
 **ValueWarn** | 警告电量阈值 | int | 30 |
+||||
+**AutoSize** | 自动大小 | bool | false |
+**AutoSizeMode** | 自动大小模式 | [TAutoSize](Enum.md#tautosize) | None |

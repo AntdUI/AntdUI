@@ -134,7 +134,7 @@
 
 
 
-### Data Entry `16`
+### Data Entry `17`
 
 #### [Checkbox](Control/Checkbox.md)
 
@@ -253,6 +253,14 @@
 > Double column transfer choice box.
 > 
 > [![Transfer](Icon/Transfer.png)](Control/Transfer.md)
+
+
+
+#### [TreeSelect](Control/TreeSelect.md)
+
+> A tree-structure selection control with search, async loading and multi-select tags.
+> 
+> [![TreeSelect](Icon/TreeSelect.png)](Control/TreeSelect.md)
 
 
 

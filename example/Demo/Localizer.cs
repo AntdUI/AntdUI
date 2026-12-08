@@ -635,10 +635,166 @@ namespace Demo
                     return "Enter search freely";
                 case "Select.select8":
                     return "(Select)";
-                case "Select.sub menu 1":
-                    return "Sub menu 1";
-                case "Select.sub menu 2":
-                    return "Sub menu 2";
+                case "Select.dBasic":
+                    return "Basic";
+                case "Select.dSearch":
+                    return "Search";
+                case "Select.dCombo":
+                    return "Combination";
+                case "Select.dAffix":
+                    return "Prefix & Suffix";
+                case "Select.dShape":
+                    return "Shapes";
+                case "Select.dPlacement":
+                    return "Placement";
+                case "Select.dMore":
+                    return "More";
+                case "SelectMultiple.dBasic":
+                    return "Multiple";
+                case "SelectMultiple.dTag":
+                    return "Tag Styles";
+                case "SelectMultiple.ph.CheckMode":
+                    return "Checkbox mode";
+                case "SelectMultiple.ph.Max3":
+                    return "Select up to 3";
+                case "SelectMultiple.ph.Cascade":
+                    return "Cascade menu";
+                case "SelectMultiple.ph.CheckCascade":
+                    return "Cascade (checkbox)";
+                case "SelectMultiple.dCascade":
+                    return "Cascade";
+                case "SelectMultiple.TagPlaceholder":
+                    return "and {0} more";
+
+                //Select 示例文案 ----------------------------
+                case "Select.ph.Arrow":
+                    return "With arrow";
+                case "Select.ph.Select":
+                    return "Please select";
+                case "Select.ph.List":
+                    return "List style";
+                case "Select.ph.InputSearch":
+                    return "Type to search";
+                case "Select.ph.SearchCity":
+                    return "Search city";
+                case "Select.ph.Disabled":
+                    return "Disabled";
+                case "Select.ph.ListSearch":
+                    return "List search";
+                case "Select.ph.City":
+                    return "City";
+                case "Select.ph.Province":
+                    return "Province / Region";
+                case "Select.ph.SearchAfterSelect":
+                    return "Search after select";
+                case "Select.ph.Keyword":
+                    return "Keyword";
+                case "Select.ph.PrefixIcon":
+                    return "Prefix icon";
+                case "Select.ph.SuffixIcon":
+                    return "Suffix icon";
+                case "Select.ph.AffixText":
+                    return "Prefix & suffix text";
+                case "Select.ph.IconText":
+                    return "Icon + text";
+                case "Select.ph.ColorPrefix":
+                    return "Colored prefix";
+                case "Select.ph.OpenMenu":
+                    return "Open menu";
+                case "Select.ph.ListAutoWidth":
+                    return "List / auto width / top-right";
+                case "Select.ph.Cascade":
+                    return "Cascade menu";
+                case "Select.ph.IconOnline":
+                    return "Icon / online status";
+                case "Select.ph.Max3Radius":
+                    return "Max 3 items / rounded";
+                case "Select.Affix.Name":
+                    return "Name";
+                case "Select.Affix.Person":
+                    return "person";
+                case "Select.Affix.Status":
+                    return "Status";
+                case "Select.Placement.BL":
+                    return "BL Bottom-left";
+                case "Select.Placement.B":
+                    return "Bottom";
+                case "Select.Placement.BR":
+                    return "BR Bottom-right";
+                case "Select.Placement.TL":
+                    return "TL Top-left";
+                case "Select.Placement.T":
+                    return "Top";
+                case "Select.Placement.TR":
+                    return "TR Top-right";
+                case "Select.City.Beijing":
+                    return "Beijing";
+                case "Select.City.Shanghai":
+                    return "Shanghai";
+                case "Select.City.Guangzhou":
+                    return "Guangzhou";
+                case "Select.City.Shenzhen":
+                    return "Shenzhen";
+                case "Select.City.Hangzhou":
+                    return "Hangzhou";
+                case "Select.City.Chengdu":
+                    return "Chengdu";
+                case "Select.City.Chongqing":
+                    return "Chongqing";
+                case "Select.City.Wuhan":
+                    return "Wuhan";
+                case "Select.Province.Guangdong":
+                    return "Guangdong";
+                case "Select.Province.Zhejiang":
+                    return "Zhejiang";
+                case "Select.Province.Sichuan":
+                    return "Sichuan";
+
+                //TreeSelect ----------------------------
+                case "TreeSelect":
+                    return "TreeSelect";
+                case "TreeSelect.Description":
+                    return "A dropdown menu displaying a tree structure.";
+                case "TreeSelect.dBasic":
+                    return "Basic";
+                case "TreeSelect.dLoad":
+                    return "Async Load";
+                case "TreeSelect.ph.Basic":
+                    return "Please select";
+                case "TreeSelect.ph.Search":
+                    return "Search / filter nodes";
+                case "TreeSelect.ph.Load":
+                    return "Async load nodes";
+                case "TreeSelect.Node.Zhejiang":
+                    return "Zhejiang";
+                case "TreeSelect.Node.Hangzhou":
+                    return "Hangzhou";
+                case "TreeSelect.Node.Ningbo":
+                    return "Ningbo";
+                case "TreeSelect.Node.Jiangsu":
+                    return "Jiangsu";
+                case "TreeSelect.Node.Nanjing":
+                    return "Nanjing";
+                case "TreeSelect.Node.Suzhou":
+                    return "Suzhou";
+                case "TreeSelect.Node.Guangdong":
+                    return "Guangdong";
+                case "TreeSelect.Node.Guangzhou":
+                    return "Guangzhou";
+                case "TreeSelect.Node.Shenzhen":
+                    return "Shenzhen";
+
+                //TreeSelectMultiple ----------------------------
+                case "TreeSelectMultiple.dBasic":
+                    return "Multiple";
+                case "TreeSelectMultiple.dStrictly":
+                    return "CheckStrictly";
+                case "TreeSelectMultiple.ph.Basic":
+                    return "Please select";
+                case "TreeSelectMultiple.ph.Strictly":
+                    return "Independent parent-child checks";
+                case "TreeSelectMultiple.TagPlaceholder":
+                    return "and {0} more";
 
                 //Slider ----------------------------
                 case "Slider":

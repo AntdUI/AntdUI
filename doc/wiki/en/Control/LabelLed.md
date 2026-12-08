@@ -40,15 +40,8 @@ Name | Description | Type | Default Value |
 **DotShape** | Dot shape | [LedDotShape](#leddotshape) | Square |
 **OffDotColor** | Off LED color | Color`?` | `null` |
 ||||
-|||
-||||
-|||
-||||
-|||
-||||
-|||
-||||
-|||
+**AutoSize** | Auto size | bool | false |
+**AutoSizeMode** | Auto size mode | [TAutoSize](Enum.md#tautosize) | None |
 
 ### Enum
 

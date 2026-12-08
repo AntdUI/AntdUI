@@ -131,7 +131,7 @@
 
 
 
-### 导数据录入 `16`
+### 导数据录入 `17`
 
 #### [Checkbox 多选框](Control/Checkbox.md)
 
@@ -250,6 +250,14 @@
 > 双栏穿梭选择框，用于在两个区域之间移动元素
 > 
 > [![Transfer](Icon/Transfer.png)](Control/Transfer.md)
+
+
+
+#### [TreeSelect 树选择](Control/TreeSelect.md)
+
+> 树型结构的选择控件，支持搜索、异步加载与多选标签。
+> 
+> [![TreeSelect](Icon/TreeSelect.png)](Control/TreeSelect.md)
 
 
 

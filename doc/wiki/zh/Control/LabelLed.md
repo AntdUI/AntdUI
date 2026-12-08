@@ -39,15 +39,8 @@ LED文本控件 👚
 **DotShape** | 点阵形状 | [LedDotShape](#leddotshape) | Square |
 **OffDotColor** | 未发光LED颜色 | Color`?` | `null` |
 ||||
-|||
-||||
-|||
-||||
-|||
-||||
-|||
-||||
-|||
+**AutoSize** | 自动大小 | bool | false |
+**AutoSizeMode** | 自动大小模式 | [TAutoSize](Enum.md#tautosize) | None |
 
 ### 枚举
 

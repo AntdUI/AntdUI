@@ -1,5 +1,16 @@
 [Home](Home.md)・[UpdateLog](UpdateLog.md)・[Config](Config.md)・[Theme](Theme.md)
 
+### `2.4.23` 2026-12-08
+
+- ➕ Add TreeSelect
+- ➕ Battery adds hollow battery
+- ➕ Alert/Battery/LabelLed add AutoSize
+- ➕ SelectMultiple supports multi-level
+- ➕ Table CellLink adds custom text color
+- ✍️ Refactor SelectMultiple
+- ✍️ SelectMultiple fix expand icon
+- ✍️ Markdown fix code block auto wrapping
+
 ### `2.4.22` 2026-12-01
 
 - ➕ Switch adds AutoSize

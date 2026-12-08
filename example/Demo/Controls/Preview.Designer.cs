@@ -147,7 +147,6 @@ namespace Demo.Controls
             imagePreview1.Name = "imagePreview1";
             imagePreview1.Size = new Size(614, 234);
             imagePreview1.TabIndex = 6;
-            imagePreview1.Text = "imagePreview1";
             // 
             // Preview
             // 

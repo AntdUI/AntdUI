@@ -30,3 +30,6 @@ Name | Description | Type | Default Value |
 **FillWarn** | Warning battery color | Color | 250, 173, 20 |
 **ValueDanger** | Dangerous battery threshold | int | 20 |
 **ValueWarn** | Warning battery threshold | int | 30 |
+||||
+**AutoSize** | Auto size | bool | false |
+**AutoSizeMode** | Auto size mode | [TAutoSize](Enum.md#tautosize) | None |

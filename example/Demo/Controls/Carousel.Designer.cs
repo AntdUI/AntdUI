@@ -160,7 +160,6 @@ namespace Demo.Controls
             slider1.Name = "slider1";
             slider1.Size = new Size(225, 60);
             slider1.TabIndex = 3;
-            slider1.Text = "slider1";
             // 
             // image3d1
             // 

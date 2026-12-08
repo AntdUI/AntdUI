@@ -206,7 +206,6 @@ namespace Demo.Controls
             datePicker3.PlaceholderText = "请选择日期";
             datePicker3.Size = new Size(148, 44);
             datePicker3.TabIndex = 20;
-            datePicker3.Text = "2013-11-11";
             datePicker3.Value = new System.DateTime(2013, 11, 11, 0, 0, 0, 0);
             // 
             // datePicker2

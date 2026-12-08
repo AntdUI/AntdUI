@@ -98,7 +98,9 @@ namespace Demo
                 case "Input":
                     return new Controls.Input(this);
                 case "Select":
-                    return new Controls.Select(this);
+                    return new Module(this, "Select", "选择器", "下拉选择器，支持单选、搜索与自定义下拉项。", Demo.Select.Page(this));
+                case "TreeSelect":
+                    return new Module(this, "TreeSelect", "树选择", "树型结构的选择器，支持搜索与异步加载。", TreeSelect.Page(this));
                 case "Panel":
                     return new Controls.Panel(this);
                 case "Progress":
@@ -468,6 +470,7 @@ namespace Demo
                 new IList("Radio", "单选框", res_light.Radio, res_dark.Radio),
                 new IList("Rate", "评分", res_light.Rate, res_dark.Rate),
                 new IList("Select", "选择器", res_light.Select, res_dark.Select),
+                new IList("TreeSelect", "树选择", res_light.TreeSelect, res_dark.TreeSelect),
                 new IList("Slider", "滑动输入条", res_light.Slider, res_dark.Slider),
                 new IList("Switch", "开关", res_light.Switch, res_dark.Switch),
                 new IList("TimePicker", "时间选择框", res_light.TimePicker, res_dark.TimePicker),

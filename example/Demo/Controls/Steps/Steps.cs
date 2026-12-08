@@ -14,13 +14,13 @@ namespace Demo
         public static List<ViewPage> Page(AntdUI.BaseForm form)
         {
             return new List<ViewPage> {
-                new ViewPage("Steps.dBasic", "基本用法", new MSteps01(form)),
-                new ViewPage("Steps.dError", "步骤运行错误", new MSteps02(form)),
-                new ViewPage("Steps.dVertical", "竖直方向的步骤条", new MSteps03(form)),
-                new ViewPage("Steps.dIcon", "带图标的步骤条", new MSteps04(form)),
-                new ViewPage("Steps.dPlacement", "标签放置位置与进度", new MSteps05(form)),
-                new ViewPage("Steps.dDot", "点状步骤条", new MSteps06(form)),
-                new ViewPage("Steps.dMilestone", "里程碑模式", new MSteps07(form))
+                new ViewPage("Steps.dBasic", "基本用法", new ModuleSteps01(form)),
+                new ViewPage("Steps.dError", "步骤运行错误", new ModuleSteps02(form)),
+                new ViewPage("Steps.dVertical", "竖直方向的步骤条", new ModuleSteps03(form)),
+                new ViewPage("Steps.dIcon", "带图标的步骤条", new ModuleSteps04(form)),
+                new ViewPage("Steps.dPlacement", "标签放置位置与进度", new ModuleSteps05(form)),
+                new ViewPage("Steps.dDot", "点状步骤条", new ModuleSteps06(form)),
+                new ViewPage("Steps.dMilestone", "里程碑模式", new ModuleSteps07(form))
             };
         }
     }

@@ -78,7 +78,6 @@ namespace Demo.Controls
             rate6.Name = "rate6";
             rate6.Size = new Size(614, 75);
             rate6.TabIndex = 5;
-            rate6.Text = "rate6";
             rate6.Value = 2.5F;
             // 
             // rate5
@@ -91,7 +90,6 @@ namespace Demo.Controls
             rate5.Name = "rate5";
             rate5.Size = new Size(614, 53);
             rate5.TabIndex = 4;
-            rate5.Text = "rate5";
             rate5.Value = 2F;
             // 
             // rate4
@@ -103,7 +101,6 @@ namespace Demo.Controls
             rate4.Name = "rate4";
             rate4.Size = new Size(614, 46);
             rate4.TabIndex = 3;
-            rate4.Text = "rate4";
             rate4.Value = 2.5F;
             // 
             // rate3
@@ -114,7 +111,6 @@ namespace Demo.Controls
             rate3.Name = "rate3";
             rate3.Size = new Size(614, 30);
             rate3.TabIndex = 2;
-            rate3.Text = "rate3";
             rate3.Value = 2.5F;
             // 
             // rate2
@@ -124,7 +120,6 @@ namespace Demo.Controls
             rate2.Name = "rate2";
             rate2.Size = new Size(614, 30);
             rate2.TabIndex = 1;
-            rate2.Text = "rate2";
             rate2.Value = 2F;
             // 
             // rate1
@@ -134,7 +129,6 @@ namespace Demo.Controls
             rate1.Name = "rate1";
             rate1.Size = new Size(614, 30);
             rate1.TabIndex = 0;
-            rate1.Text = "rate1";
             // 
             // Rate
             // 

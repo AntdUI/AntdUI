@@ -14,16 +14,16 @@ namespace Demo
         public static List<ViewPage> Page(AntdUI.BaseForm form)
         {
             return new List<ViewPage> {
-                new ViewPage("Button.dType", "按钮类型", new MButton01(form)),
-                new ViewPage("Button.dIcon", "按钮图标", new MButton02(form)),
-                new ViewPage("Button.dShape", "按钮形状", new MButton03(form)),
-                new ViewPage("Button.dLink", "连接按钮", new MButton04(form)),
-                new ViewPage("Button.dIconPosition", "图标位置", new MButton05(form)),
-                new ViewPage("Button.dCombo", "组合按钮", new MButton06(form)),
-                new ViewPage("Button.dGradient", "渐变按钮", new MButton07(form)),
-                new ViewPage("Button.dToggle", "切换按钮", new MButton08(form)),
-                new ViewPage("Button.dAnimate", "动画按钮", new MButton09(form)),
-                new ViewPage("Button.dWaveAnimate", "波浪动画", new MButton10(form))
+                new ViewPage("Button.dType", "按钮类型", new ModuleButton01(form)),
+                new ViewPage("Button.dIcon", "按钮图标", new ModuleButton02(form)),
+                new ViewPage("Button.dShape", "按钮形状", new ModuleButton03(form)),
+                new ViewPage("Button.dLink", "连接按钮", new ModuleButton04(form)),
+                new ViewPage("Button.dIconPosition", "图标位置", new ModuleButton05(form)),
+                new ViewPage("Button.dCombo", "组合按钮", new ModuleButton06(form)),
+                new ViewPage("Button.dGradient", "渐变按钮", new ModuleButton07(form)),
+                new ViewPage("Button.dToggle", "切换按钮", new ModuleButton08(form)),
+                new ViewPage("Button.dAnimate", "动画按钮", new ModuleButton09(form)),
+                new ViewPage("Button.dWaveAnimate", "波浪动画", new ModuleButton10(form))
             };
         }
     }

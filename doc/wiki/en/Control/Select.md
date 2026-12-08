@@ -12,7 +12,7 @@
 
 Name | Description | Type | Default Value |
 :--|:--|:--|:--|
-**Items** | Data [More Styles](../DropdownStyles.md) | BaseCollection | `null` |
+**Items** | Data [More Styles](../DropdownStyles.md) | BaseCollection | [] |
 **AutoText** | Auto set text | bool | true |
 ||||
 **AutoPrefixSvg** | Auto set dropdown prefix | bool | false |
@@ -40,15 +40,12 @@ Name | Description | Type | Default Value |
 **ClickSwitchDropdown** | Click to switch dropdown menu | bool | true |
 **DropDownRadius** | Pull down rounded corner | int`?` | `null` |
 **EnterDropDown** | Allow enter key to trigger dropdown | bool | true |
-||||
-|||
 
 ### Events
 
 Name | Description | Return Value | Parameters |
 :--|:--|:--|:--|
 **SelectedIndexChanged** | Occurred when the SelectedIndex property value is changed | void | int index |
-**SelectedIndexsChanged** | Occurred when changing the multi-layer tree structure | void | int x `Column`, int y `Row` |
 **SelectedValueChanged** | Occurred when the SelectedValue property value is changed | void | object? value |
 **ExpandDropChanged** | Occurred when the ExpandDrop property value is changed | void | bool value |
 **FilterChanged** | Control filter Text changes that occur | IList<object>`?` | string value `Search For` |
@@ -62,41 +59,65 @@ Name | Description | Return Value | Parameters |
 ## SelectMultiple
 👚
 
-> Pull down selector. Inherited from [Input](Input)
+> A dropdown multi-selector. Inherited from [Input](Input)
 
 - DefaultProperty：Text
 - DefaultEvent：SelectedValueChanged
 
-### Property
+### Properties
 
 Name | Description | Type | Default Value |
 :--|:--|:--|:--|
-**Items** | Data [More Styles](../DropdownStyles.md) | object[] | [] |
-||||
+**Items** | Data [More Styles](../DropdownStyles.md) | BaseCollection | [] |
 **SelectedValue** | Select Value | object[] | [] |
-**AutoHeight** | Automatic height | bool | false |
+||||
+**AutoHeight** | Height follows the number of tag rows `single row = tag height + one Gap above and below`; each extra row adds `tag height + Gap` | bool | false |
 **CanDelete** | Can it be deleted | bool | true |
 **CheckMode** | Checkbox mode | bool | false |
-**ListAutoWidth** | List automatic width | bool | true |
-||||
-**Gap** | Gap | int | 2 |
 **MaxChoiceCount** | Maximum selected quantity | int | 0 |
+**ShowIcon** | Is the icon displayed | bool | true |
+||||
+**MaxTagCount** | Maximum number of labels displayed `0 unlimited` | int | 0 |
+**MaxTagTextLength** | Maximum text length of the label `0 unlimited` | int | 0 |
+**TagPlaceholder** | Label overflow placeholder `{0} hidden quantity` | string | +{0} |
+||||
+**TagHeight** | Label height `0 auto` | int`?` | `null` |
+**TagRadius** | Label radius `-1 semicircle` | int | 4 |
+**TagPadding** | Label padding | int | 8 |
+**Gap** | Gap | int | 4 |
+**TagBordered** | Whether to display the border of the checked item | bool | false |
+**TagBack** | Label background color | Color`?` | `null` |
+**TagFore** | Label text color | Color`?` | `null` |
+**TagBorderColor** | Label border color | Color`?` | `null` |
+**TagCloseSvg** | Label close icon | string`?` | `null` |
+||||
 **MaxCount** | Maximum of displayed items in the list | int | 4 |
 **Placement** | Menu pop-up location | [TAlignFrom](Enum.md#talignfrom) | BL |
 **DropDownArrow** | Is the dropdown arrow displayed | bool | false |
 **DropDownPadding** | Pull down margin | Size | 12, 5 |
+**DropDownTextAlign** | Drop-down text align | [TAlign](Enum.md#talign) | Left |
+**DropDownEmptyClose** | Close when the drop-down is empty | bool | false |
+**ListAutoWidth** | List automatic width | bool | false |
 ||||
 **List** | Is it a list style `Like Dropdown` | bool | false |
+**Empty** | Drop down even if empty | bool | false |
+**Expand** | Is the arrow expanded (UI) | bool | false |
+**ExpandDrop** | Expand the dropdown menu | bool | false |
 
-### Method
+> A [SelectItem](../DropdownStyles.md) in `Items` can carry nested `Sub` items: hovering such a row shows a chevron and opens the child dropdown, and clicking the parent selects/unselects all of its children (`CheckMode` and tag mode behave the same).
+
+### Methods
 
 Name | Description | Return Value | Parameters |
 :--|:--|:--|:--|
 **SelectAllItems** | Select all projects | void | |
 **ClearSelect** | Clear Selection | void | |
 
-### Event
+### Events
 
 Name | Description | Return Value | Parameters |
 :--|:--|:--|:--|
 **SelectedValueChanged** | Occurred when the SelectedValue property value is changed | void | object[] value |
+**ExpandDropChanged** | Occurred when the ExpandDrop property value is changed | void | bool value `Expand state` |
+**DrawItem** | Triggered before child item external rendering | bool `Whether rendering was handled` | DrawItemEventArgs e `Event parameters, including canvas, rectangle, item information, etc.` |
+**DrawTag** | Triggered before label external rendering | bool `Whether rendering was handled` | TagDrawEventArgs e `Event parameters, including canvas, label information, etc.` |
