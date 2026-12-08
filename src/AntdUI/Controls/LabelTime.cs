@@ -48,6 +48,14 @@ namespace AntdUI
         [Description("是否可以拖动位置"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(true)]
         public bool DragMove { get; set; } = true;
 
+        #region 隐藏
+
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
+
+        #endregion
+
         #endregion
 
         public LabelTime()

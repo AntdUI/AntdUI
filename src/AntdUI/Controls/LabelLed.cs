@@ -21,7 +21,7 @@ namespace AntdUI
     [Description("LED 文本")]
     [ToolboxItem(true)]
     [DefaultProperty("Text")]
-    public class LabelLed : IControl, ShadowConfig
+    public class LabelLed : IControl, ShadowConfig, IAutoSizeControl
     {
         #region 属性
 
@@ -41,7 +41,7 @@ namespace AntdUI
                 if (text == value) return;
                 text = value;
                 cache.Clear();
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnTextChanged(EventArgs.Empty);
                 OnPropertyChanged(nameof(Text));
             }
@@ -80,7 +80,7 @@ namespace AntdUI
                 if (fontSize == value) return;
                 fontSize = value;
                 cache.Clear();
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(FontSize));
             }
         }
@@ -103,7 +103,7 @@ namespace AntdUI
             {
                 if (dotSize == value) return;
                 dotSize = Math.Max(1, value);
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(DotSize));
             }
         }
@@ -120,7 +120,7 @@ namespace AntdUI
             {
                 if (dotGap == value) return;
                 dotGap = Math.Max(0, value);
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(DotGap));
             }
         }
@@ -138,7 +138,7 @@ namespace AntdUI
                 if (Math.Abs(textScale - value) < float.Epsilon) return;
                 if (value <= 0) value = 0.1F;
                 textScale = value;
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(TextScale));
             }
         }
@@ -585,6 +585,7 @@ namespace AntdUI
         protected override void OnFontChanged(EventArgs e)
         {
             cache.Clear();
+            BeforeAutoSize();
             base.OnFontChanged(e);
         }
 
@@ -789,6 +790,110 @@ namespace AntdUI
         {
             if (Font5x7.ContainsKey(key)) Font5x7[key] = value;
             else Font5x7.Add(key, value);
+        }
+
+        #endregion
+
+        #region 自动大小
+
+        /// <summary>
+        /// 自动大小
+        /// </summary>
+        [Browsable(true)]
+        [Description("自动大小"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(false)]
+        public override bool AutoSize
+        {
+            get => base.AutoSize;
+            set
+            {
+                if (base.AutoSize == value) return;
+                base.AutoSize = value;
+                if (value)
+                {
+                    if (autoSize == TAutoSize.None) autoSize = TAutoSize.Auto;
+                }
+                else autoSize = TAutoSize.None;
+                BeforeAutoSize();
+            }
+        }
+
+        TAutoSize autoSize = TAutoSize.None;
+        /// <summary>
+        /// 自动大小模式
+        /// </summary>
+        [Description("自动大小模式"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TAutoSize.None)]
+        public TAutoSize AutoSizeMode
+        {
+            get => autoSize;
+            set
+            {
+                if (autoSize == value) return;
+                autoSize = value;
+                base.AutoSize = autoSize != TAutoSize.None;
+                BeforeAutoSize();
+            }
+        }
+
+        protected override void OnPaddingChanged(EventArgs e)
+        {
+            BeforeAutoSize();
+            Invalidate();
+            base.OnPaddingChanged(e);
+        }
+
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            switch (autoSize)
+            {
+                case TAutoSize.None: return base.GetPreferredSize(proposedSize);
+                case TAutoSize.Width: return new Size(PSize.Width, base.GetPreferredSize(proposedSize).Height);
+                case TAutoSize.Height: return new Size(base.GetPreferredSize(proposedSize).Width, PSize.Height);
+                default: return PSize;
+            }
+        }
+
+        /// <summary>
+        /// 自动大小尺寸
+        /// </summary>
+        [Browsable(false)]
+        public virtual Size PSize
+        {
+            get
+            {
+                // 与 RenderLed 保持同一套点阵计算
+                int dot = (int)Math.Max(1, Math.Round(dotSize * Dpi * textScale)), gap = (int)Math.Round(dotGap * Dpi * textScale);
+                int pitch = dot + gap, charGap = gap * 2;
+
+                int rows, cols;
+                if (fontSize.HasValue) rows = cols = fontSize.Value;
+                else GetFontSize(out rows, out cols);
+
+                int charWidth = cols * pitch - gap, charHeight = rows * pitch - gap;
+                var txt = Text;
+                int count = string.IsNullOrEmpty(txt) ? 1 : GetCharCount(txt!);
+                int width = count * charWidth + Math.Max(0, count - 1) * charGap;
+                return new Size(width, charHeight).DeflateSize(Padding);
+            }
+        }
+
+        int GetCharCount(string txt)
+        {
+            // 默认 5x7 字库按 char 逐个渲染；FontSize 模式按字素簇（Grapheme）渲染
+            if (!fontSize.HasValue) return txt.Length;
+            return GraphemeSplitter.Each(txt, (t, n) => { });
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            BeforeAutoSize();
+            base.OnResize(e);
+        }
+
+        bool BeforeAutoSize()
+        {
+            if (autoSize == TAutoSize.None) return true;
+            if (InvokeRequired) return ITask.Invoke(this, BeforeAutoSize);
+            return this.SetAutoSize(autoSize, PSize);
         }
 
         #endregion

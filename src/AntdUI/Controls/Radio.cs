@@ -21,7 +21,7 @@ namespace AntdUI
     [ToolboxItem(true)]
     [DefaultProperty("Checked")]
     [DefaultEvent("CheckedChanged")]
-    public class Radio : IControl, IEventListener
+    public class Radio : IControl, IEventListener, IAutoSizeControl
     {
         public Radio() : base(ControlType.Select) { }
 

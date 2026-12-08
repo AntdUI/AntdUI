@@ -18,7 +18,7 @@ namespace AntdUI
     /// <remarks>展示徽章图标。</remarks>
     [Description("Shield 徽章")]
     [ToolboxItem(true)]
-    public class Shield : IControl, IEventListener
+    public class Shield : IControl, IEventListener, IAutoSizeControl
     {
         #region 属性默认值
 

@@ -18,7 +18,7 @@ namespace AntdUI
     [Description("Badge 徽标数")]
     [ToolboxItem(true)]
     [DefaultProperty("Text")]
-    public class Badge : IControl, IEventListener
+    public class Badge : IControl, IEventListener, IAutoSizeControl
     {
         #region 属性
 

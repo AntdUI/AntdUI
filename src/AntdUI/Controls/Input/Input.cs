@@ -21,7 +21,7 @@ namespace AntdUI
     [ToolboxItem(true)]
     [DefaultProperty("Text")]
     [DefaultEvent("TextChanged")]
-    public partial class Input : IControl, IEventListener
+    public partial class Input : IControl, IEventListener, IAutoSizeControl
     {
         public Input() : base(ControlType.Select)
         {

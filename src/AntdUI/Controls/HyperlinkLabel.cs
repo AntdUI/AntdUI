@@ -23,7 +23,7 @@ namespace AntdUI
     [DefaultProperty("Text")]
     [DefaultEvent("LinkClicked")]
     [Designer(typeof(IControlDesigner))]
-    public class HyperlinkLabel : IControl
+    public class HyperlinkLabel : IControl, IAutoSizeControl
     {
         #region 属性
 

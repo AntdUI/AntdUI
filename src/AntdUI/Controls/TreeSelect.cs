@@ -157,6 +157,14 @@ namespace AntdUI
         [Browsable(false)]
         public virtual bool CheckMode => false;
 
+        #region 隐藏
+
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
+
+        #endregion
+
         #endregion
 
         #region 数据

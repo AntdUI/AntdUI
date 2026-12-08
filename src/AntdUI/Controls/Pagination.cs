@@ -343,6 +343,14 @@ namespace AntdUI
         [Description("主动显示内容"), Category("国际化"), DefaultValue(null)]
         public string? LocalizationTextDesc { get; set; }
 
+        #region 隐藏
+
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
+
+        #endregion
+
         #endregion
 
         #region 渲染

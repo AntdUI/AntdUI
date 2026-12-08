@@ -21,7 +21,7 @@ namespace AntdUI
     [ToolboxItem(true)]
     [DefaultProperty("Value")]
     [DefaultEvent("ValueChanged")]
-    public partial class ColorPicker : IControl, IColorPicker, SubLayeredForm
+    public partial class ColorPicker : IControl, IAutoSizeControl, IColorPicker, SubLayeredForm
     {
         public ColorPicker() : base(ControlType.Select)
         {

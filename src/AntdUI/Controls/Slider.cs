@@ -295,6 +295,14 @@ namespace AntdUI
         [Description("鼠标滚轮修改值"), Category(nameof(CategoryAttribute.Action)), DefaultValue(true)]
         public bool WheelModifyEnabled { get; set; } = true;
 
+        #region 隐藏
+
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
+
+        #endregion
+
         #endregion
 
         #region 渲染

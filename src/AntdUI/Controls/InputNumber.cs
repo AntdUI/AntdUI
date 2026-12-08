@@ -235,6 +235,14 @@ namespace AntdUI
             if (AlwaysShowControl) ChangeMouseHover(false, false);
         }
 
+        #region 隐藏
+
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
+
+        #endregion
+
         #endregion
 
         #region 事件

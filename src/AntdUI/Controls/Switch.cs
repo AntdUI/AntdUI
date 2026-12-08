@@ -21,7 +21,7 @@ namespace AntdUI
     [ToolboxItem(true)]
     [DefaultProperty("Checked")]
     [DefaultEvent("CheckedChanged")]
-    public class Switch : IControl, IEventListener
+    public class Switch : IControl, IEventListener, IAutoSizeControl
     {
         public Switch() : base(ControlType.Select) { }
 

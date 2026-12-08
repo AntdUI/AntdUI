@@ -302,48 +302,13 @@ namespace AntdUI
             set => items = value.BindData(this);
         }
 
-        protected override void OnFontChanged(EventArgs e)
-        {
-            ChangeList();
-            base.OnFontChanged(e);
-        }
+        #region 隐藏
 
-        protected override void OnSizeChanged(EventArgs e)
-        {
-            ChangeList();
-            base.OnSizeChanged(e);
-        }
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
 
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
-            ChangeList();
-            this.AddListener();
-        }
-
-        public void HandleEvent(EventType id, object? tag)
-        {
-            switch (id)
-            {
-                case EventType.LANG:
-                    ChangeList();
-                    break;
-            }
-        }
-
-        bool pauseLayout = false;
-        [Browsable(false), Description("暂停布局"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
-        public bool PauseLayout
-        {
-            get => pauseLayout;
-            set
-            {
-                if (pauseLayout == value) return;
-                pauseLayout = value;
-                if (!value) ChangeList(true);
-                OnPropertyChanged(nameof(PauseLayout));
-            }
-        }
+        #endregion
 
         #endregion
 
@@ -683,6 +648,49 @@ namespace AntdUI
         SplitLine[] splits = new SplitLine[0];
 
         #endregion
+
+        protected override void OnFontChanged(EventArgs e)
+        {
+            ChangeList();
+            base.OnFontChanged(e);
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            ChangeList();
+            base.OnSizeChanged(e);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            ChangeList();
+            this.AddListener();
+        }
+
+        public void HandleEvent(EventType id, object? tag)
+        {
+            switch (id)
+            {
+                case EventType.LANG:
+                    ChangeList();
+                    break;
+            }
+        }
+
+        bool pauseLayout = false;
+        [Browsable(false), Description("暂停布局"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
+        public bool PauseLayout
+        {
+            get => pauseLayout;
+            set
+            {
+                if (pauseLayout == value) return;
+                pauseLayout = value;
+                if (!value) ChangeList(true);
+                OnPropertyChanged(nameof(PauseLayout));
+            }
+        }
 
         #endregion
 

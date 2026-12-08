@@ -20,7 +20,7 @@ namespace AntdUI
     [ToolboxItem(true)]
     [DefaultProperty("Checked")]
     [DefaultEvent("CheckedChanged")]
-    public class Checkbox : IControl, IEventListener
+    public class Checkbox : IControl, IEventListener, IAutoSizeControl
     {
         public Checkbox() : base(ControlType.Select) { }
 

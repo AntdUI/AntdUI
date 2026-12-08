@@ -4,6 +4,7 @@
 // GitHub: https://github.com/AntdUI/AntdUI
 // GitCode: https://gitcode.com/AntdUI/AntdUI
 
+using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Design;
@@ -17,7 +18,7 @@ namespace AntdUI
     [Description("Battery 电量")]
     [ToolboxItem(true)]
     [DefaultProperty("Value")]
-    public class Battery : IControl
+    public class Battery : IControl, IAutoSizeControl
     {
         public Battery()
         {
@@ -101,7 +102,7 @@ namespace AntdUI
             {
                 if (dotsize == value) return;
                 dotsize = value;
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(DotSize));
             }
         }
@@ -173,6 +174,14 @@ namespace AntdUI
         [Description("危险电量阈值"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(20)]
         public int ValueDanger { get; set; } = 20;
 
+        #region 隐藏
+
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
+
+        #endregion
+
         #endregion
 
         #region 渲染
@@ -185,58 +194,167 @@ namespace AntdUI
             float _radius = radius * Dpi;
             using (var path_pain = rect.RoundPath(_radius))
             {
-                if (_value >= 100)
+                if (ShowText && fore == Color.Transparent && g is Core.CanvasGDI gdi)
                 {
-                    using (var brush = new SolidBrush(fillfully))
+                    using (var path_tmp = new System.Drawing.Drawing2D.GraphicsPath())
                     {
-                        g.Fill(brush, path_pain);
-                        if (dotsize > 0)
-                        {
-                            float _dotsize = dotsize * Dpi;
-                            using (var path = new RectangleF(rect.Right, rect.Top + (rect.Height - _dotsize) / 2F, _dotsize / 2F, _dotsize).RoundPath(_radius / 2, false, true, true, false))
-                            {
-                                g.Fill(brush, path);
-                            }
-                        }
+                        path_tmp.AddString(_value + "%", Font.FontFamily, (int)Font.Style, gdi.StringPathFontSize(Font), rect, Helper.TF(FormatFlags.Center | FormatFlags.NoWrap));
+                        path_pain.AddPath(path_tmp, false);
+                        PaintBg(g, rect, path_pain, _radius);
                     }
-                    if (ShowText) g.String("100%", Font, fore ?? Colour.Text.Get(ColorScheme, nameof(Battery), Name), rect);
                 }
                 else
                 {
-                    using (var brush = new SolidBrush(back ?? Colour.FillSecondary.Get(ColorScheme, nameof(Battery), Name)))
-                    {
-                        g.Fill(brush, path_pain);
-                        if (dotsize > 0)
-                        {
-                            float _dotsize = dotsize * Dpi;
-                            using (var path = new RectangleF(rect.Right, rect.Top + (rect.Height - _dotsize) / 2F, _dotsize / 2F, _dotsize).RoundPath(_radius / 2, false, true, true, false))
-                            {
-                                g.Fill(brush, path);
-                            }
-                        }
-                    }
-                    if (_value > 0)
-                    {
-                        using (var bmp = new Bitmap(e.Rect.Width, e.Rect.Height))
-                        {
-                            using (var g2 = Graphics.FromImage(bmp).High(Dpi))
-                            {
-                                Color _color;
-                                if (_value > ValueWarn) _color = fillfully;
-                                else if (_value > ValueDanger) _color = FillWarn;
-                                else _color = FillDanger;
-                                g2.Fill(_color, path_pain);
-                                var _w = rect.Width * (_value / 100F);
-                                g2.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
-                                g2.Fill(Brushes.Transparent, new RectangleF(rect.X + _w, 0, rect.Width, bmp.Height));
-                            }
-                            g.Image(bmp, e.Rect);
-                        }
-                    }
+                    PaintBg(g, rect, path_pain, _radius);
                     if (ShowText) g.String(_value + "%", Font, fore ?? Colour.Text.Get(ColorScheme, nameof(Battery), Name), rect);
                 }
             }
             base.OnDraw(e);
+        }
+
+        void PaintBg(Canvas g, Rectangle rect, System.Drawing.Drawing2D.GraphicsPath path, float radius)
+        {
+            if (_value >= 100)
+            {
+                using (var brush = new SolidBrush(fillfully))
+                {
+                    g.Fill(brush, path);
+                    PaintDot(g, brush, rect, radius);
+                }
+            }
+            else
+            {
+                using (var brush = new SolidBrush(back ?? Colour.FillSecondary.Get(ColorScheme, nameof(Battery), Name)))
+                {
+                    g.Fill(brush, path);
+                    PaintDot(g, brush, rect, radius);
+                }
+                if (_value > 0)
+                {
+                    var rect_t = ClientRectangle;
+                    using (var bmp = new Bitmap(rect_t.Width, rect_t.Height))
+                    {
+                        using (var g2 = Graphics.FromImage(bmp).High(Dpi))
+                        {
+                            Color _color;
+                            if (_value > ValueWarn) _color = fillfully;
+                            else if (_value > ValueDanger) _color = FillWarn;
+                            else _color = FillDanger;
+                            g2.Fill(_color, path);
+                            var _w = rect.Width * (_value / 100F);
+                            g2.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
+                            g2.Fill(Brushes.Transparent, new RectangleF(rect.X + _w, 0, rect.Width, bmp.Height));
+                        }
+                        g.Image(bmp, rect_t);
+                    }
+                }
+            }
+        }
+        void PaintDot(Canvas g, Brush brush, Rectangle rect, float radius)
+        {
+            if (dotsize > 0)
+            {
+                float _dotsize = dotsize * Dpi;
+                using (var path = new RectangleF(rect.Right, rect.Top + (rect.Height - _dotsize) / 2F, _dotsize / 2F, _dotsize).RoundPath(radius / 2, false, true, true, false))
+                {
+                    g.Fill(brush, path);
+                }
+            }
+        }
+
+        #endregion
+
+        #region 自动大小
+
+        /// <summary>
+        /// 自动大小
+        /// </summary>
+        [Browsable(true)]
+        [Description("自动大小"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(false)]
+        public override bool AutoSize
+        {
+            get => base.AutoSize;
+            set
+            {
+                if (base.AutoSize == value) return;
+                base.AutoSize = value;
+                if (value)
+                {
+                    if (autoSize == TAutoSize.None) autoSize = TAutoSize.Auto;
+                }
+                else autoSize = TAutoSize.None;
+                BeforeAutoSize();
+            }
+        }
+
+        TAutoSize autoSize = TAutoSize.None;
+        /// <summary>
+        /// 自动大小模式
+        /// </summary>
+        [Description("自动大小模式"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TAutoSize.None)]
+        public TAutoSize AutoSizeMode
+        {
+            get => autoSize;
+            set
+            {
+                if (autoSize == value) return;
+                autoSize = value;
+                base.AutoSize = autoSize != TAutoSize.None;
+                BeforeAutoSize();
+            }
+        }
+
+        protected override void OnFontChanged(EventArgs e)
+        {
+            BeforeAutoSize();
+            base.OnFontChanged(e);
+        }
+
+        protected override void OnPaddingChanged(EventArgs e)
+        {
+            BeforeAutoSize();
+            Invalidate();
+            base.OnPaddingChanged(e);
+        }
+
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            switch (autoSize)
+            {
+                case TAutoSize.None: return base.GetPreferredSize(proposedSize);
+                case TAutoSize.Width: return new Size(PSize.Width, base.GetPreferredSize(proposedSize).Height);
+                case TAutoSize.Height: return new Size(base.GetPreferredSize(proposedSize).Width, PSize.Height);
+                default: return PSize;
+            }
+        }
+
+        /// <summary>
+        /// 自动大小尺寸
+        /// </summary>
+        [Browsable(false)]
+        public virtual Size PSize
+        {
+            get
+            {
+                return this.GDI(g =>
+                {
+                    var size = g.MeasureString("100%", Font);
+                    return new Size(size.Width + (dotsize > 0 ? (int)(dotsize * Dpi) : 0), size.Height).DeflateSize(Padding);
+                });
+            }
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            BeforeAutoSize();
+            base.OnResize(e);
+        }
+
+        bool BeforeAutoSize()
+        {
+            if (autoSize == TAutoSize.None) return true;
+            if (InvokeRequired) return ITask.Invoke(this, BeforeAutoSize);
+            return this.SetAutoSize(autoSize, PSize);
         }
 
         #endregion

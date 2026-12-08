@@ -20,7 +20,7 @@ namespace AntdUI
     [Description("Button 按钮")]
     [ToolboxItem(true)]
     [DefaultProperty("Text")]
-    public class Button : IControl, IButtonControl, IEventListener
+    public class Button : IControl, IButtonControl, IEventListener, IAutoSizeControl
     {
         public Button() : base(ControlType.Button)
         {

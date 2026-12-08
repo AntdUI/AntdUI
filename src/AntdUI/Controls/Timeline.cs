@@ -67,129 +67,19 @@ namespace AntdUI
             set => items = value.BindData(this);
         }
 
-        protected override void OnSizeChanged(EventArgs e)
-        {
-            ChangeList();
-            base.OnSizeChanged(e);
-        }
+        #region 隐藏
 
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
-            ChangeList();
-            this.AddListener();
-        }
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
 
-        public void HandleEvent(EventType id, object? tag)
-        {
-            switch (id)
-            {
-                case EventType.LANG:
-                    ChangeList();
-                    break;
-            }
-        }
-
-
-        bool pauseLayout = false;
-        [Browsable(false), Description("暂停布局"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
-        public bool PauseLayout
-        {
-            get => pauseLayout;
-            set
-            {
-                if (pauseLayout == value) return;
-                pauseLayout = value;
-                if (!value) ChangeList(true);
-                OnPropertyChanged(nameof(PauseLayout));
-            }
-        }
+        #endregion
 
         /// <summary>
         /// 滚动条
         /// </summary>
         [Browsable(false)]
         public ScrollBar ScrollBar;
-
-        bool CanLayout(out bool canPrint)
-        {
-            if (IsHandleCreated)
-            {
-                var rect = ClientRectangle;
-                if (pauseLayout || rect.Width == 0 || rect.Height == 0)
-                {
-                    canPrint = false;
-                    return false;
-                }
-                canPrint = true;
-                if (items == null || items.Count == 0) return false;
-                return true;
-            }
-            canPrint = false;
-            return false;
-        }
-        internal void ChangeList(bool print = false)
-        {
-            if (CanLayout(out var canPrint))
-            {
-                var rect = ClientRectangle.DeflateRect(Padding);
-                int y = rect.Y;
-                this.GDI(g =>
-                {
-                    var size_def = g.MeasureString(Config.NullText, Font);
-                    int text_size = size_def.Height;
-                    float pen_w = text_size * 0.136F, split = pen_w * 0.666F, split_gap = split * 2F;
-                    int gap = (int)Math.Round(8 * Dpi), gap_x = (int)Math.Round(text_size * 1.1D), gap_x_icon = (int)Math.Round(text_size * .846D), gap_y = (int)Math.Round((Gap * Dpi) ?? (text_size * .91D)), ico_size = (int)Math.Round(text_size * .636D);
-
-                    int max_w = rect.Width - ico_size - gap_x_icon - (gap_x * 2);
-                    y += gap_x;
-                    var _splits = new List<RectangleF>(items!.Count);
-                    int i = 0;
-                    var font_Description = FontDescription ?? Font;
-                    int gap2 = gap * 2;
-                    foreach (TimelineItem it in items)
-                    {
-                        it.PARENT = this;
-                        it.pen_w = pen_w;
-
-                        if (it.Visible)
-                        {
-                            var size = g.MeasureText(it.Text, Font, max_w);
-                            int ytmp = y, htmp = size.Height;
-                            it.ico_rect = new Rectangle(rect.X + gap_x, y + (text_size - ico_size) / 2, ico_size, ico_size);
-                            it.txt_rect = new Rectangle(it.ico_rect.Right + gap_x_icon, y, size.Width, size.Height);
-                            if (!string.IsNullOrEmpty(it.Description))
-                            {
-                                var DescriptionSize = g.MeasureText(it.Description, font_Description, max_w);
-                                it.description_rect = new Rectangle(it.txt_rect.X, it.txt_rect.Bottom + gap, DescriptionSize.Width, DescriptionSize.Height);
-                                y += gap * 2 + DescriptionSize.Height;
-                                htmp += DescriptionSize.Height + gap;
-                            }
-                            it.rect = new Rectangle(it.ico_rect.X - gap, ytmp - gap, it.txt_rect.Width + ico_size + gap_x_icon + gap2, htmp + gap2);
-                            y += size.Height + gap_y;
-
-                            if (i > 0)
-                            {
-                                var old = items[i - 1];
-                                if (old != null) _splits.Add(new RectangleF(it.ico_rect.X + (ico_size - split) / 2F, old.ico_rect.Bottom + split_gap, split, it.ico_rect.Y - old.ico_rect.Bottom - (split_gap * 2F)));
-                            }
-                        }
-                        i++;
-                    }
-                    splits = _splits.ToArray();
-                    y = y - gap_y + gap_x;
-                });
-                ScrollBar.SetVrSize(y, rect);
-            }
-            if (print && canPrint) Invalidate();
-        }
-
-        RectangleF[] splits = new RectangleF[0];
-        protected override void OnMouseWheel(MouseEventArgs e)
-        {
-            ScrollBar.MouseWheel(e);
-            base.OnMouseWheel(e);
-        }
 
         #endregion
 
@@ -275,6 +165,123 @@ namespace AntdUI
 
         #endregion
 
+        #region 布局
+
+        bool CanLayout(out bool canPrint)
+        {
+            if (IsHandleCreated)
+            {
+                var rect = ClientRectangle;
+                if (pauseLayout || rect.Width == 0 || rect.Height == 0)
+                {
+                    canPrint = false;
+                    return false;
+                }
+                canPrint = true;
+                if (items == null || items.Count == 0) return false;
+                return true;
+            }
+            canPrint = false;
+            return false;
+        }
+        internal void ChangeList(bool print = false)
+        {
+            if (CanLayout(out var canPrint))
+            {
+                var rect = ClientRectangle.DeflateRect(Padding);
+                int y = rect.Y;
+                this.GDI(g =>
+                {
+                    var size_def = g.MeasureString(Config.NullText, Font);
+                    int text_size = size_def.Height;
+                    float pen_w = text_size * 0.136F, split = pen_w * 0.666F, split_gap = split * 2F;
+                    int gap = (int)Math.Round(8 * Dpi), gap_x = (int)Math.Round(text_size * 1.1D), gap_x_icon = (int)Math.Round(text_size * .846D), gap_y = (int)Math.Round((Gap * Dpi) ?? (text_size * .91D)), ico_size = (int)Math.Round(text_size * .636D);
+
+                    int max_w = rect.Width - ico_size - gap_x_icon - (gap_x * 2);
+                    y += gap_x;
+                    var _splits = new List<RectangleF>(items!.Count);
+                    int i = 0;
+                    var font_Description = FontDescription ?? Font;
+                    int gap2 = gap * 2;
+                    foreach (TimelineItem it in items)
+                    {
+                        it.PARENT = this;
+                        it.pen_w = pen_w;
+
+                        if (it.Visible)
+                        {
+                            var size = g.MeasureText(it.Text, Font, max_w);
+                            int ytmp = y, htmp = size.Height;
+                            it.ico_rect = new Rectangle(rect.X + gap_x, y + (text_size - ico_size) / 2, ico_size, ico_size);
+                            it.txt_rect = new Rectangle(it.ico_rect.Right + gap_x_icon, y, size.Width, size.Height);
+                            if (!string.IsNullOrEmpty(it.Description))
+                            {
+                                var DescriptionSize = g.MeasureText(it.Description, font_Description, max_w);
+                                it.description_rect = new Rectangle(it.txt_rect.X, it.txt_rect.Bottom + gap, DescriptionSize.Width, DescriptionSize.Height);
+                                y += gap * 2 + DescriptionSize.Height;
+                                htmp += DescriptionSize.Height + gap;
+                            }
+                            it.rect = new Rectangle(it.ico_rect.X - gap, ytmp - gap, it.txt_rect.Width + ico_size + gap_x_icon + gap2, htmp + gap2);
+                            y += size.Height + gap_y;
+
+                            if (i > 0)
+                            {
+                                var old = items[i - 1];
+                                if (old != null) _splits.Add(new RectangleF(it.ico_rect.X + (ico_size - split) / 2F, old.ico_rect.Bottom + split_gap, split, it.ico_rect.Y - old.ico_rect.Bottom - (split_gap * 2F)));
+                            }
+                        }
+                        i++;
+                    }
+                    splits = _splits.ToArray();
+                    y = y - gap_y + gap_x;
+                });
+                ScrollBar.SetVrSize(y, rect);
+            }
+            if (print && canPrint) Invalidate();
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            ChangeList();
+            base.OnSizeChanged(e);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            ChangeList();
+            this.AddListener();
+        }
+
+        public void HandleEvent(EventType id, object? tag)
+        {
+            switch (id)
+            {
+                case EventType.LANG:
+                    ChangeList();
+                    break;
+            }
+        }
+
+
+        bool pauseLayout = false;
+        [Browsable(false), Description("暂停布局"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
+        public bool PauseLayout
+        {
+            get => pauseLayout;
+            set
+            {
+                if (pauseLayout == value) return;
+                pauseLayout = value;
+                if (!value) ChangeList(true);
+                OnPropertyChanged(nameof(PauseLayout));
+            }
+        }
+
+        RectangleF[] splits = new RectangleF[0];
+
+        #endregion
+
         #region 鼠标
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -323,6 +330,12 @@ namespace AntdUI
         {
             base.OnLeave(e);
             ScrollBar.Leave();
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            ScrollBar.MouseWheel(e);
+            base.OnMouseWheel(e);
         }
         protected override bool OnTouchScrollX(int x, int y, int value) => ScrollBar.MouseWheelXCore(value);
         protected override bool OnTouchScrollY(int x, int y, int value) => ScrollBar.MouseWheelYCore(value);

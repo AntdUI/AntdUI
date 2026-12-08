@@ -297,7 +297,7 @@ namespace AntdUI.Core
             else g.DrawString(text, font, brush, point);
         }
 
-        float StringPathFontSize(Font font)
+        internal float StringPathFontSize(Font font)
         {
             switch (font.Unit)
             {

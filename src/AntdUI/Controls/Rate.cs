@@ -21,7 +21,7 @@ namespace AntdUI
     [ToolboxItem(true)]
     [DefaultProperty("Value")]
     [DefaultEvent("ValueChanged")]
-    public class Rate : IControl
+    public class Rate : IControl, IAutoSizeControl
     {
         #region 属性
 
@@ -139,6 +139,14 @@ namespace AntdUI
         [Browsable(false)]
         [Description("超出文字提示配置"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(null)]
         public TooltipConfig? TooltipConfig { get; set; }
+
+        #region 隐藏
+
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
+
+        #endregion
 
         #endregion
 
@@ -277,14 +285,7 @@ namespace AntdUI
                 list.Add(it);
             }
             rect_stars = list.ToArray();
-            if (autoSize)
-            {
-                if (InvokeRequired)
-                {
-                    Invoke(() => Width = list[list.Count - 1].rect.Right);
-                }
-                else Width = list[list.Count - 1].rect.Right;
-            }
+            BeforeAutoSize();
         }
         class RectStar
         {
@@ -428,18 +429,96 @@ namespace AntdUI
 
         #region 自动大小
 
-        bool autoSize = false;
+        /// <summary>
+        /// 自动大小
+        /// </summary>
         [Browsable(true)]
-        [Description("自动宽度"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(false)]
+        [Description("自动大小"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(false)]
         public override bool AutoSize
+        {
+            get => base.AutoSize;
+            set
+            {
+                if (base.AutoSize == value) return;
+                base.AutoSize = value;
+                if (value)
+                {
+                    // 历史行为：Rate 的自动大小只作用于宽度，高度由星标尺寸决定
+                    if (autoSize == TAutoSize.None) autoSize = TAutoSize.Width;
+                }
+                else autoSize = TAutoSize.None;
+                BeforeAutoSize();
+            }
+        }
+
+        TAutoSize autoSize = TAutoSize.None;
+        /// <summary>
+        /// 自动大小模式
+        /// </summary>
+        [Description("自动大小模式"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TAutoSize.None)]
+        public TAutoSize AutoSizeMode
         {
             get => autoSize;
             set
             {
                 if (autoSize == value) return;
                 autoSize = value;
-                if (value) IOnSizeChanged();
+                base.AutoSize = autoSize != TAutoSize.None;
+                BeforeAutoSize();
             }
+        }
+
+        protected override void OnFontChanged(EventArgs e)
+        {
+            BeforeAutoSize();
+            base.OnFontChanged(e);
+        }
+
+        protected override void OnPaddingChanged(EventArgs e)
+        {
+            BeforeAutoSize();
+            Invalidate();
+            base.OnPaddingChanged(e);
+        }
+
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            switch (autoSize)
+            {
+                case TAutoSize.None: return base.GetPreferredSize(proposedSize);
+                case TAutoSize.Width: return new Size(PSize.Width, base.GetPreferredSize(proposedSize).Height);
+                case TAutoSize.Height: return new Size(base.GetPreferredSize(proposedSize).Width, PSize.Height);
+                default: return PSize;
+            }
+        }
+
+        /// <summary>
+        /// 自动大小尺寸
+        /// </summary>
+        [Browsable(false)]
+        public virtual Size PSize
+        {
+            get
+            {
+                int gap = (int)(8F * Dpi), n = Math.Max(1, count);
+                // 宽度模式下星标尺寸跟随当前高度，其余模式按字体高度取默认值
+                int size = autoSize == TAutoSize.Width ? ClientRectangle.PaddingRect(Padding).Height : 0;
+                if (size <= 0) size = this.GDI(g => Math.Max(g.MeasureText(Config.NullText, Font).Height, (int)(16F * Dpi)));
+                return new Size(n * (size + gap), size).DeflateSize(Padding);
+            }
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            BeforeAutoSize();
+            base.OnResize(e);
+        }
+
+        bool BeforeAutoSize()
+        {
+            if (autoSize == TAutoSize.None) return true;
+            if (InvokeRequired) return ITask.Invoke(this, BeforeAutoSize);
+            return this.SetAutoSize(autoSize, PSize);
         }
 
         #endregion

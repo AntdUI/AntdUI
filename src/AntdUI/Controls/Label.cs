@@ -19,7 +19,7 @@ namespace AntdUI
     [Description("Label 文本")]
     [ToolboxItem(true)]
     [DefaultProperty("Text")]
-    public class Label : IControl, ShadowConfig, IEventListener
+    public class Label : IControl, ShadowConfig, IEventListener, IAutoSizeControl
     {
         #region 属性
 

@@ -21,7 +21,7 @@ namespace AntdUI
     [Description("Descriptions 描述列表")]
     [ToolboxItem(true)]
     [DefaultProperty("Items")]
-    public class Descriptions : IControl, IEventListener
+    public class Descriptions : IControl, IEventListener, IAutoSizeControl
     {
         #region 属性
 
@@ -650,6 +650,14 @@ namespace AntdUI
                 OnPropertyChanged(nameof(BorderStyle));
             }
         }
+
+        #endregion
+
+        #region 隐藏
+
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
 
         #endregion
 

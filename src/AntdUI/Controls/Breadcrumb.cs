@@ -114,64 +114,11 @@ namespace AntdUI
             set => items = value.BindData(this);
         }
 
-        /// <summary>
-        /// 点击项时发生
-        /// </summary>
-        [Description("点击项时发生"), Category(nameof(CategoryAttribute.Behavior))]
-        public event BreadcrumbItemEventHandler? ItemClick;
+        #region 隐藏
 
-        protected virtual void OnItemClick(BreadcrumbItem item, MouseEventArgs e) => ItemClick?.Invoke(this, new BreadcrumbItemEventArgs(item, e));
-
-        /// <summary>
-        /// 空白项目点击事件（包含鼠标信息）
-        /// </summary>
-        [Description("空白项目点击事件"), Category(nameof(CategoryAttribute.Behavior))]
-        public event MouseEventHandler? NonItemClick;
-
-        protected virtual void OnNonItemClick(MouseEventArgs e) => NonItemClick?.Invoke(this, e);
-
-        #region Change
-
-        protected override void OnSizeChanged(EventArgs e)
-        {
-            ChangeItems();
-            base.OnSizeChanged(e);
-        }
-
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
-            ChangeItems();
-            this.AddListener();
-        }
-
-        protected override void OnMarginChanged(EventArgs e)
-        {
-            ChangeItems();
-            base.OnMarginChanged(e);
-        }
-
-        protected override void OnPaddingChanged(EventArgs e)
-        {
-            ChangeItems();
-            base.OnPaddingChanged(e);
-        }
-
-        protected override void OnFontChanged(EventArgs e)
-        {
-            ChangeItems();
-            base.OnFontChanged(e);
-        }
-
-        public void HandleEvent(EventType id, object? tag)
-        {
-            switch (id)
-            {
-                case EventType.LANG:
-                    ChangeItems();
-                    break;
-            }
-        }
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
 
         #endregion
 
@@ -345,6 +292,67 @@ namespace AntdUI
             }
             if (print && canPrint) Invalidate();
         }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            ChangeItems();
+            base.OnSizeChanged(e);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            ChangeItems();
+            this.AddListener();
+        }
+
+        protected override void OnMarginChanged(EventArgs e)
+        {
+            ChangeItems();
+            base.OnMarginChanged(e);
+        }
+
+        protected override void OnPaddingChanged(EventArgs e)
+        {
+            ChangeItems();
+            base.OnPaddingChanged(e);
+        }
+
+        protected override void OnFontChanged(EventArgs e)
+        {
+            ChangeItems();
+            base.OnFontChanged(e);
+        }
+
+        public void HandleEvent(EventType id, object? tag)
+        {
+            switch (id)
+            {
+                case EventType.LANG:
+                    ChangeItems();
+                    break;
+            }
+        }
+
+        #endregion
+
+        #region 事件
+
+        /// <summary>
+        /// 点击项时发生
+        /// </summary>
+        [Description("点击项时发生"), Category(nameof(CategoryAttribute.Behavior))]
+        public event BreadcrumbItemEventHandler? ItemClick;
+
+        protected virtual void OnItemClick(BreadcrumbItem item, MouseEventArgs e) => ItemClick?.Invoke(this, new BreadcrumbItemEventArgs(item, e));
+
+        /// <summary>
+        /// 空白项目点击事件（包含鼠标信息）
+        /// </summary>
+        [Description("空白项目点击事件"), Category(nameof(CategoryAttribute.Behavior))]
+        public event MouseEventHandler? NonItemClick;
+
+        protected virtual void OnNonItemClick(MouseEventArgs e) => NonItemClick?.Invoke(this, e);
 
         #endregion
 

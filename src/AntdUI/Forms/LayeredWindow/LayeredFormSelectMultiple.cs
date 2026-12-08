@@ -11,7 +11,7 @@ using System.Windows.Forms;
 
 namespace AntdUI
 {
-    internal class LayeredFormSelectMultiple : ISelectMultiple
+    internal class LayeredFormSelectMultiple : ISelectMultiple, SubLayeredForm
     {
         #region 初始化
 
@@ -52,6 +52,74 @@ namespace AntdUI
 
             CLocation(control, control.Placement, control.DropDownArrow, ArrowSize);
 
+            Init();
+        }
+
+        SubLayeredForm? lay;
+
+        float tmpItemHeight = 0F;
+        /// <summary>
+        /// 子级浮层
+        /// </summary>
+        /// <param name="control">父控件</param>
+        /// <param name="sx">层级</param>
+        /// <param name="parent">上级浮层</param>
+        /// <param name="radius">圆角</param>
+        /// <param name="arrowSize">箭头大小</param>
+        /// <param name="maxcount">最大显示条数</param>
+        /// <param name="itemHeight">上级行高（用于箭头对齐）</param>
+        /// <param name="rect">上级行区域</param>
+        /// <param name="items">子选项</param>
+        /// <param name="sel">选中序号</param>
+        public LayeredFormSelectMultiple(SelectMultiple control, int sx, LayeredFormSelectMultiple parent, int radius, int arrowSize, int maxcount, float itemHeight, Rectangle rect, IList<object> items, int sel = -1)
+        {
+            select_x = sx;
+            cname = control.Name;
+            PARENT = control;
+            SetFont(control.Font);
+            lay = parent;
+            ColorScheme = control.ColorScheme;
+            SetTopMost(control.Parent, Handle);
+            SetDpi(control);
+            ScrollBar = new ScrollBar(this, control.ColorScheme);
+            selectedValue = new List<object>(control.SelectedValue.Length);
+            selectedValue.AddRange(control.SelectedValue);
+            DropNoMatchClose = control.DropDownEmptyClose;
+            DPadding = parent.DPadding;
+            MaxCount = maxcount;
+            MaxChoiceCount = control.MaxChoiceCount;
+            AutoWidth = true;
+            ItemOS = new ItemIndex(items);
+            sf = Helper.SF(control.DropDownTextAlign);
+
+            Radius = radius;
+            ArrowSize = arrowSize;
+
+            control.Disposed += DisposeWithControl;
+
+            Items = LoadLayout(AutoWidth, 0, ItemOS.List, null, true);
+            tmpItemHeight = itemHeight;
+            CLocation(parent, rect, control.DropDownArrow, ArrowSize);
+            Init();
+        }
+
+        public override void SizeChange()
+        {
+            if (select_x == 0 && PARENT is SelectMultiple control) CLocation(control, control.Placement, control.DropDownArrow, ArrowSize);
+        }
+
+        /// <summary>
+        /// 刷新选中值（上级选中变化时同步给子级）
+        /// </summary>
+        public void Rload(List<object> value)
+        {
+            selectedValue = new List<object>(value.Count);
+            selectedValue.AddRange(value);
+            Print();
+        }
+
+        void Init()
+        {
             InitKeyboardSelection();
             if (OS.Win7OrLower && ScrollBar.ShowY) Select();
             KeyCall = keys =>
@@ -104,13 +172,6 @@ namespace AntdUI
             };
         }
 
-        public override void SizeChange()
-        {
-            if (PARENT is SelectMultiple control) CLocation(control, control.Placement, control.DropDownArrow, ArrowSize);
-        }
-
-        float tmpItemHeight = 0F;
-
         void InitKeyboardSelection()
         {
             for (int i = 0; i < Items.Count; i++)
@@ -136,6 +197,11 @@ namespace AntdUI
         int ArrowSize = 8;
         ScrollBar ScrollBar;
         bool nodata = false;
+
+        public ILayeredForm? SubForm() => subForm;
+        LayeredFormSelectMultiple? subForm;
+        public override bool EnableSafetyTriangleZone => true;
+        public override Rectangle? OnSafetyTriangleZone(int x, int y) => subForm?.TargetRect;
 
         #endregion
 
@@ -248,7 +314,8 @@ namespace AntdUI
                     }
                 }
                 DrawTextIconSelect(g, it, fore, foreSub, font ?? FontMe);
-                g.PaintIconCore(new Rectangle(it.Rect.Right - it.Rect.Height, it.Rect.Y, it.Rect.Height, it.Rect.Height), SvgDb.IcoSuccessGhost, Colour.Primary.Get(ColorScheme, name, cname), .46F);
+                if (it.HasSub) DrawArrow(g, it, Colour.Primary.Get(ColorScheme, name, cname));
+                else g.PaintIconCore(new Rectangle(it.Rect.Right - it.Rect.Height, it.Rect.Y, it.Rect.Height, it.Rect.Height), SvgDb.IcoSuccessGhost, Colour.Primary.Get(ColorScheme, name, cname), .46F);
                 if (it.Online.HasValue)
                 {
                     using (var brush_online = new SolidBrush(it.OnlineCustom ?? (it.Online == 1 ? Colour.Success.Get(ColorScheme, name, cname) : Colour.Error.Get(ColorScheme, name, cname))))
@@ -272,6 +339,7 @@ namespace AntdUI
                         using (var subbrush = new SolidBrush(Colour.TextQuaternary.Get(ColorScheme, name, cname)))
                         {
                             DrawTextIcon(g, it, subbrush, null, null, FontMe);
+                            if (it.HasSub) DrawArrow(g, it, subbrush.Color);
                         }
                     }
                     else
@@ -285,6 +353,7 @@ namespace AntdUI
                             }
                         }
                         DrawTextIcon(g, it, brush, fore ?? it.Fore, foreSub, font ?? FontMe);
+                        if (it.HasSub) DrawArrow(g, it, Colour.TextBase.Get(ColorScheme, name, cname));
                     }
                     if (it.Online.HasValue)
                     {
@@ -309,7 +378,8 @@ namespace AntdUI
                         g.Fill(brush_back, it.Rect);
                     }
                     DrawTextIconSelect(g, it, fore, foreSub, font ?? FontMe);
-                    g.PaintIconCore(new Rectangle(it.Rect.Right - it.Rect.Height, it.Rect.Y, it.Rect.Height, it.Rect.Height), SvgDb.IcoSuccessGhost, Colour.Primary.Get(ColorScheme, name, cname), .46F);
+                    if (it.HasSub) DrawArrow(g, it, Colour.Primary.Get(ColorScheme, name, cname));
+                    else g.PaintIconCore(new Rectangle(it.Rect.Right - it.Rect.Height, it.Rect.Y, it.Rect.Height, it.Rect.Height), SvgDb.IcoSuccessGhost, Colour.Primary.Get(ColorScheme, name, cname), .46F);
                 }
                 else
                 {
@@ -318,6 +388,7 @@ namespace AntdUI
                         using (var subbrush = new SolidBrush(Colour.TextQuaternary.Get(ColorScheme, name, cname)))
                         {
                             DrawTextIcon(g, it, subbrush, null, null, FontMe);
+                            if (it.HasSub) DrawArrow(g, it, subbrush.Color);
                         }
                     }
                     else
@@ -325,6 +396,7 @@ namespace AntdUI
                         if (PARENT.OnDrawItem(g, it.Rect, it, false, out var fore, out var foreSub, out var font)) return;
                         if (it.Hover) g.Fill(brush_back_hover, it.Rect);
                         DrawTextIcon(g, it, brush, fore ?? it.Fore, foreSub, font ?? FontMe);
+                        if (it.HasSub) DrawArrow(g, it, Colour.TextBase.Get(ColorScheme, name, cname));
                     }
                 }
                 if (it.Online.HasValue)
@@ -377,12 +449,20 @@ namespace AntdUI
                 else g.Svg(it.IconSvg, it.RectIcon, 0.25F, color);
             }
         }
+        void DrawArrow(Canvas g, ObjectItem it, Color color)
+        {
+            using (var pen = new Pen(color, Dpi * 1.4F))
+            {
+                pen.StartCap = pen.EndCap = LineCap.Round;
+                g.DrawLines(pen, it.RectArrow.TriangleLinesHorizontal(-1, .7F));
+            }
+        }
 
         #endregion
 
         #region 布局
 
-        int tmpW = 0;
+        int tmpW = 0, tmp_padd = 0;
         List<ObjectItem> LoadLayout(bool autoWidth, int width, IList<object> items, string? search, bool init = false) => this.GDI(g => LoadLayout(g, autoWidth, width, SearchList(items, search), init));
         List<ObjectItem> LoadLayout(Canvas g, bool autoWidth, int width, IList<object> items, bool init)
         {
@@ -393,6 +473,8 @@ namespace AntdUI
                 int sp = (int)Dpi, padd = (int)(text_height * .18F), padd2 = padd * 2, gap_x = (int)(DPadding.Width * Dpi), gap_y = (int)(DPadding.Height * Dpi),
                 icon_size = (int)(text_height * .7F), icon_gap = (int)(text_height * .25F), item_height = text_height + gap_y * 2, icon_xy = (item_height - icon_size) / 2,
                 gap_x2 = gap_x * 2, gap_y2 = gap_y * 2;
+
+                tmp_padd = padd;
 
                 #region 计算最大区域
 
@@ -611,7 +693,8 @@ namespace AntdUI
 
         #region 鼠标
 
-        int hoveindex = -1;
+        internal int select_x = 0;
+        int hoveindex = -1, hoveindexold = -1;
         bool down = false;
         protected override void OnMouseDown(MouseButtons button, int clicks, int x, int y, int delta)
         {
@@ -625,11 +708,12 @@ namespace AntdUI
         {
             if (ScrollBar.MouseMove(x, y) && OnTouchMove(x, y))
             {
+                hoveindex = -1;
                 int count = 0, hand = 0, sy = ScrollBar.Value;
                 for (int i = 0; i < Items.Count; i++)
                 {
                     var it = Items[i];
-                    if (it.Enable)
+                    if (it.Enable && it.SID)
                     {
                         if (it.Contains(x, y, 0, sy, out var change))
                         {
@@ -643,6 +727,15 @@ namespace AntdUI
                 SetCursor(hand > 0);
             }
             else SetCursor(false);
+            if (hoveindexold == hoveindex) return;
+            hoveindexold = hoveindex;
+            subForm?.IClose();
+            subForm = null;
+            if (hoveindex > -1)
+            {
+                var it = Items[hoveindex];
+                if (it.Sub != null && it.Sub.Count > 0 && PARENT != null) OpenDown(it, it.Sub);
+            }
         }
         protected override void OnMouseUp(MouseButtons button, int clicks, int x, int y, int delta)
         {
@@ -690,6 +783,21 @@ namespace AntdUI
                     }
                 }
             }
+            else if (it.Sub != null && it.Sub.Count > 0)
+            {
+                if (selectedValue.Contains(it.Tag))
+                {
+                    selectedValue.Remove(it.Tag);
+                    DelValues(it.Sub);
+                }
+                else
+                {
+                    if (MaxChoiceCount > 0 && selectedValue.Count >= MaxChoiceCount) return;
+                    selectedValue.Add(it.Tag);
+                    AddValues(it.Sub);
+                }
+                RefreshSub();
+            }
             else if (selectedValue.Contains(it.Tag)) selectedValue.Remove(it.Tag);
             else
             {
@@ -698,6 +806,70 @@ namespace AntdUI
             }
             if (PARENT is SelectMultiple select) select.SelectedValue = selectedValue.ToArray();
             Print();
+        }
+
+        void OpenDown(ObjectItem it, IList<object> sub, int tag = -1)
+        {
+            var rect = new Rectangle(it.Rect.X + tmp_padd, it.Rect.Y - ScrollBar.ValueY - tmp_padd, it.Rect.Width, it.Rect.Height);
+            if (PARENT is SelectMultiple select)
+            {
+                subForm = new LayeredFormSelectMultiple(select, select_x + 1, this, Radius, ArrowSize, it.MaxCount, tmp_padd + it.Rect.Height / 2F, rect, sub, tag);
+                subForm.Show(this);
+            }
+        }
+
+        public override void IClosing()
+        {
+            if (select_x == 0)
+            {
+                var item = this;
+                while (item.lay is LayeredFormSelectMultiple form)
+                {
+                    if (item == form) return;
+                    form.IClose();
+                    item = form;
+                }
+            }
+        }
+
+        void RefreshSub()
+        {
+            if (subForm == null || subForm.IsDisposed) return;
+            subForm.Rload(selectedValue);
+        }
+
+        void DisposeWithControl(object? sender, System.EventArgs e) => Dispose();
+
+        protected override void Dispose(bool disposing)
+        {
+            // 子级跟随控件销毁，需解除订阅，避免反复打开子级时事件累积
+            if (PARENT != null) PARENT.Disposed -= DisposeWithControl;
+            base.Dispose(disposing);
+        }
+
+        void AddValues(IList<object> sub)
+        {
+            foreach (var it in sub)
+            {
+                if (it is SelectItem sit)
+                {
+                    if (!selectedValue.Contains(sit.Tag)) selectedValue.Add(sit.Tag);
+                    if (sit.Sub != null && sit.Sub.Count > 0) AddValues(sit.Sub);
+                }
+                else if (!selectedValue.Contains(it)) selectedValue.Add(it);
+            }
+        }
+        void DelValues(IList<object> sub)
+        {
+            foreach (var it in sub)
+            {
+                if (it is SelectItem sit)
+                {
+                    selectedValue.Remove(sit.Tag);
+                    if (sit.Sub != null && sit.Sub.Count > 0) DelValues(sit.Sub);
+                }
+                else selectedValue.Remove(it);
+            }
         }
 
         protected override void OnMouseWheel(MouseButtons button, int clicks, int x, int y, int delta) => ScrollBar.MouseWheel(delta);
@@ -711,16 +883,19 @@ namespace AntdUI
         {
             selectedValue = new List<object>(value.Length);
             selectedValue.AddRange(value);
+            RefreshSub();
             Print();
         }
         public override void SetValues(List<object> value)
         {
             selectedValue = value;
+            RefreshSub();
             Print();
         }
         public override void ClearValues()
         {
             selectedValue = new List<object>(0);
+            RefreshSub();
             Print();
         }
 

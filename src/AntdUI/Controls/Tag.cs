@@ -20,7 +20,7 @@ namespace AntdUI
     [Description("Tag 标签")]
     [ToolboxItem(true)]
     [DefaultProperty("Text")]
-    public class Tag : IControl, IEventListener
+    public class Tag : IControl, IEventListener, IAutoSizeControl
     {
         #region 属性
 

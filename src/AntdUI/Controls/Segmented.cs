@@ -745,38 +745,6 @@ namespace AntdUI
             }
         }
 
-        /// <summary>
-        /// SelectIndex 属性值更改时发生
-        /// </summary>
-        [Description("SelectIndex 属性值更改时发生"), Category(nameof(CategoryAttribute.Behavior))]
-        public event IntEventHandler? SelectIndexChanged;
-
-        protected virtual void OnSelectIndexChanged(int e) => SelectIndexChanged?.Invoke(this, new IntEventArgs(e));
-
-        /// <summary>
-        /// SelectIndex 属性值更改前发生
-        /// </summary>
-        [Description("SelectIndex 属性值更改前发生"), Category(nameof(CategoryAttribute.Behavior))]
-        public event IntBoolEventHandler? SelectIndexChanging;
-
-        protected virtual bool OnSelectIndexChanging(int i) => SelectIndexChanging?.Invoke(this, new IntEventArgs(i)) ?? true;
-
-        /// <summary>
-        /// 点击项时发生
-        /// </summary>
-        [Description("点击项时发生"), Category(nameof(CategoryAttribute.Behavior))]
-        public event SegmentedItemEventHandler? ItemClick;
-
-        protected virtual void OnItemClick(SegmentedItem item, MouseEventArgs e) => ItemClick?.Invoke(this, new SegmentedItemEventArgs(item, e));
-
-        /// <summary>
-        /// 空白项目点击事件（包含鼠标信息）
-        /// </summary>
-        [Description("空白项目点击事件"), Category(nameof(CategoryAttribute.Behavior))]
-        public event MouseEventHandler? NonItemClick;
-
-        protected virtual void OnNonItemClick(MouseEventArgs e) => NonItemClick?.Invoke(this, e);
-
         bool pauseLayout = false;
         [Browsable(false), Description("暂停布局"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
         public bool PauseLayout
@@ -790,6 +758,14 @@ namespace AntdUI
                 OnPropertyChanged(nameof(PauseLayout));
             }
         }
+
+        #region 隐藏
+
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
+
+        #endregion
 
         #endregion
 
@@ -1621,6 +1597,42 @@ namespace AntdUI
             }
             OnNonItemClick(e);
         }
+
+        #endregion
+
+        #region 事件
+
+        /// <summary>
+        /// SelectIndex 属性值更改时发生
+        /// </summary>
+        [Description("SelectIndex 属性值更改时发生"), Category(nameof(CategoryAttribute.Behavior))]
+        public event IntEventHandler? SelectIndexChanged;
+
+        protected virtual void OnSelectIndexChanged(int e) => SelectIndexChanged?.Invoke(this, new IntEventArgs(e));
+
+        /// <summary>
+        /// SelectIndex 属性值更改前发生
+        /// </summary>
+        [Description("SelectIndex 属性值更改前发生"), Category(nameof(CategoryAttribute.Behavior))]
+        public event IntBoolEventHandler? SelectIndexChanging;
+
+        protected virtual bool OnSelectIndexChanging(int i) => SelectIndexChanging?.Invoke(this, new IntEventArgs(i)) ?? true;
+
+        /// <summary>
+        /// 点击项时发生
+        /// </summary>
+        [Description("点击项时发生"), Category(nameof(CategoryAttribute.Behavior))]
+        public event SegmentedItemEventHandler? ItemClick;
+
+        protected virtual void OnItemClick(SegmentedItem item, MouseEventArgs e) => ItemClick?.Invoke(this, new SegmentedItemEventArgs(item, e));
+
+        /// <summary>
+        /// 空白项目点击事件（包含鼠标信息）
+        /// </summary>
+        [Description("空白项目点击事件"), Category(nameof(CategoryAttribute.Behavior))]
+        public event MouseEventHandler? NonItemClick;
+
+        protected virtual void OnNonItemClick(MouseEventArgs e) => NonItemClick?.Invoke(this, e);
 
         #endregion
 

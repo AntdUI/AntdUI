@@ -115,6 +115,10 @@ namespace AntdUI
         [Browsable(false), Description("自定义密码字符"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue((char)0)]
         public override char PasswordChar => base.PasswordChar;
 
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
+
         #endregion
 
         protected override void OnHandleCreated(EventArgs e)

@@ -352,126 +352,13 @@ namespace AntdUI
 
         #endregion
 
-        #region 动画
+        #region 隐藏
 
-        DateTime now = DateTime.Now;
-        float Speed(float speed, float modera)
-        {
-            if (modera < AnimationChangeValue) return 0.8F;
-            return speed;
-        }
-        float Speed2(float speed, float modera)
-        {
-            if (modera > AnimationChangeValue) return 0.8F;
-            return speed;
-        }
-
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
-            if (dotPV)
-            {
-                int height = ClientRectangle.Height;
-                AnimationChangeValue = selectIndex * height;
-            }
-            else
-            {
-                int width = ClientRectangle.Width;
-                AnimationChangeValue = selectIndex * width;
-            }
-        }
-
-        bool AnimationChangeAuto = false;
-        int AnimationChangeMax = 0;
-        int AnimationChangeMaxWH = 0;
-        float AnimationChangeValue = 0F;
-        bool AnimationChange = false;
-        AnimationTask? ThreadChange;
-
-        void LongTime()
-        {
-            while (autoplay)
-            {
-                if (Autodelay > 0) Thread.Sleep(Autodelay * 1000);
-                else Thread.Sleep(1000);
-                try
-                {
-                    if (!down && !ExtraMouseHover && DateTime.Now > now)
-                    {
-                        if (items == null) continue;
-                        if (selectIndex >= items.Count - 1) SetSelectIndex(0, true);
-                        else SetSelectIndex(selectIndex + 1, true);
-                    }
-                }
-                catch { }
-            }
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            bmp?.Dispose();
-            ThreadChange?.Dispose();
-            base.Dispose(disposing);
-        }
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public override string Text => base.Text;
 
         #endregion
-
-        protected override void OnSizeChanged(EventArgs e)
-        {
-            ChangeImg();
-            base.OnSizeChanged(e);
-        }
-
-        CarouselDotItem[] dot_list = new CarouselDotItem[0];
-        internal void ChangeImg()
-        {
-            if (DotPosition == TAlignMini.None || items == null || items.Count == 0) return;
-            var _rect = ClientRectangle;
-            if (_rect.Width == 0 || _rect.Height == 0) return;
-            bmp?.Dispose();
-            bmp = null;
-            foreach (var it in items) it.PARENT = this;
-            var rect = _rect.PaddingRect(Padding);
-            int len = items.Count;
-            var list = new List<CarouselDotItem>(len);
-            int dotMargin = (int)(DotMargin * Dpi);
-            int sp = (int)(2 * Dpi), sp2 = sp * 2, sp4 = sp2 * 2;
-            int dotW = (int)(DotSize.Width * Dpi), dotH = (int)(DotSize.Height * Dpi);
-            if (DotPosition == TAlignMini.Top || DotPosition == TAlignMini.Bottom)
-            {
-                int dot_size = dotW * len, y = DotPosition == TAlignMini.Bottom ? rect.Y + rect.Height - (dotMargin + dotH) : rect.Y + dotMargin;
-                int temp_x = rect.X + (rect.Width - dot_size) / 2;
-
-                for (int i = 0; i < len; i++)
-                {
-                    list.Add(new CarouselDotItem
-                    {
-                        i = i,
-                        rect_fill = new Rectangle(temp_x, y, dotW, dotH),
-                        rect_action = new Rectangle(temp_x + sp, y, dotW - sp2, dotH),
-                        rect = new Rectangle(temp_x + sp2, y, dotW - sp4, dotH)
-                    });
-                    temp_x += dotW;
-                }
-            }
-            else
-            {
-                int dot_size = dotW * len, x = DotPosition == TAlignMini.Right ? rect.X + rect.Width - (dotMargin + dotH) : rect.X + dotMargin;
-                int temp_y = rect.Y + (rect.Height - dot_size) / 2;
-                for (int i = 0; i < len; i++)
-                {
-                    list.Add(new CarouselDotItem
-                    {
-                        i = i,
-                        rect_fill = new Rectangle(x, temp_y, dotH, dotW),
-                        rect_action = new Rectangle(x, temp_y + sp, dotH, dotW - sp2),
-                        rect = new Rectangle(x, temp_y + sp2, dotH, dotW - sp4)
-                    });
-                    temp_y += dotW;
-                }
-            }
-            dot_list = list.ToArray();
-        }
 
         #endregion
 
@@ -765,6 +652,67 @@ namespace AntdUI
 
         #endregion
 
+        #region 布局
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            ChangeImg();
+            base.OnSizeChanged(e);
+        }
+
+        CarouselDotItem[] dot_list = new CarouselDotItem[0];
+        internal void ChangeImg()
+        {
+            if (DotPosition == TAlignMini.None || items == null || items.Count == 0) return;
+            var _rect = ClientRectangle;
+            if (_rect.Width == 0 || _rect.Height == 0) return;
+            bmp?.Dispose();
+            bmp = null;
+            foreach (var it in items) it.PARENT = this;
+            var rect = _rect.PaddingRect(Padding);
+            int len = items.Count;
+            var list = new List<CarouselDotItem>(len);
+            int dotMargin = (int)(DotMargin * Dpi);
+            int sp = (int)(2 * Dpi), sp2 = sp * 2, sp4 = sp2 * 2;
+            int dotW = (int)(DotSize.Width * Dpi), dotH = (int)(DotSize.Height * Dpi);
+            if (DotPosition == TAlignMini.Top || DotPosition == TAlignMini.Bottom)
+            {
+                int dot_size = dotW * len, y = DotPosition == TAlignMini.Bottom ? rect.Y + rect.Height - (dotMargin + dotH) : rect.Y + dotMargin;
+                int temp_x = rect.X + (rect.Width - dot_size) / 2;
+
+                for (int i = 0; i < len; i++)
+                {
+                    list.Add(new CarouselDotItem
+                    {
+                        i = i,
+                        rect_fill = new Rectangle(temp_x, y, dotW, dotH),
+                        rect_action = new Rectangle(temp_x + sp, y, dotW - sp2, dotH),
+                        rect = new Rectangle(temp_x + sp2, y, dotW - sp4, dotH)
+                    });
+                    temp_x += dotW;
+                }
+            }
+            else
+            {
+                int dot_size = dotW * len, x = DotPosition == TAlignMini.Right ? rect.X + rect.Width - (dotMargin + dotH) : rect.X + dotMargin;
+                int temp_y = rect.Y + (rect.Height - dot_size) / 2;
+                for (int i = 0; i < len; i++)
+                {
+                    list.Add(new CarouselDotItem
+                    {
+                        i = i,
+                        rect_fill = new Rectangle(x, temp_y, dotH, dotW),
+                        rect_action = new Rectangle(x, temp_y + sp, dotH, dotW - sp2),
+                        rect = new Rectangle(x, temp_y + sp2, dotH, dotW - sp4)
+                    });
+                    temp_y += dotW;
+                }
+            }
+            dot_list = list.ToArray();
+        }
+
+        #endregion
+
         #region 鼠标
 
         bool _mouseHover = false;
@@ -902,6 +850,70 @@ namespace AntdUI
                 if (e is HandledMouseEventArgs handled) handled.Handled = true;
             }
             base.OnMouseWheel(e);
+        }
+
+        #endregion
+
+        #region 动画
+
+        DateTime now = DateTime.Now;
+        float Speed(float speed, float modera)
+        {
+            if (modera < AnimationChangeValue) return 0.8F;
+            return speed;
+        }
+        float Speed2(float speed, float modera)
+        {
+            if (modera > AnimationChangeValue) return 0.8F;
+            return speed;
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            if (dotPV)
+            {
+                int height = ClientRectangle.Height;
+                AnimationChangeValue = selectIndex * height;
+            }
+            else
+            {
+                int width = ClientRectangle.Width;
+                AnimationChangeValue = selectIndex * width;
+            }
+        }
+
+        bool AnimationChangeAuto = false;
+        int AnimationChangeMax = 0;
+        int AnimationChangeMaxWH = 0;
+        float AnimationChangeValue = 0F;
+        bool AnimationChange = false;
+        AnimationTask? ThreadChange;
+
+        void LongTime()
+        {
+            while (autoplay)
+            {
+                if (Autodelay > 0) Thread.Sleep(Autodelay * 1000);
+                else Thread.Sleep(1000);
+                try
+                {
+                    if (!down && !ExtraMouseHover && DateTime.Now > now)
+                    {
+                        if (items == null) continue;
+                        if (selectIndex >= items.Count - 1) SetSelectIndex(0, true);
+                        else SetSelectIndex(selectIndex + 1, true);
+                    }
+                }
+                catch { }
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            bmp?.Dispose();
+            ThreadChange?.Dispose();
+            base.Dispose(disposing);
         }
 
         #endregion

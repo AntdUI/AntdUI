@@ -20,7 +20,7 @@ namespace AntdUI
     [ToolboxItem(true)]
     [DefaultProperty("Text")]
     [Designer(typeof(IControlDesigner))]
-    public class Alert : IControl, IEventListener
+    public class Alert : IControl, IEventListener, IAutoSizeControl
     {
         public Alert()
         {
@@ -58,7 +58,7 @@ namespace AntdUI
             {
                 if (borWidth == value) return;
                 borWidth = value;
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(BorderWidth));
             }
         }
@@ -85,7 +85,7 @@ namespace AntdUI
                 ClearFont();
                 OnTextChanged(EventArgs.Empty);
                 OnPropertyChanged(nameof(Text));
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
             }
         }
 
@@ -124,7 +124,7 @@ namespace AntdUI
             {
                 if (textTitle == value) return;
                 textTitle = value;
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(TextTitle));
             }
         }
@@ -178,7 +178,7 @@ namespace AntdUI
             {
                 if (icon == value) return;
                 icon = value;
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(Icon));
             }
         }
@@ -197,7 +197,7 @@ namespace AntdUI
             {
                 if (iconSvg == value) return;
                 iconSvg = value;
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(IconSvg));
             }
         }
@@ -214,7 +214,7 @@ namespace AntdUI
             {
                 if (iconCustom == value) return;
                 iconCustom = value;
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(IconCustom));
             }
         }
@@ -231,7 +231,7 @@ namespace AntdUI
             {
                 if (closeIcon == value) return;
                 closeIcon = value;
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(CloseIcon));
             }
         }
@@ -248,7 +248,7 @@ namespace AntdUI
             {
                 if (iconratio == value) return;
                 iconratio = value;
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(IconRatio));
             }
         }
@@ -265,7 +265,7 @@ namespace AntdUI
             {
                 if (icongap == value) return;
                 icongap = value;
-                Invalidate();
+                if (BeforeAutoSize()) Invalidate();
                 OnPropertyChanged(nameof(IconGap));
             }
         }
@@ -323,6 +323,7 @@ namespace AntdUI
         protected override void OnFontChanged(EventArgs e)
         {
             ClearFont();
+            BeforeAutoSize();
             base.OnFontChanged(e);
         }
 
@@ -759,6 +760,149 @@ namespace AntdUI
 
         #endregion
 
+        #region 自动大小
+
+        /// <summary>
+        /// 自动大小
+        /// </summary>
+        [Browsable(true)]
+        [Description("自动大小"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(false)]
+        public override bool AutoSize
+        {
+            get => base.AutoSize;
+            set
+            {
+                if (base.AutoSize == value) return;
+                base.AutoSize = value;
+                if (value)
+                {
+                    if (autoSize == TAutoSize.None) autoSize = TAutoSize.Auto;
+                }
+                else autoSize = TAutoSize.None;
+                BeforeAutoSize();
+            }
+        }
+
+        TAutoSize autoSize = TAutoSize.None;
+        /// <summary>
+        /// 自动大小模式
+        /// </summary>
+        [Description("自动大小模式"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TAutoSize.None)]
+        public TAutoSize AutoSizeMode
+        {
+            get => autoSize;
+            set
+            {
+                if (autoSize == value) return;
+                autoSize = value;
+                base.AutoSize = autoSize != TAutoSize.None;
+                BeforeAutoSize();
+            }
+        }
+
+        protected override void OnPaddingChanged(EventArgs e)
+        {
+            BeforeAutoSize();
+            Invalidate();
+            base.OnPaddingChanged(e);
+        }
+
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            switch (autoSize)
+            {
+                case TAutoSize.None: return base.GetPreferredSize(proposedSize);
+                case TAutoSize.Width: return new Size(PSize.Width, base.GetPreferredSize(proposedSize).Height);
+                case TAutoSize.Height: return new Size(base.GetPreferredSize(proposedSize).Width, PSize.Height);
+                default: return PSize;
+            }
+        }
+
+        /// <summary>
+        /// 自动大小尺寸（Text / TextTitle + Icon + CloseIcon 一起参与计算）
+        /// </summary>
+        [Browsable(false)]
+        public virtual Size PSize
+        {
+            get
+            {
+                int pr = borWidth > 0 ? (int)Math.Ceiling(borWidth / 2F * Dpi) : 0, pr2 = pr * 2;
+                return this.GDI(g =>
+                {
+                    var txt = Text;
+                    var sizeT = g.MeasureString(Config.NullText, Font);
+                    int width, height;
+                    if (icon == TType.None && !HasIcon)
+                    {
+                        #region 无图标
+
+                        if (string.IsNullOrEmpty(TextTitle))
+                        {
+                            var size = g.MeasureText(txt, Font);
+                            int icon_size = (int)(size.Height * .86F), gap = (int)(icon_size * .4F);
+                            width = size.Width + gap * 2;
+                            height = size.Height;
+                        }
+                        else
+                        {
+                            using (var font_title = Font.GetFont(1.14F))
+                            {
+                                var size_title = g.MeasureText(TextTitle, font_title);
+                                var size = g.MeasureText(txt, Font);
+                                int icon_size = (int)(size_title.Height * 1.2F), gap = (int)(icon_size * .5F);
+                                width = Math.Max(size_title.Width, size.Width) + gap * 2;
+                                height = gap + size_title.Height + (int)(icon_size * .33F) + size.Height + gap;
+                            }
+                        }
+
+                        #endregion
+                    }
+                    else
+                    {
+                        #region 图标
+
+                        int close = closeIcon ? (int)(sizeT.Height * .86F) : 0;
+                        if (string.IsNullOrEmpty(TextTitle))
+                        {
+                            var size = g.MeasureText(txt, Font);
+                            int icon_size = (int)(sizeT.Height * (iconratio ?? .86F)), gap = (int)(icon_size * (icongap ?? .4F));
+                            width = icon_size + gap * 3 + size.Width + close;
+                            height = Math.Max(icon_size, size.Height);
+                        }
+                        else
+                        {
+                            using (var font_title = Font.GetFont(1.14F))
+                            {
+                                var size_title = g.MeasureText(TextTitle, font_title);
+                                var size = g.MeasureText(txt, Font);
+                                int icon_size = (int)(sizeT.Height * (iconratio ?? 1.2F)), gap = (int)(icon_size * (icongap ?? .5F));
+                                width = gap + icon_size + icon_size / 2 + Math.Max(size_title.Width, size.Width) + icon_size / 2 + gap + close;
+                                height = gap + icon_size + (int)(icon_size * .2F) + size.Height + gap;
+                            }
+                        }
+
+                        #endregion
+                    }
+                    return new Size(width + Padding.Horizontal + pr2, height + Padding.Vertical + pr2);
+                });
+            }
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            BeforeAutoSize();
+            base.OnResize(e);
+        }
+
+        bool BeforeAutoSize()
+        {
+            if (autoSize == TAutoSize.None) return true;
+            if (InvokeRequired) return ITask.Invoke(this, BeforeAutoSize);
+            return this.SetAutoSize(autoSize, PSize);
+        }
+
+        #endregion
+
         #region 语言变化
 
         public void HandleEvent(EventType id, object? tag)
@@ -767,6 +911,7 @@ namespace AntdUI
             {
                 case EventType.LANG:
                     ClearFont();
+                    BeforeAutoSize();
                     break;
             }
         }

@@ -64,6 +64,7 @@ namespace AntdUI
             PARENT = control;
             SetFont(control.Font);
             lay = parent;
+            ColorScheme = control.ColorScheme;
             SetTopMost(control.Parent, Handle);
             SetDpi(control);
             ScrollBar = new ScrollBar(this, control.ColorScheme);
@@ -72,6 +73,7 @@ namespace AntdUI
             DropNoMatchClose = control.DropDownEmptyClose;
             DPadding = parent.DPadding;
             MaxCount = maxcount;
+            MaxChoiceCount = control.MaxChoiceCount;
             AutoWidth = true;
             ItemOS = items;
             sf = Helper.SF(control.DropDownTextAlign);
@@ -455,10 +457,10 @@ namespace AntdUI
         }
         void DrawArrow(Canvas g, ObjectItemCheck item, Color color)
         {
-            using (var pen = new Pen(color, Dpi * 2F))
+            using (var pen = new Pen(color, Dpi * 1.4F))
             {
                 pen.StartCap = pen.EndCap = LineCap.Round;
-                g.DrawLines(pen, item.RectArrow.TriangleLinesHorizontal(-1, .2F));
+                g.DrawLines(pen, item.RectArrow.TriangleLinesHorizontal(-1, .7F));
             }
         }
 
@@ -813,17 +815,25 @@ namespace AntdUI
         {
             selectedValue = new List<object>(value.Length);
             selectedValue.AddRange(value);
+            RefreshSub();
             Print();
         }
         public override void SetValues(List<object> value)
         {
             selectedValue = value;
+            RefreshSub();
             Print();
         }
         public override void ClearValues()
         {
             selectedValue = new List<object>(0);
+            RefreshSub();
             Print();
+        }
+        void RefreshSub()
+        {
+            if (subForm == null || subForm.IsDisposed) return;
+            subForm.Rload(selectedValue);
         }
 
         #endregion
