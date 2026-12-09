@@ -590,7 +590,7 @@ namespace AntdUI
                             }
                         }
                     }
-                    if (borWidth > 0) g.Draw(bor_color, borWidth * Dpi, path);
+                    if (borWidth > 0) g.DrawBorder(bor_color, borWidth * Dpi, path);
                 }
             }
             base.OnDraw(e);

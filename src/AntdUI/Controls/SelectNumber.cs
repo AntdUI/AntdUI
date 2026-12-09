@@ -289,11 +289,11 @@ namespace AntdUI
                     {
                         using (var path = rect_button_up.RoundPath(radius, false, true, false, false))
                         {
-                            g.Draw(pen, path);
+                            g.DrawBorder(pen, path);
                         }
                         using (var path = rect_button_bottom.RoundPath(radius, false, false, true, false))
                         {
-                            g.Draw(pen, path);
+                            g.DrawBorder(pen, path);
                         }
                     }
                 }
@@ -303,11 +303,11 @@ namespace AntdUI
                     {
                         using (var path = rect_button_up.RoundPath(radius, false, true, false, false))
                         {
-                            g.Draw(pen, path);
+                            g.DrawBorder(pen, path);
                         }
                         using (var path = rect_button_bottom.RoundPath(radius, false, false, true, false))
                         {
-                            g.Draw(pen, path);
+                            g.DrawBorder(pen, path);
                         }
                     }
                 }

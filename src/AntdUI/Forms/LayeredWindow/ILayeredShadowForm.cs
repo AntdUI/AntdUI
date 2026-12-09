@@ -233,6 +233,7 @@ namespace AntdUI
 
         protected override void Dispose(bool disposing)
         {
+            StopRender();
             ClearShadow();
             base.Dispose(disposing);
         }
@@ -432,6 +433,7 @@ namespace AntdUI
 
         protected override void Dispose(bool disposing)
         {
+            StopRender();
             ClearShadow();
             base.Dispose(disposing);
         }

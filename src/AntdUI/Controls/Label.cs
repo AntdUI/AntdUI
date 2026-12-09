@@ -1020,7 +1020,7 @@ namespace AntdUI
             using (var path = BorderPath(rect_paint, radius * Dpi))
             {
                 pen.LineJoin = LineJoin.Round;
-                g.Draw(pen, path);
+                g.DrawBorder(pen, path);
             }
         }
 

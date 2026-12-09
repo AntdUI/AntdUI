@@ -525,11 +525,11 @@ namespace AntdUI
                     g.Fill(Colour.FillQuaternary.Get(ColorScheme, keyid, cname), path);
                     if (state == CheckState.Indeterminate) g.Fill(Colour.TextQuaternary.Get(ColorScheme, keyid, cname), Checkbox.PaintBlock(it.check_rect));
                     else if (state == CheckState.Checked) g.DrawLines(Colour.TextQuaternary.Get(ColorScheme, keyid, cname), bor2, TreeSelectTick(it.check_rect));
-                    g.Draw(Colour.BorderColorDisable.Get(ColorScheme, keyid, cname), bor2, path);
+                    g.DrawBorder(Colour.BorderColorDisable.Get(ColorScheme, keyid, cname), bor2, path);
                 }
                 else if (state == CheckState.Indeterminate)
                 {
-                    g.Draw(Colour.BorderColor.Get(ColorScheme, keyid, cname), bor2, path);
+                    g.DrawBorder(Colour.BorderColor.Get(ColorScheme, keyid, cname), bor2, path);
                     g.Fill(Colour.Primary.Get(ColorScheme, keyid, cname), Checkbox.PaintBlock(it.check_rect));
                 }
                 else if (state == CheckState.Checked)
@@ -537,7 +537,7 @@ namespace AntdUI
                     g.Fill(Colour.Primary.Get(ColorScheme, keyid, cname), path);
                     g.DrawLines(Colour.BgBase.Get(ColorScheme, keyid, cname), bor2, TreeSelectTick(it.check_rect));
                 }
-                else g.Draw(Colour.BorderColor.Get(ColorScheme, keyid, cname), bor2, path);
+                else g.DrawBorder(Colour.BorderColor.Get(ColorScheme, keyid, cname), bor2, path);
             }
         }
 

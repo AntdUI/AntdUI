@@ -515,15 +515,15 @@ namespace AntdUI
 
         void DrawRect(Canvas g, Rectangle rect, Color color, float width, float radius, bool round)
         {
-            if (round) g.DrawEllipse(color, width, rect);
+            if (round) g.DrawBorderEllipse(color, width, rect);
             else if (radius > 0)
             {
                 using (var path = rect.RoundPath(radius))
                 {
-                    g.Draw(color, width, path);
+                    g.DrawBorder(color, width, path);
                 }
             }
-            else g.Draw(color, width, rect);
+            else g.DrawBorder(color, width, rect);
         }
 
         #endregion

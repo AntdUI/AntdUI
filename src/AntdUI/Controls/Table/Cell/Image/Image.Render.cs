@@ -40,7 +40,7 @@ namespace AntdUI
                     }
                 }
 
-                if (BorderWidth > 0 && BorderColor.HasValue) g.Draw(BorderColor.Value, BorderWidth * g.Dpi, path);
+                if (BorderWidth > 0 && BorderColor.HasValue) g.DrawBorder(BorderColor.Value, BorderWidth * g.Dpi, path);
             }
         }
 

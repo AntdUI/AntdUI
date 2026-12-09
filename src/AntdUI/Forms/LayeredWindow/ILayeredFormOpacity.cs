@@ -55,6 +55,7 @@ namespace AntdUI
 
         protected override void Dispose(bool disposing)
         {
+            StopRender();
             animateConfig.Dispose();
             base.Dispose(disposing);
         }

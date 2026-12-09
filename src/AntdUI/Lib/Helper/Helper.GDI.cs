@@ -1128,6 +1128,185 @@ namespace AntdUI
 
         #endregion
 
+        #region 边框
+
+        /// <summary>
+        /// 边框亚像素偏移：取线宽的小数部分（GDI+ 描边宽度只认整数精度，精度全丢在小数位上）
+        /// </summary>
+        /// <param name="width">线宽</param>
+        internal static float BorderOffset(float width)
+        {
+            if (Config.BorderHighPrecision && width > 0) return (float)((decimal)width - (int)Math.Floor(width));
+            return 0F;
+        }
+
+        /// <summary>
+        /// 绘制边框（路径）
+        /// </summary>
+        /// <param name="g">绘图上下文</param>
+        /// <param name="pen">线</param>
+        /// <param name="path">路径</param>
+        public static void DrawBorder(this Canvas g, Pen pen, GraphicsPath path)
+        {
+            var val = BorderOffset(pen.Width);
+            if (val == 0f) g.Draw(pen, path);
+            else
+            {
+                var state = g.Save();
+                g.TranslateTransform(val, val);
+                g.Draw(pen, path);
+                g.Restore(state);
+            }
+        }
+
+        /// <summary>
+        /// 绘制边框（路径）
+        /// </summary>
+        /// <param name="g">绘图上下文</param>
+        /// <param name="color">颜色</param>
+        /// <param name="width">线宽</param>
+        /// <param name="path">路径</param>
+        public static void DrawBorder(this Canvas g, Color color, float width, GraphicsPath path)
+        {
+            var val = BorderOffset(width);
+            if (val == 0f) g.Draw(color, width, path);
+            else
+            {
+                var state = g.Save();
+                g.TranslateTransform(val, val);
+                g.Draw(color, width, path);
+                g.Restore(state);
+            }
+        }
+
+        /// <summary>
+        /// 绘制边框（路径）
+        /// </summary>
+        /// <param name="g">绘图上下文</param>
+        /// <param name="color">颜色</param>
+        /// <param name="width">线宽</param>
+        /// <param name="dashStyle">线样式</param>
+        /// <param name="path">路径</param>
+        public static void DrawBorder(this Canvas g, Color color, float width, DashStyle dashStyle, GraphicsPath path)
+        {
+            var val = BorderOffset(width);
+            if (val == 0f) g.Draw(color, width, dashStyle, path);
+            else
+            {
+                var state = g.Save();
+                g.TranslateTransform(val, val);
+                g.Draw(color, width, dashStyle, path);
+                g.Restore(state);
+            }
+        }
+
+        /// <summary>
+        /// 绘制边框（路径）
+        /// </summary>
+        /// <param name="g">绘图上下文</param>
+        /// <param name="brush">画刷</param>
+        /// <param name="width">线宽</param>
+        /// <param name="path">路径</param>
+        public static void DrawBorder(this Canvas g, Brush brush, float width, GraphicsPath path)
+        {
+            var val = BorderOffset(width);
+            if (val == 0f) g.Draw(brush, width, path);
+            else
+            {
+                var state = g.Save();
+                g.TranslateTransform(val, val);
+                g.Draw(brush, width, path);
+                g.Restore(state);
+            }
+        }
+
+        /// <summary>
+        /// 绘制边框（区域）
+        /// </summary>
+        /// <param name="g">绘图上下文</param>
+        /// <param name="color">颜色</param>
+        /// <param name="width">线宽</param>
+        /// <param name="rect">区域</param>
+        public static void DrawBorder(this Canvas g, Color color, float width, Rectangle rect)
+        {
+            var val = BorderOffset(width);
+            if (val == 0f) g.Draw(color, width, rect);
+            else
+            {
+                var state = g.Save();
+                g.TranslateTransform(val, val);
+                g.Draw(color, width, rect);
+                g.Restore(state);
+            }
+        }
+
+        /// <summary>
+        /// 绘制边框-圆（区域）
+        /// </summary>
+        /// <param name="g">绘图上下文</param>
+        /// <param name="color">颜色</param>
+        /// <param name="width">线宽</param>
+        /// <param name="rect">区域</param>
+        public static void DrawBorderEllipse(this Canvas g, Color color, float width, Rectangle rect)
+        {
+            var val = BorderOffset(width);
+            if (val == 0f) g.DrawEllipse(color, width, rect);
+            else
+            {
+                var state = g.Save();
+                g.TranslateTransform(val, val);
+                g.DrawEllipse(color, width, rect);
+                g.Restore(state);
+            }
+        }
+
+        /// <summary>
+        /// 绘制边框线条
+        /// </summary>
+        /// <param name="g">绘图上下文</param>
+        /// <param name="color">颜色</param>
+        /// <param name="width">线宽</param>
+        /// <param name="x1">起点X</param>
+        /// <param name="y1">起点Y</param>
+        /// <param name="x2">终点X</param>
+        /// <param name="y2">终点Y</param>
+        public static void DrawBorderLine(this Canvas g, Color color, float width, float x1, float y1, float x2, float y2)
+        {
+            var val = BorderOffset(width);
+            if (val == 0f) g.DrawLine(color, width, x1, y1, x2, y2);
+            else
+            {
+                var state = g.Save();
+                g.TranslateTransform(val, val);
+                g.DrawLine(color, width, x1, y1, x2, y2);
+                g.Restore(state);
+            }
+        }
+
+        /// <summary>
+        /// 绘制边框线条
+        /// </summary>
+        /// <param name="g">绘图上下文</param>
+        /// <param name="pen">线</param>
+        /// <param name="x1">起点X</param>
+        /// <param name="y1">起点Y</param>
+        /// <param name="x2">终点X</param>
+        /// <param name="y2">终点Y</param>
+        public static void DrawBorderLine(this Canvas g, Pen pen, float x1, float y1, float x2, float y2)
+        {
+            var val = BorderOffset(pen.Width);
+            if (val == 0f) g.DrawLine(pen, x1, y1, x2, y2);
+            else
+            {
+                var state = g.Save();
+                g.TranslateTransform(val, val);
+                g.DrawLine(pen, x1, y1, x2, y2);
+                g.Restore(state);
+            }
+        }
+
+        #endregion
+
         #region 图标渲染
 
         internal static void PaintIcons(this Canvas g, IconInfo icon, Rectangle rect)

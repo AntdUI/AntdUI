@@ -131,16 +131,21 @@ namespace AntdUI
                     {
                         config.Mask = config.MaskClosable = false;
                         var dialogResultN = DialogResult.None;
-                        ModalCount++;
-                        dialogResultN = new LayeredFormModal(config, true).ShowDialog();
-                        ModalCount--;
+                        var frm_modal = new LayeredFormModal(config, true);
+                        try
+                        {
+                            dialogResultN = frm_modal.ShowDialog();
+                        }
+                        finally
+                        {
+                            SafeDispose(frm_modal);
+                        }
                         return dialogResultN;
                     }
                     if (!form.IsHandleCreated) config.Mask = config.MaskClosable = false;
                     if (form.InvokeRequired) return ITask.Invoke(form, new Func<DialogResult>(() => open(config)));
                     if (form.WindowState == FormWindowState.Minimized) form.WindowState = FormWindowState.Normal;
                     var frm = new LayeredFormModal(config, false);
-                    ModalCount++;
                     DialogResult dialogResult;
                     ILayeredFormOpacity? mask = null;
                     try
@@ -153,7 +158,10 @@ namespace AntdUI
                         mask?.IClose();
                         throw;
                     }
-                    ModalCount--;
+                    finally
+                    {
+                        SafeDispose(frm);
+                    }
                     return dialogResult;
                 }
                 else if (config.Target.Value is Control control)
@@ -162,15 +170,20 @@ namespace AntdUI
                     {
                         config.Mask = config.MaskClosable = false;
                         var dialogResultN = DialogResult.None;
-                        ModalCount++;
-                        dialogResultN = new LayeredFormModal(config, false).ShowDialog();
-                        ModalCount--;
+                        var frm_modal = new LayeredFormModal(config, false);
+                        try
+                        {
+                            dialogResultN = frm_modal.ShowDialog();
+                        }
+                        finally
+                        {
+                            SafeDispose(frm_modal);
+                        }
                         return dialogResultN;
                     }
                     if (!control.IsHandleCreated) config.Mask = config.MaskClosable = false;
                     if (control.InvokeRequired) return ITask.Invoke(control, new Func<DialogResult>(() => open(config)));
                     var frm = new LayeredFormModal(config, false);
-                    ModalCount++;
                     DialogResult dialogResult;
                     ILayeredFormOpacity? mask = null;
                     try
@@ -183,16 +196,25 @@ namespace AntdUI
                         mask?.IClose();
                         throw;
                     }
-                    ModalCount--;
+                    finally
+                    {
+                        SafeDispose(frm);
+                    }
                     return dialogResult;
                 }
                 else
                 {
                     config.Mask = config.MaskClosable = false;
                     var dialogResultN = DialogResult.None;
-                    ModalCount++;
-                    dialogResultN = new LayeredFormModal(config, true).ShowDialog();
-                    ModalCount--;
+                    var frm_modal = new LayeredFormModal(config, true);
+                    try
+                    {
+                        dialogResultN = frm_modal.ShowDialog();
+                    }
+                    finally
+                    {
+                        SafeDispose(frm_modal);
+                    }
                     return dialogResultN;
                 }
             }
@@ -202,7 +224,16 @@ namespace AntdUI
             }
         }
 
-        public static int ModalCount { get; private set; }
+        /// <summary>
+        /// ShowDialog 返回后兜底释放弹窗：多数关闭路径已自行释放，这里主要覆盖
+        /// ShowDialog 抛异常等未走完关闭流程的情况（否则会漏掉 HWND 与内容控件）。
+        /// </summary>
+        static void SafeDispose(Form frm)
+        {
+            if (frm.IsDisposed) return;
+            try { frm.Dispose(); }
+            catch { }   // 释放失败不影响已拿到的 DialogResult
+        }
 
         #region 配置
 
@@ -657,14 +688,19 @@ namespace AntdUI
 
             public void Close()
             {
-                if (Layered == null) return;
-                Layered.BeginInvoke(Layered.Close);
+                var layered = Layered;
+                // 句柄未创建 / 已销毁时 BeginInvoke 会抛 InvalidOperationException
+                if (layered == null || layered.IsDisposed || !layered.IsHandleCreated) return;
+                try { layered.BeginInvoke(layered.Close); }
+                catch { }
             }
 
             public void DialogResult(DialogResult result = System.Windows.Forms.DialogResult.OK)
             {
-                if (Layered == null) return;
-                Layered.BeginInvoke(() => Layered.DialogResult = result);
+                var layered = Layered;
+                if (layered == null || layered.IsDisposed || !layered.IsHandleCreated) return;
+                try { layered.BeginInvoke(() => layered.DialogResult = result); }
+                catch { }
             }
 
             /// <summary>

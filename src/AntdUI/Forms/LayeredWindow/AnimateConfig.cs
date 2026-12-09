@@ -118,8 +118,7 @@ namespace AntdUI
 
         void CallEnd()
         {
-            bmp_tmp?.Dispose();
-            bmp_tmp = null;
+            form.RetireBitmap(ref bmp_tmp);
             form.IClose(true);
         }
 
@@ -143,8 +142,9 @@ namespace AntdUI
                 try
                 {
                     bmp_tmp ??= form.Printmap();
-                    if (bmp_tmp == null) return;
-                    if (form.Print(bmp_tmp) == Win32.RenderResult.Invalid) bmp_tmp = null;
+                    var bmp = bmp_tmp;                      // 局部引用：字段可能被其它线程释放
+                    if (bmp == null) return;
+                    if (form.Print(bmp) == Win32.RenderResult.Invalid) form.RetireBitmap(ref bmp_tmp);
                 }
                 catch { }
             }
@@ -154,15 +154,13 @@ namespace AntdUI
 
         public void Dispose()
         {
-            bmp_tmp?.Dispose();
-            bmp_tmp = null;
+            form.RetireBitmap(ref bmp_tmp);
             task?.Dispose();
             task = null;
         }
         public void DisposeBmp()
         {
-            bmp_tmp?.Dispose();
-            bmp_tmp = null;
+            form.RetireBitmap(ref bmp_tmp);
         }
     }
 
@@ -281,8 +279,7 @@ namespace AntdUI
 
         void CallEnd()
         {
-            bmp_tmp?.Dispose();
-            bmp_tmp = null;
+            form.RetireBitmap(ref bmp_tmp);
             ok_end = true;
             form.IClose(true);
         }
@@ -309,8 +306,9 @@ namespace AntdUI
                     var tr = form.TargetRect;
                     var rect = new Rectangle(tr.X, y, tr.Width, height);
                     bmp_tmp ??= form.Printmap();
-                    if (bmp_tmp == null) return;
-                    if (form.Print(bmp_tmp, rect) == Win32.RenderResult.Invalid) bmp_tmp = null;
+                    var bmp = bmp_tmp;                      // 局部引用：字段可能被其它线程释放
+                    if (bmp == null) return;
+                    if (form.Print(bmp, rect) == Win32.RenderResult.Invalid) form.RetireBitmap(ref bmp_tmp);
                 }
                 catch { }
             }
@@ -329,8 +327,9 @@ namespace AntdUI
                     var tr = form.TargetRect;
                     var rect = new Rectangle(tr.X, tr.Y, tr.Width, height);
                     bmp_tmp ??= form.Printmap();
-                    if (bmp_tmp == null) return;
-                    if (form.Print(bmp_tmp, rect) == Win32.RenderResult.Invalid) bmp_tmp = null;
+                    var bmp = bmp_tmp;                      // 局部引用：字段可能被其它线程释放
+                    if (bmp == null) return;
+                    if (form.Print(bmp, rect) == Win32.RenderResult.Invalid) form.RetireBitmap(ref bmp_tmp);
                 }
                 catch { }
             }
@@ -340,16 +339,11 @@ namespace AntdUI
 
         public void Dispose()
         {
-            bmp_tmp?.Dispose();
-            bmp_tmp = null;
+            form.RetireBitmap(ref bmp_tmp);
             task?.Dispose();
             task = null;
         }
-        public void DisposeBmp()
-        {
-            bmp_tmp?.Dispose();
-            bmp_tmp = null;
-        }
+        public void DisposeBmp() => form.RetireBitmap(ref bmp_tmp);
     }
 
     public interface IAnimateConfig : IDisposable

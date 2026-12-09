@@ -9,13 +9,18 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace AntdUI
 {
     public abstract class ILayeredForm : Form, IMessage
     {
-        IntPtr? handle;
+        /// <summary>
+        /// 窗口句柄快照，0 = 不可渲染。
+        /// 不用 Control.Handle：其 getter 会创建句柄，而这里会被动画线程调用。
+        /// </summary>
+        volatile IntPtr handle;
         IntPtr memDc;
         public ILayeredForm()
         {
@@ -57,7 +62,8 @@ namespace AntdUI
         MessageHandler? messageHandler;
         public virtual void LoadMessage()
         {
-            if (messageHandler == null && FunRun)
+            // Dispose 开始后不再挂钩消息
+            if (messageHandler == null && !renderStopped)
             {
                 if (CloseMode == CloseMode.None && KeyCall == null) return;
                 try
@@ -79,16 +85,75 @@ namespace AntdUI
             if (CanLoadMessage) LoadMessage();
         }
 
-        bool FunRun = true;
+        #region 渲染闸门
+
+        /// <summary>渲染已永久中止（Dispose 开始后恒为 true）。</summary>
+        volatile bool renderStopped;
+
+        /// <summary>正在执行的帧数，决定帧位图能否立即释放。</summary>
+        int frameUsers;
+
+        /// <summary>停止渲染。释放帧位图 / memDC 之前必须先调用。</summary>
+        public void StopRender()
+        {
+            renderStopped = true;
+            handle = IntPtr.Zero;
+        }
+
+        /// <summary>进入帧临界区，成功后才能读取渲染资源。</summary>
+        bool BeginFrame()
+        {
+            if (renderStopped || IsDisposed || Disposing) return false;
+            Interlocked.Increment(ref frameUsers);
+            // 双检：自增期间可能开始 Dispose
+            if (renderStopped)
+            {
+                Interlocked.Decrement(ref frameUsers);
+                return false;
+            }
+            return true;
+        }
+        void EndFrame() => Interlocked.Decrement(ref frameUsers);
+
+        /// <summary>
+        /// 释放帧位图缓存。有帧在执行时只清空字段、交给 GC：立即 Dispose 会让动画线程
+        /// 读到已释放的 GDI+ 位图，抛无法捕获的 AccessViolationException（进程终止）。
+        /// </summary>
+        internal void RetireBitmap(ref Bitmap? field) => RetireBitmap(Interlocked.Exchange(ref field, null));
+
+        /// <summary>无帧在跑则立即 Dispose，否则交给 GC。</summary>
+        internal void RetireBitmap(Bitmap? old)
+        {
+            if (old == null) return;
+            if (FrameUsers(ref frameUsers) == 0)
+            {
+                try { old.Dispose(); }
+                catch { }
+            }
+        }
+
+        /// <summary>全屏障读帧计数：net40 无 Volatile 类，只能用 Thread.VolatileRead。</summary>
+        static int FrameUsers(ref int location)
+        {
+#if NET40
+            return Thread.VolatileRead(ref location);
+#else
+            return Volatile.Read(ref location);
+#endif
+        }
+
+        #endregion
+
         protected override void Dispose(bool disposing)
         {
-            FunRun = false;
+            // 必须最先调用：派生类 Dispose 随后就会释放位图缓存
+            StopRender();
             try
             {
                 base.Dispose(disposing);
             }
             catch { }
-            handle = null;
+            handle = IntPtr.Zero;
             messageHandler?.Dispose();
             messageHandler = null;
             popover?.CloseLockedDel(this);
@@ -105,10 +170,21 @@ namespace AntdUI
 
         public bool CanRender(out IntPtr han)
         {
-            if (handle.HasValue && FunRun && target_rect.Width > 0 && target_rect.Height > 0)
-            { han = handle.Value; return true; }
             han = IntPtr.Zero;
-            return false;
+            if (renderStopped) return false;
+            var h = handle;
+            if (h == IntPtr.Zero) return false;
+            var rect = target_rect;   // 拷到局部，避免多次读取之间被改
+            if (rect.Width <= 0 || rect.Height <= 0) return false;
+            han = h;
+            return true;
+        }
+
+        protected override void DestroyHandle()
+        {
+            // 句柄销毁后不可渲染，重建时 OnHandleCreated 会重新赋值
+            handle = IntPtr.Zero;
+            base.DestroyHandle();
         }
 
         #region 渲染坐标
@@ -177,11 +253,19 @@ namespace AntdUI
         #endregion
 
         public abstract Bitmap? PrintBit();
+
+        /// <summary>生成一帧位图；已停止或尺寸无效时返回 null（丢帧，不补画）。</summary>
         public Bitmap? Printmap()
         {
-            RenderCache = false;
-            Win32.Render.Dispose(memDc, ref hBitmap, ref oldBits);
-            return PrintBit();
+            if (!BeginFrame()) return null;
+            try
+            {
+                RenderCache = false;
+                Win32.Render.Dispose(memDc, ref hBitmap, ref oldBits);
+                return PrintBit();
+            }
+            catch { return null; }
+            finally { EndFrame(); }
         }
 
         public void PrintNo() => Print();
@@ -204,16 +288,26 @@ namespace AntdUI
         }
         public Win32.RenderResult Print(Bitmap bmp)
         {
-            if (CanRender(out var handle)) return Render(handle, alpha, bmp, target_rect);
-            else return Win32.RenderResult.Skip;
+            if (!BeginFrame()) return Win32.RenderResult.Skip;
+            try
+            {
+                if (CanRender(out var handle)) return Render(handle, alpha, bmp, target_rect);
+                else return Win32.RenderResult.Skip;
+            }
+            finally { EndFrame(); }
         }
         public Win32.RenderResult Print(Bitmap bmp, Rectangle rect)
         {
-            using (bmp)
+            if (!BeginFrame()) return Win32.RenderResult.Skip;
+            try
             {
-                if (CanRender(out var handle)) return Render(handle, alpha, bmp, rect);
-                else return Win32.RenderResult.Skip;
+                using (bmp)
+                {
+                    if (CanRender(out var handle)) return Render(handle, alpha, bmp, rect);
+                    else return Win32.RenderResult.Skip;
+                }
             }
+            finally { EndFrame(); }
         }
         /// <summary>
         /// 揭示式渲染：全尺寸位图只生成一次，每帧仅改变目标区域 rect 与源裁剪起点 src。
@@ -340,10 +434,9 @@ namespace AntdUI
                     if (OS.Win7OrLower) Select();
                     break;
                 case Win32.User32.WindowMessage.WM_POINTERDOWN:
-                    if (Config.TouchClickEnabled) Win32.User32.PostMessage(m.HWnd, (int)Win32.User32.WindowMessage.WM_LBUTTONDOWN, m.WParam, m.LParam);
-                    break;
                 case Win32.User32.WindowMessage.WM_POINTERUP:
-                    if (Config.TouchClickEnabled) Win32.User32.PostMessage(m.HWnd, (int)Win32.User32.WindowMessage.WM_LBUTTONUP, m.WParam, m.LParam);
+                    // 触屏点击：翻译后消费，交给 base 会被 DefWindowProc 再提升一次 → 两次 Click
+                    if (Config.TouchClickEnabled && TouchClick.Translate(ref m, this)) return;
                     break;
                 case Win32.User32.WindowMessage.WM_MOUSEACTIVATE:
                     if (UFocus)

@@ -211,8 +211,8 @@ namespace AntdUI
                 {
                     g.ResetClip();
                     var color = borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(Table), Name);
-                    if (clipath == null) g.Draw(color, borderWidth * Dpi, rect_divider);
-                    else g.Draw(color, borderWidth * Dpi, clipath);
+                    if (clipath == null) g.DrawBorder(color, borderWidth * Dpi, rect_divider);
+                    else g.DrawBorder(color, borderWidth * Dpi, clipath);
                 }
 
                 clipath?.Dispose();
@@ -749,7 +749,7 @@ namespace AntdUI
                         }
                         break;
                     case TableCellFocusedStyle.Dash:
-                        using (var pen = PaintItemFocus(it, true, (int)(Dpi)))
+                        using (var pen = PaintItemFocus(it, true, (int)Dpi))
                         {
                             g.Draw(pen, it.RECT);
                         }
@@ -1378,7 +1378,7 @@ namespace AntdUI
                         for (int i = s; i < dividers.Length; i++)
                         {
                             var divider = dividers[i];
-                            g.DrawLine(pen, divider.b, divider.a, divider.b + divider.c, divider.a);
+                            g.DrawBorderLine(pen, divider.b, divider.a, divider.b + divider.c, divider.a);
                         }
                     }
                     break;
@@ -1405,7 +1405,7 @@ namespace AntdUI
                 case TableBorderMode.Pen:
                     using (var pen = new Pen(color, border))
                     {
-                        g.DrawLine(pen, it.b, it.a, it.b + it.c, it.a);
+                        g.DrawBorderLine(pen, it.b, it.a, it.b + it.c, it.a);
                     }
                     break;
                 case TableBorderMode.High:
@@ -1430,7 +1430,7 @@ namespace AntdUI
                 case TableBorderMode.Pen:
                     using (var pen = new Pen(color, border))
                     {
-                        foreach (var it in dividers) g.DrawLine(pen, it.a, it.b, it.a, it.b + it.c);
+                        foreach (var it in dividers) g.DrawBorderLine(pen, it.a, it.b, it.a, it.b + it.c);
                     }
                     break;
                 case TableBorderMode.High:

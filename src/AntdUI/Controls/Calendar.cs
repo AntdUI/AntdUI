@@ -601,13 +601,13 @@ namespace AntdUI
                         else if (it.enable)
                         {
                             if (it.hover) g.Fill(Colour.FillTertiary.Get(ColorScheme, nameof(Calendar), Name), path);
-                            if (now.ToString("yyyy-MM-dd") == it.date_str) g.Draw(Colour.Primary.Get(ColorScheme, nameof(Calendar), Name), Dpi, path);
+                            if (now.ToString("yyyy-MM-dd") == it.date_str) g.DrawBorder(Colour.Primary.Get(ColorScheme, nameof(Calendar), Name), Dpi, path);
                             g.String(it.v, Font, it.t == 1 ? brush_fore : brush_fore_disable, it.rect);
                         }
                         else
                         {
                             g.Fill(brush_bg_disable, new Rectangle(it.rect.X, it.rect_read.Y, it.rect.Width, it.rect_read.Height));
-                            if (now.ToString("yyyy-MM-dd") == it.date_str) g.Draw(Colour.Primary.Get(ColorScheme, nameof(Calendar), Name), Dpi, path);
+                            if (now.ToString("yyyy-MM-dd") == it.date_str) g.DrawBorder(Colour.Primary.Get(ColorScheme, nameof(Calendar), Name), Dpi, path);
                             g.String(it.v, Font, brush_fore_disable, it.rect);
                         }
                     }
@@ -654,13 +654,13 @@ namespace AntdUI
                         else if (it.enable)
                         {
                             if (it.hover) g.Fill(Colour.FillTertiary.Get(ColorScheme, nameof(Calendar), Name), path);
-                            if (now.ToString("yyyy-MM-dd") == it.date_str) g.Draw(Colour.Primary.Get(ColorScheme, nameof(Calendar), Name), Dpi, path);
+                            if (now.ToString("yyyy-MM-dd") == it.date_str) g.DrawBorder(Colour.Primary.Get(ColorScheme, nameof(Calendar), Name), Dpi, path);
                             g.String(it.v, Font, brush_fore, it.rect);
                         }
                         else
                         {
                             g.Fill(brush_bg_disable, new Rectangle(it.rect.X, it.rect_read.Y, it.rect.Width, it.rect_read.Height));
-                            if (now.ToString("yyyy-MM-dd") == it.date_str) g.Draw(Colour.Primary.Get(ColorScheme, nameof(Calendar), Name), Dpi, path);
+                            if (now.ToString("yyyy-MM-dd") == it.date_str) g.DrawBorder(Colour.Primary.Get(ColorScheme, nameof(Calendar), Name), Dpi, path);
                             g.String(it.v, Font, brush_fore_disable, it.rect);
                         }
                     }
@@ -877,7 +877,7 @@ namespace AntdUI
                 {
                     using (var path = it.rect_read.RoundPath(radius))
                     {
-                        g.Draw(Colour.Primary.Get(ColorScheme, nameof(Calendar), Name), Dpi, path);
+                        g.DrawBorder(Colour.Primary.Get(ColorScheme, nameof(Calendar), Name), Dpi, path);
                     }
                     return;
                 }

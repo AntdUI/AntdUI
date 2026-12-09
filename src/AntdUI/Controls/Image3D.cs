@@ -539,7 +539,7 @@ namespace AntdUI
             {
                 using (var path = rect.RoundPath(radius))
                 {
-                    g.Draw(borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(Panel), Name), borderWidth * Dpi, borderStyle, path);
+                    g.DrawBorder(borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(Panel), Name), borderWidth * Dpi, borderStyle, path);
                 }
             }
             if (ShowText) g.String(Text, Font, ForeColor, rect.DeflateRect(_textPadding, Dpi), TextFormat);

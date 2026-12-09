@@ -869,7 +869,7 @@ namespace AntdUI
             using (var path = it.Rect.RoundPath(tag_radius))
             {
                 g.Fill(tag_back, path);
-                if (TagBordered) g.Draw(tag_border, 1F * Dpi, path);
+                if (TagBordered) g.DrawBorder(tag_border, 1F * Dpi, path);
             }
             if (it.Deletable && it.RectClose.Width > 0 && it.RectClose.Height > 0)
             {

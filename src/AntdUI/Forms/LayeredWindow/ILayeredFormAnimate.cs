@@ -384,8 +384,9 @@ namespace AntdUI
                 SetLocationX(x);
                 alpha = _alpha;
                 bmp_tmp ??= Printmap();
-                if (bmp_tmp == null) return;
-                if (Print(bmp_tmp) == Win32.RenderResult.Invalid) bmp_tmp = null;
+                var bmp = bmp_tmp;
+                if (bmp == null) return;
+                if (Print(bmp) == Win32.RenderResult.Invalid) RetireBitmap(ref bmp_tmp);
             }
         }
         void SetAnimateValueY(int y, byte _alpha)
@@ -395,8 +396,9 @@ namespace AntdUI
                 SetLocationY(y);
                 alpha = _alpha;
                 bmp_tmp ??= Printmap();
-                if (bmp_tmp == null) return;
-                if (Print(bmp_tmp) == Win32.RenderResult.Invalid) bmp_tmp = null;
+                var bmp = bmp_tmp;
+                if (bmp == null) return;
+                if (Print(bmp) == Win32.RenderResult.Invalid) RetireBitmap(ref bmp_tmp);
             }
         }
         internal void SetAnimateValueY(int y)
@@ -405,8 +407,9 @@ namespace AntdUI
             {
                 SetLocationY(y);
                 bmp_tmp ??= Printmap();
-                if (bmp_tmp == null) return;
-                if (Print(bmp_tmp) == Win32.RenderResult.Invalid) bmp_tmp = null;
+                var bmp = bmp_tmp;
+                if (bmp == null) return;
+                if (Print(bmp) == Win32.RenderResult.Invalid) RetireBitmap(ref bmp_tmp);
             }
         }
         void SetAnimateValue(int x, int y, byte _alpha)
@@ -416,14 +419,14 @@ namespace AntdUI
                 SetLocation(x, y);
                 alpha = _alpha;
                 bmp_tmp ??= Printmap();
-                if (bmp_tmp == null) return;
-                if (Print(bmp_tmp) == Win32.RenderResult.Invalid) bmp_tmp = null;
+                var bmp = bmp_tmp;
+                if (bmp == null) return;
+                if (Print(bmp) == Win32.RenderResult.Invalid) RetireBitmap(ref bmp_tmp);
             }
         }
         internal void DisposeAnimation()
         {
-            bmp_tmp?.Dispose();
-            bmp_tmp = null;
+            RetireBitmap(ref bmp_tmp);
         }
 
         #endregion
@@ -432,6 +435,7 @@ namespace AntdUI
 
         protected override void Dispose(bool disposing)
         {
+            StopRender();
             task_show?.Dispose(); task_show = null;
             task_chase?.Dispose(); task_chase = null;
             task_close?.Dispose(); task_close = null;

@@ -221,7 +221,13 @@ namespace AntdUI
                         w = control.Width + paddingx * 2 + cpaddingx2;
                         wp = control.Width + cpaddingx2;
                         Controls.Add(control);
-                        control.Disposed += (a, b) => Close();
+                        // 内容控件被外部释放时关闭弹窗；句柄已失效时不能再 Close()
+                        control.Disposed += (a, b) =>
+                        {
+                            if (IsDisposed || Disposing || !IsHandleCreated) return;
+                            try { Close(); }
+                            catch { }
+                        };
                         if (_config.Icon == TType.None && _config.IconCustom == null)
                         {
                             if (config.Title == null && !config.CloseIcon)
@@ -445,33 +451,54 @@ namespace AntdUI
                 SystemSoundHelper.PlaySound(soundType);
             }
             if (isTop) Activate();
-            BeginInvoke(() =>
+            try
             {
-                navigationButtons.Sort((a, b) => a.Left.CompareTo(b.Left));
-                if (!config.DefaultFocus && btn_ok?.CanFocus == true && config.ButtonArrowNavigation) btn_ok.Focus();
-            });
+                if (IsHandleCreated && !IsDisposed && !Disposing)
+                {
+                    BeginInvoke(() =>
+                    {
+                        if (IsDisposed || Disposing) return;
+                        navigationButtons.Sort((a, b) => a.Left.CompareTo(b.Left));
+                        if (!config.DefaultFocus && btn_ok?.CanFocus == true && config.ButtonArrowNavigation) btn_ok.Focus();
+                    });
+                }
+            }
+            catch { }
         }
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public override bool AutoHandDpi { get; set; }
 
+        bool destroying;
         protected override void DestroyHandle()
         {
-            navigationButtons.Clear();
-            base.DestroyHandle();
-            config.Layered = null;
-            btn_ok?.Dispose();
-            btn_no?.Dispose();
-            close_button.Dispose();
-            if (panel_main != null)
+            // 这里只释放资源，不能 Dispose 自身：本方法已在 Dispose(bool) 流程内，
+            // 重入会打断内容控件 Designer 的释放，抛「执行 CreateHandle() 时无法调用值 Dispose()」。
+            if (destroying) return;
+            destroying = true;
+            try
             {
-                panel_main.MouseMove -= Window_MouseDown;
-                panel_main?.Dispose();
-                panel_main = null;
+                navigationButtons.Clear();
+                base.DestroyHandle();
+                btn_ok?.Dispose();
+                btn_no?.Dispose();
+                close_button.Dispose();
+                if (panel_main != null)
+                {
+                    panel_main.MouseMove -= Window_MouseDown;
+                    panel_main.Dispose();
+                    panel_main = null;
+                }
+                // content 已加入 Controls，随窗体释放；手动 Dispose 会触发其 Disposed 里的 Close()
             }
-            if (config.Content is Control control) control.Dispose();
-            Dispose();
-            Session?.BeginClose();
+            catch { }
+            finally
+            {
+                config.Layered = null;
+                destroying = false;
+                try { Session?.BeginClose(); }
+                catch { }
+            }
         }
 
         DateTime old_now;

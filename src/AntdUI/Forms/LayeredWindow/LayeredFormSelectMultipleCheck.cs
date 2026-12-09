@@ -198,7 +198,7 @@ namespace AntdUI
                 g.Fill(brush, path);
                 if (shadow == 0)
                 {
-                    int bor = (int)(Dpi), bor2 = bor * 2;
+                    int bor = (int)Dpi, bor2 = bor * 2;
                     using (var path2 = new Rectangle(rect.X + bor, rect.Y + bor, rect.Width - bor2, rect.Height - bor2).RoundPath(Radius))
                     {
                         g.Draw(Colour.BorderColor.Get(ColorScheme, name, cname), bor, path2);

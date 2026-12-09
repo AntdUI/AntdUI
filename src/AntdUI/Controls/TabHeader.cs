@@ -666,7 +666,7 @@ namespace AntdUI
                         {
                             using (var pen = new Pen(BorderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(TabHeader), Name), border))
                             {
-                                g.Draw(pen, path);
+                                g.DrawBorder(pen, path);
                             }
                         }
                     }

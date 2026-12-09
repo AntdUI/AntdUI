@@ -755,7 +755,7 @@ namespace AntdUI
                     g.Fill(config.Back ?? Colour.BgElevated.Get(name), path);
                     if (radius > -1)
                     {
-                        int bor = (int)(Dpi), bor2 = bor * 2;
+                        int bor = (int)Dpi, bor2 = bor * 2;
                         using (var path2 = new Rectangle(rect_read.X + bor, rect_read.Y + bor, rect_read.Width - bor2, rect_read.Height - bor2).RoundPath(radius))
                         {
                             g.Draw(Colour.BorderColor.Get(name), bor, path2);

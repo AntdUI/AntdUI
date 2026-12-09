@@ -807,7 +807,7 @@ namespace AntdUI
                 {
                     g.Fill(Colour.DefaultBg.Get(nameof(Spin)), path);
                     if (hover_button) g.Fill(Colour.FillSecondary.Get(nameof(Spin)), path);
-                    g.Draw(Colour.DefaultBorder.Get(nameof(Spin)), g.Dpi, path);
+                    g.DrawBorder(Colour.DefaultBorder.Get(nameof(Spin)), g.Dpi, path);
                     g.String(canceltext, font, Colour.Text.Get(nameof(Spin)), rect_button.Value, s_f);
                 }
             }

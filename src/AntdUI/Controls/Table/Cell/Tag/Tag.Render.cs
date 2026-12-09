@@ -59,7 +59,7 @@ namespace AntdUI
 
                 g.Fill(_back, path);
 
-                if (borderWidth > 0) g.Draw(_bor, borderWidth * g.Dpi, path);
+                if (borderWidth > 0) g.DrawBorder(_bor, borderWidth * g.Dpi, path);
 
                 #endregion
 

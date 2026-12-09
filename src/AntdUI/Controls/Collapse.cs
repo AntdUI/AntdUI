@@ -864,7 +864,6 @@ namespace AntdUI
                                     g.Fill(Helper.ToColor(alpha, _color), path);
                                     var dot_rect = new RectangleF(rect_read.X + gap + (rect_read.Width - rect_read.Height) * btn.AnimationCheckValue, rect_read.Y + gap, rect_read.Height - gap2, rect_read.Height - gap2);
                                     g.FillEllipse(enabled ? Colour.BgBase.Get(ColorScheme, nameof(Switch), Name) : Color.FromArgb(200, Colour.BgBase.Get(ColorScheme, nameof(Switch), Name)), dot_rect);
-
                                 }
                                 else if (btn.Checked)
                                 {

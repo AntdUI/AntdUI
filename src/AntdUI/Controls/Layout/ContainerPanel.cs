@@ -193,7 +193,7 @@ namespace AntdUI
                             }
                         }
                         if (backImage != null) g.Image(rect, backImage, backFit, _radius, false);
-                        if (hasBor) g.Draw(borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(Panel), Name), borderWidth * Dpi, borderStyle, path);
+                        if (hasBor) g.DrawBorder(borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(Panel), Name), borderWidth * Dpi, borderStyle, path);
                     }
                 }
                 else if (backImage != null) g.Image(rect, backImage, backFit, _radius, false);
@@ -203,7 +203,7 @@ namespace AntdUI
                     if (hasBor) return true;
                     using (var path = rect.RoundPath(radius))
                     {
-                        g.Draw(borderColor ?? Colour.Text.Get(ColorScheme, nameof(Panel), Name), Dpi, DashStyle.Dash, path);
+                        g.DrawBorder(borderColor ?? Colour.Text.Get(ColorScheme, nameof(Panel), Name), Dpi, DashStyle.Dash, path);
                     }
                     return true;
                 }

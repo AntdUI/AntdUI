@@ -421,7 +421,7 @@ namespace AntdUI
                                 {
                                     using (var path = btn.rect.RoundPath(_radius))
                                     {
-                                        g.Draw(color, border, path);
+                                        g.DrawBorder(color, border, path);
                                     }
                                 }
                                 g.String(btn.key, Font, brush, btn.rect, s_f);

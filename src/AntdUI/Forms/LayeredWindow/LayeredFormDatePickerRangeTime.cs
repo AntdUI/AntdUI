@@ -312,7 +312,7 @@ namespace AntdUI
                 g.Fill(brush, path);
                 if (shadow == 0)
                 {
-                    int bor = (int)(Dpi), bor2 = bor * 2;
+                    int bor = (int)Dpi, bor2 = bor * 2;
                     using (var path2 = new Rectangle(rect.X + bor, rect.Y + bor, rect.Width - bor2, rect.Height - bor2).RoundPath(Radius))
                     {
                         g.Draw(Colour.BorderColor.Get(ColorScheme, name, cname), bor, path2);
@@ -437,7 +437,7 @@ namespace AntdUI
                                     g.Fill(brush_bg_disable, new Rectangle(rect.Rect.X, rect.RectRead.Y, rect.Rect.Width, rect.RectRead.Height));
                                     g.String(it.v, FontMe, brush_fore_disable, rect_div[it.id].Rect);
                                 }
-                                if (now.ToString(f) == it.date_str) g.Draw(Colour.Primary.Get(ColorScheme, name, cname), bor, path);
+                                if (now.ToString(f) == it.date_str) g.DrawBorder(Colour.Primary.Get(ColorScheme, name, cname), bor, path);
                                 break;
                             case 1:
                                 g.Fill(brush_active, path);
@@ -516,7 +516,7 @@ namespace AntdUI
                                     g.Fill(brush_bg_disable, new Rectangle(rect.Rect.X, rect.RectRead.Y, rect.Rect.Width, rect.RectRead.Height));
                                     g.String(it.v, FontMe, brush_fore_disable, rect_div[it.id].Rect);
                                 }
-                                if (now.ToString(f) == it.date_str) g.Draw(Colour.Primary.Get(ColorScheme, name, cname), bor, path);
+                                if (now.ToString(f) == it.date_str) g.DrawBorder(Colour.Primary.Get(ColorScheme, name, cname), bor, path);
                                 break;
                             case 1:
                                 g.Fill(brush_active, path);
@@ -688,7 +688,7 @@ namespace AntdUI
                                         g.Fill(brush_bg_disable, new Rectangle(rect.Rect.X, rect.RectRead.Y, rect.Rect.Width, rect.RectRead.Height));
                                         g.String(it.v, FontMe, brush_fore_disable, rect_div[it.id].Rect);
                                     }
-                                    if (now.ToString("yyyy-MM-dd") == it.date_str) g.Draw(Colour.Primary.Get(ColorScheme, name, cname), bor, path);
+                                    if (now.ToString("yyyy-MM-dd") == it.date_str) g.DrawBorder(Colour.Primary.Get(ColorScheme, name, cname), bor, path);
                                     break;
                                 case 1:
                                     g.Fill(brush_active, path);

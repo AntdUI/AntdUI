@@ -1155,7 +1155,7 @@ namespace AntdUI
                             for (int i = 0; i < rows.Count - 1; i++)
                             {
                                 float ly = rows[i].Rect.Bottom;
-                                g.DrawLine(pen, rect_table.X, ly, rect_table.Right, ly);
+                                g.DrawBorderLine(pen, rect_table.X, ly, rect_table.Right, ly);
                             }
                             foreach (var row in rows)
                             {
@@ -1164,20 +1164,20 @@ namespace AntdUI
                                     var cell = row.Cells[i];
                                     if (vertical)
                                     {
-                                        if (i > 0) g.DrawLine(pen, cell.CellLabel.X, row.Rect.Y, cell.CellLabel.X, row.Rect.Bottom);
+                                        if (i > 0) g.DrawBorderLine(pen, cell.CellLabel.X, row.Rect.Y, cell.CellLabel.X, row.Rect.Bottom);
                                         if (cell.CellLabel.Height > 0)
                                         {
                                             float ly = cell.CellLabel.Bottom;
-                                            g.DrawLine(pen, cell.CellLabel.X, ly, cell.CellLabel.Right, ly);
+                                            g.DrawBorderLine(pen, cell.CellLabel.X, ly, cell.CellLabel.Right, ly);
                                         }
                                     }
                                     else
                                     {
-                                        if (i > 0) g.DrawLine(pen, cell.CellLabel.X, row.Rect.Y, cell.CellLabel.X, row.Rect.Bottom);
+                                        if (i > 0) g.DrawBorderLine(pen, cell.CellLabel.X, row.Rect.Y, cell.CellLabel.X, row.Rect.Bottom);
                                         if (cell.CellLabel.Width > 0 && cell.CellContent.Width > 0)
                                         {
                                             float lx = cell.CellLabel.Right;
-                                            g.DrawLine(pen, lx, row.Rect.Y, lx, row.Rect.Bottom);
+                                            g.DrawBorderLine(pen, lx, row.Rect.Y, lx, row.Rect.Bottom);
                                         }
                                     }
                                 }
@@ -1186,20 +1186,13 @@ namespace AntdUI
                                 {
                                     var last = row.Cells[row.Cells.Count - 1];
                                     int rx = vertical ? last.CellLabel.Right : last.CellContent.Right;
-                                    if (rx < rect_table.Right) g.DrawLine(pen, rx, row.Rect.Y, rx, row.Rect.Bottom);
+                                    if (rx < rect_table.Right) g.DrawBorderLine(pen, rx, row.Rect.Y, rx, row.Rect.Bottom);
                                 }
                             }
                         }
                     }
                     g.ResetClip();
-                    if (bor_w > 0)
-                    {
-                        using (var pen = new Pen(color_border, bor_w))
-                        {
-                            pen.DashStyle = borderStyle;
-                            g.Draw(pen, path);
-                        }
-                    }
+                    if (bor_w > 0) g.DrawBorder(color_border, bor_w, borderStyle, path);
                 }
             }
 

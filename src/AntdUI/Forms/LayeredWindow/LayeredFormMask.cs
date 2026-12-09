@@ -157,8 +157,7 @@ namespace AntdUI
                 SetSize(control.Size);
             }
             Bounds = TargetRect;
-            temp?.Dispose();
-            temp = null;
+            RetireBitmap(ref temp);
             Print();
         }
 
@@ -168,8 +167,7 @@ namespace AntdUI
             var tmp = GetVisible();
             if (visible == tmp) return;
             visible = tmp;
-            temp?.Dispose();
-            temp = null;
+            RetireBitmap(ref temp);
             Print();
         }
         bool GetVisible()
@@ -197,6 +195,8 @@ namespace AntdUI
 
         protected override void Dispose(bool disposing)
         {
+            StopRender();
+            animateConfig.Dispose();
             Session?.BeginClose();
             if (list == null) owner.VisibleChanged -= Parent_VisibleChanged;
             else
@@ -210,22 +210,24 @@ namespace AntdUI
             }
             owner.LocationChanged -= Parent_LocationChanged;
             owner.SizeChanged -= Parent_SizeChanged;
-            temp?.Dispose();
-            temp = null;
+            RetireBitmap(ref temp);
             base.Dispose(disposing);
         }
 
         Bitmap? temp;
         public override Bitmap? PrintBit()
         {
+            // 释放过程中不再产出帧
+            if (IsDisposed || Disposing) return null;
             Rectangle rect_read = TargetRectXY, rect = HasBor ? new Rectangle(Bor, 0, rect_read.Width - Bor * 2, rect_read.Height - Bor) : rect_read;
-            if (temp == null || (temp.Width != rect_read.Width || temp.Height != rect_read.Height))
+            var src = temp;
+            if (src == null || (src.Width != rect_read.Width || src.Height != rect_read.Height))
             {
-                temp?.Dispose();
-                temp = new Bitmap(rect_read.Width, rect_read.Height);
+                // 先完整画好再发布，避免其它线程看到半成品
+                var bmp = new Bitmap(rect_read.Width, rect_read.Height);
                 if (visible)
                 {
-                    using (var g = Graphics.FromImage(temp).High(Dpi))
+                    using (var g = Graphics.FromImage(bmp).High(Dpi))
                     {
                         using (var brush = new SolidBrush(Color.FromArgb(115, 0, 0, 0)))
                         {
@@ -250,15 +252,37 @@ namespace AntdUI
                         }
                     }
                 }
+                var old = temp;
+                temp = src = bmp;
+                RetireBitmap(old);
             }
-            if (temp == null) return null;
-            return new Bitmap(temp);
+            if (src == null) return null;
+            return new Bitmap(src);
         }
 
-        protected override void OnMouseClick(MouseEventArgs e)
+        #region 点击关闭
+
+        /// <summary>
+        /// 只认遮罩自己开始的按下，且打开动画已结束才允许关闭
+        /// </summary>
+        /// <remarks>
+        /// 打开弹窗的那一次点击/触摸会留下一条抬起消息落在刚显示的遮罩上，
+        /// 用 Click 收尾会让弹窗刚显示就被关掉。
+        /// </remarks>
+        bool maskDown;
+
+        protected override void OnMouseDown(MouseEventArgs e)
         {
-            base.OnMouseClick(e);
-            if (form == null) return;
+            if (e.Button == MouseButtons.Left && !IsLoad) maskDown = true;
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            bool down = maskDown;
+            maskDown = false;
+            base.OnMouseUp(e);
+            if (!down || e.Button != MouseButtons.Left || form == null) return;
             try
             {
                 form.Close();
@@ -266,6 +290,8 @@ namespace AntdUI
             catch { }
             IClose();
         }
+
+        #endregion
     }
 
     public interface FormNoBar

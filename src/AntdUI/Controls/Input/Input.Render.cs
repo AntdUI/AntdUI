@@ -76,22 +76,8 @@ namespace AntdUI
                     if (borderWidth > 0)
                     {
                         var borWidth = borderWidth * Dpi;
-                        if (Variant == TVariant.Underlined)
-                        {
-                            if (AnimationHover) g.DrawLine(_border.BlendColors(AnimationHoverValue, _borderHover), borWidth, rect_read.X, rect_read.Bottom, rect_read.Right, rect_read.Bottom);
-                            else if (ExtraMouseDown) g.DrawLine(_borderActive, borWidth, rect_read.X, rect_read.Bottom, rect_read.Right, rect_read.Bottom);
-                            else if (ExtraMouseHover) g.DrawLine(_borderHover, borWidth, rect_read.X, rect_read.Bottom, rect_read.Right, rect_read.Bottom);
-                            else if (AnimationBlinkState && colorBlink.HasValue) g.DrawLine(colorBlink.Value, borWidth, rect_read.X, rect_read.Bottom, rect_read.Right, rect_read.Bottom);
-                            else g.DrawLine(_border, borWidth, rect_read.X, rect_read.Bottom, rect_read.Right, rect_read.Bottom);
-                        }
-                        else
-                        {
-                            if (AnimationHover) g.Draw(_border.BlendColors(AnimationHoverValue, _borderHover), borWidth, path);
-                            else if (ExtraMouseDown) g.Draw(_borderActive, borWidth, path);
-                            else if (ExtraMouseHover) g.Draw(_borderHover, borWidth, path);
-                            else if (AnimationBlinkState && colorBlink.HasValue) g.Draw(colorBlink.Value, borWidth, path);
-                            else g.Draw(_border, borWidth, path);
-                        }
+                        if (Variant == TVariant.Underlined) g.DrawBorderLine(GetBorderColor(_border, _borderHover, _borderActive), borWidth, rect_read.X, rect_read.Bottom, rect_read.Right, rect_read.Bottom);
+                        else g.DrawBorder(GetBorderColor(_border, _borderHover, _borderActive), borWidth, path);
                     }
                 }
                 else
@@ -103,9 +89,18 @@ namespace AntdUI
                     PaintText(g, fore, rect_read.Right, rect_read.Bottom);
                     PaintOtherBor(g, rect_read, _radius, _back, _border, _borderActive);
                     PaintScroll(g, rect_read, _radius);
-                    if (borderWidth > 0) g.Draw(_border, borderWidth * Dpi, path);
+                    if (borderWidth > 0) g.DrawBorder(_border, borderWidth * Dpi, path);
                 }
             }
+        }
+
+        Color GetBorderColor(Color border, Color borderHover, Color borderActive)
+        {
+            if (AnimationHover) return border.BlendColors(AnimationHoverValue, borderHover);
+            else if (ExtraMouseDown) return borderActive;
+            else if (ExtraMouseHover) return borderHover;
+            else if (AnimationBlinkState && colorBlink.HasValue) return colorBlink.Value;
+            else return border;
         }
 
         protected virtual void PaintLoadingWave(Canvas g, GraphicsPath path, Rectangle rect)

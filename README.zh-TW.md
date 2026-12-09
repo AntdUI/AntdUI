@@ -64,7 +64,7 @@
 ➡️| [**Pagination** 分頁](doc/wiki/zh/Control/Pagination.md) | ✅ | ✅ |
 ➡️| [**Steps** 步驟列](doc/wiki/zh/Control/Steps.md) | ❎ | ❎ |
 ||||
-⬇️| 資料輸入 `16` | 動畫 | 停用 |
+⬇️| 資料輸入 `17` | 動畫 | 停用 |
 ➡️| [**Checkbox** 核取方塊](doc/wiki/zh/Control/Checkbox.md) | ✅ | ✅ |
 ➡️| [**ColorPicker** 色彩選擇器](doc/wiki/zh/Control/ColorPicker.md) | ✅ | ✅ |
 ➡️| [**DatePicker** 日期選擇框](doc/wiki/zh/Control/DatePicker.md) | ✅ | ✅ |
@@ -80,6 +80,7 @@
 ➡️| [**Switch** 開關](doc/wiki/zh/Control/Switch.md) | ✅ | ✅ |
 ➡️| [**TimePicker** 時間選擇框](doc/wiki/zh/Control/TimePicker.md) | ✅ | ✅ |
 ➡️| [**Transfer** 穿梭框](doc/wiki/zh/Control/Transfer.md) | ✅ | ❎ |
+➡️| [**TreeSelect** 樹選擇](doc/wiki/zh/Control/TreeSelect.md) | ✅ | ✅ |
 ➡️| [**UploadDragger** 拖曳上傳](doc/wiki/zh/Control/UploadDragger.md) | ✅ | ❎ |
 ||||
 ⬇️| 資料顯示 `26` | 動畫 | 停用 |

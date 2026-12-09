@@ -1545,7 +1545,7 @@ namespace AntdUI
             var rect_focus = new RectangleF(it.rect.X - wave, it.rect.Y - wave, it.rect.Width + wave2, it.rect.Height + wave2);
             using (var path_focus = rect_focus.RoundPath(r))
             {
-                g.Draw(fill, wave, path_focus);
+                g.DrawBorder(fill, wave, path_focus);
             }
         }
 

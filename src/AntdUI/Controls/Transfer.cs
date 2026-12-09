@@ -502,7 +502,7 @@ namespace AntdUI
 
                 using (var pen = new Pen(BorderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(Transfer), Name), Dpi))
                 {
-                    g.Draw(pen, path);
+                    g.DrawBorder(pen, path);
                     g.DrawLines(pen, rect_line!);
                 }
             }
@@ -678,11 +678,11 @@ namespace AntdUI
                         g.DrawLines(Colour.BgBase.Get(ColorScheme, nameof(Transfer), Name), 2.6F * Dpi, rect_checkbox.CheckArrow());
                         break;
                     case CheckState.Indeterminate:
-                        g.Draw(Colour.BorderColor.Get(ColorScheme, nameof(Transfer), Name), 2F * Dpi, path);
+                        g.DrawBorder(Colour.BorderColor.Get(ColorScheme, nameof(Transfer), Name), 2F * Dpi, path);
                         g.Fill(Colour.Primary.Get(ColorScheme, nameof(Transfer), Name), Checkbox.PaintBlock(rect_checkbox));
                         break;
                     case CheckState.Unchecked:
-                        g.Draw(Colour.BorderColor.Get(ColorScheme, nameof(Transfer), Name), 2F * Dpi, path);
+                        g.DrawBorder(Colour.BorderColor.Get(ColorScheme, nameof(Transfer), Name), 2F * Dpi, path);
                         break;
                 }
             }
@@ -699,13 +699,13 @@ namespace AntdUI
                         g.Fill(Colour.Primary.Get(ColorScheme, name, Name), path);
                         g.DrawLines(Colour.BgBase.Get(ColorScheme, name, Name), 2.6F * Dpi, it.rect_check.CheckArrow());
                     }
-                    else g.Draw(Colour.BorderColor.Get(ColorScheme, name, Name), 2F * Dpi, path);
+                    else g.DrawBorder(Colour.BorderColor.Get(ColorScheme, name, Name), 2F * Dpi, path);
                 }
                 else
                 {
                     g.Fill(Colour.FillQuaternary.Get(ColorScheme, name, Name), path);
                     if (it.selected) g.DrawLines(Colour.TextQuaternary.Get(ColorScheme, name, Name), 2.6F * Dpi, it.rect_check.CheckArrow());
-                    g.Draw(Colour.BorderColorDisable.Get(ColorScheme, name, Name), 2F * Dpi, path);
+                    g.DrawBorder(Colour.BorderColorDisable.Get(ColorScheme, name, Name), 2F * Dpi, path);
                 }
             }
         }

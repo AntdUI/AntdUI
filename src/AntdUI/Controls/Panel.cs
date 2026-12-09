@@ -436,7 +436,7 @@ namespace AntdUI
                         g.Fill(brush, path);
                     }
                     if (backImage != null) g.Image(rect_read, backImage, backFit, _radius, false);
-                    if (borderWidth > 0) g.Draw(borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(Panel), Name), borderWidth * Dpi, borderStyle, path);
+                    if (borderWidth > 0) g.DrawBorder(borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(Panel), Name), borderWidth * Dpi, borderStyle, path);
                 }
                 if (ArrowAlign != TAlign.None) g.FillPolygon(bg, ArrowAlign.AlignLines(ArrowSize, e.Rect, rect_read));
             }

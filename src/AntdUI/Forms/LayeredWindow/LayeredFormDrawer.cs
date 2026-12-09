@@ -660,6 +660,7 @@ namespace AntdUI
 
         protected override void Dispose(bool disposing)
         {
+            StopRender();
             config.Form.LocationChanged -= Form_LocationChanged;
             config.Form.SizeChanged -= Form_SizeChanged;
             if (!aborted && config.Dispose) config.Content.Dispose();

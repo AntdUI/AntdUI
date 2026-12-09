@@ -225,6 +225,11 @@ namespace AntdUI
         public static bool FocusBorderEnabled { get; set; } = true;
 
         /// <summary>
+        /// 边框高精度渲染（按线宽的小数部分做亚像素对齐）
+        /// </summary>
+        public static bool BorderHighPrecision { get; set; }
+
+        /// <summary>
         /// 下拉边距更远
         /// </summary>
         public static bool DropDownMarginFurther { get; set; }

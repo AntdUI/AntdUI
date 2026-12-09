@@ -470,24 +470,17 @@ namespace AntdUI
                         float wave = (WaveSize * Dpi / 2), wave2 = wave * 2;
                         using (var path_focus = new RectangleF(rect_read.X - wave, rect_read.Y - wave, rect_read.Width + wave2, rect_read.Height + wave2).RoundPath(_radius + wave))
                         {
-                            g.Draw(Colour.PrimaryBorder.Get(ColorScheme, nameof(ColorPicker), Name), wave, path_focus);
+                            g.DrawBorder(Colour.PrimaryBorder.Get(ColorScheme, nameof(ColorPicker), Name), wave, path_focus);
                         }
                     }
                     g.Fill(_back, path);
-                    if (borderWidth > 0)
-                    {
-                        var borWidth = borderWidth * Dpi;
-                        if (AnimationHover) g.Draw(_border.BlendColors(AnimationHoverValue, _borderHover), borWidth, path);
-                        else if (ExtraMouseDown) g.Draw(_borderActive, borWidth, path);
-                        else if (ExtraMouseHover) g.Draw(_borderHover, borWidth, path);
-                        else g.Draw(_border, borWidth, path);
-                    }
+                    if (borderWidth > 0) g.DrawBorder(GetBorderColor(_border, _borderHover, _borderActive), borderWidth * Dpi, path);
                 }
                 else
                 {
                     _fore = Colour.TextQuaternary.GetSymbol(ColorScheme, "foreDisabled", nameof(ColorPicker), Name);
                     g.Fill(Colour.FillTertiary.GetSymbol(ColorScheme, "bgDisabled", nameof(ColorPicker), Name), path);
-                    if (borderWidth > 0) g.Draw(_border, borderWidth * Dpi, path);
+                    if (borderWidth > 0) g.DrawBorder(_border, borderWidth * Dpi, path);
                 }
                 var r = _radius * .75F;
                 if (showText)
@@ -538,6 +531,14 @@ namespace AntdUI
                 }
             }
             base.OnDraw(e);
+        }
+
+        Color GetBorderColor(Color border, Color borderHover, Color borderActive)
+        {
+            if (AnimationHover) return border.BlendColors(AnimationHoverValue, borderHover);
+            else if (ExtraMouseDown) return borderActive;
+            else if (ExtraMouseHover) return borderHover;
+            else return border;
         }
 
         void PaintValue(Canvas g, float r, RectangleF rect_color)

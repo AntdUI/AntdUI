@@ -334,8 +334,8 @@ namespace AntdUI
                     using (var pen = new Pen(borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(Statistic), Name), bor))
                     {
                         pen.DashStyle = borderStyle;
-                        if (ChartPieData == null) g.DrawLine(pen, rect.X, rect_text.Bottom, rect.Right, rect_text.Bottom);
-                        g.Draw(pen, path);
+                        if (ChartPieData == null) g.DrawBorderLine(pen, rect.X, rect_text.Bottom, rect.Right, rect_text.Bottom);
+                        g.DrawBorder(pen, path);
                     }
                 }
                 return rect_value;

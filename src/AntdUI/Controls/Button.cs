@@ -1361,24 +1361,24 @@ namespace AntdUI
                             float border = borderWidth * Dpi;
                             if (ExtraMouseDown)
                             {
-                                g.Draw(_back_active, border, path);
+                                g.DrawBorder(_back_active, border, path);
                                 PaintTextLoading(g, text, _back_active, rect_read, enabled, _radius);
                             }
                             else if (AnimationHover)
                             {
                                 var colorHover = Helper.ToColor(AnimationHoverValue, _back_hover);
-                                g.Draw(Colour.DefaultBorder.Get(ColorScheme, nameof(Button), Name).BlendColors(colorHover), border, path);
+                                g.DrawBorder(Colour.DefaultBorder.Get(ColorScheme, nameof(Button), Name).BlendColors(colorHover), border, path);
                                 PaintTextLoading(g, text, _fore.BlendColors(colorHover), rect_read, enabled, _radius);
                             }
                             else if (ExtraMouseHover)
                             {
-                                g.Draw(_back_hover, border, path);
+                                g.DrawBorder(_back_hover, border, path);
                                 PaintTextLoading(g, text, _back_hover, rect_read, enabled, _radius);
                             }
                             else
                             {
-                                if (AnimationBlinkState && colorBlink.HasValue) g.Draw(colorBlink.Value, border, path);
-                                else g.Draw(defaultbordercolor ?? Colour.DefaultBorder.Get(ColorScheme, nameof(Button), Name), border, path);
+                                if (AnimationBlinkState && colorBlink.HasValue) g.DrawBorder(colorBlink.Value, border, path);
+                                else g.DrawBorder(defaultbordercolor ?? Colour.DefaultBorder.Get(ColorScheme, nameof(Button), Name), border, path);
                                 PaintTextLoading(g, text, _fore, rect_read, enabled, _radius);
                             }
                         }
@@ -1435,18 +1435,18 @@ namespace AntdUI
                             float border = borderWidth * Dpi;
                             if (ExtraMouseDown)
                             {
-                                g.Draw(_back_active, border, path);
+                                g.DrawBorder(_back_active, border, path);
                                 PaintTextLoading(g, text, _back_active, rect_read, enabled, _radius);
                             }
                             else if (AnimationHover)
                             {
                                 var colorHover = Helper.ToColor(AnimationHoverValue, _back_hover);
-                                g.Draw((enabled ? _back : Colour.FillTertiary.Get(ColorScheme, nameof(Button), Name)).BlendColors(colorHover), border, path);
+                                g.DrawBorder((enabled ? _back : Colour.FillTertiary.Get(ColorScheme, nameof(Button), Name)).BlendColors(colorHover), border, path);
                                 PaintTextLoading(g, text, _back.BlendColors(colorHover), rect_read, enabled, _radius);
                             }
                             else if (ExtraMouseHover)
                             {
-                                g.Draw(_back_hover, border, path);
+                                g.DrawBorder(_back_hover, border, path);
                                 PaintTextLoading(g, text, _back_hover, rect_read, enabled, _radius);
                             }
                             else
@@ -1457,21 +1457,21 @@ namespace AntdUI
                                     {
                                         using (var brushback = backExtendToggle.BrushEx(rect_read, _back))
                                         {
-                                            g.Draw(brushback, border, path);
+                                            g.DrawBorder(brushback, border, path);
                                         }
                                     }
                                     else
                                     {
                                         using (var brushback = backExtend.BrushEx(rect_read, _back))
                                         {
-                                            g.Draw(brushback, border, path);
+                                            g.DrawBorder(brushback, border, path);
                                         }
                                     }
                                     PaintTextLoading(g, text, _back, rect_read, enabled, _radius);
                                 }
                                 else
                                 {
-                                    g.Draw(Colour.FillTertiary.Get(ColorScheme, nameof(Button), Name), border, path);
+                                    g.DrawBorder(Colour.FillTertiary.Get(ColorScheme, nameof(Button), Name), border, path);
                                     PaintTextLoading(g, text, Colour.TextQuaternary.GetSymbol(ColorScheme, "foreDisabled", nameof(Button), Name), rect_read, enabled, _radius);
                                 }
                             }
@@ -1648,7 +1648,7 @@ namespace AntdUI
                 var rect_focus = new RectangleF(rect_read.X - wave, rect_read.Y - wave, rect_read.Width + wave2, rect_read.Height + wave2);
                 using (var path_focus = Helper.PathJoin(rect_focus, r, shape, joinMode, joinLeft, joinRight))
                 {
-                    g.Draw(Colour.PrimaryBorder.Get(ColorScheme, nameof(Button), Name), wave, path_focus);
+                    g.DrawBorder(Colour.PrimaryBorder.Get(ColorScheme, nameof(Button), Name), wave, path_focus);
                 }
             }
             bool has_loading = loading && LoadingValue > -1;

@@ -630,7 +630,7 @@ namespace AntdUI
                 {
                     using (var brush = new SolidBrush(TagBorderColor ?? _fore ?? tag_border))
                     {
-                        g.Draw(brush, 1F * Dpi, path);
+                        g.DrawBorder(brush, Dpi, path);
                     }
                 }
             }

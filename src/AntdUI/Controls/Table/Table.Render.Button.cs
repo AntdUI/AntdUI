@@ -72,23 +72,23 @@ namespace AntdUI
                             float border = btn.BorderWidth * g.Dpi;
                             if (btn.ExtraMouseDown)
                             {
-                                g.Draw(_back_active, border, path);
+                                g.DrawBorder(_back_active, border, path);
                                 PaintButton(g, font, btn, _back_active, rect_read);
                             }
                             else if (btn.AnimationHover)
                             {
                                 var colorHover = Helper.ToColor(btn.AnimationHoverValue, _back_hover);
-                                g.Draw(Colour.DefaultBorder.Get(colorScheme, nameof(Button), cname).BlendColors(colorHover), border, path);
+                                g.DrawBorder(Colour.DefaultBorder.Get(colorScheme, nameof(Button), cname).BlendColors(colorHover), border, path);
                                 PaintButton(g, font, btn, _fore.BlendColors(colorHover), rect_read);
                             }
                             else if (btn.ExtraMouseHover)
                             {
-                                g.Draw(_back_hover, border, path);
+                                g.DrawBorder(_back_hover, border, path);
                                 PaintButton(g, font, btn, _back_hover, rect_read);
                             }
                             else
                             {
-                                g.Draw(btn.DefaultBorderColor ?? Colour.DefaultBorder.Get(colorScheme, nameof(Button), cname), border, path);
+                                g.DrawBorder(btn.DefaultBorderColor ?? Colour.DefaultBorder.Get(colorScheme, nameof(Button), cname), border, path);
                                 PaintButton(g, font, btn, _fore, rect_read);
                             }
                         }
@@ -177,18 +177,18 @@ namespace AntdUI
                             float border = btn.BorderWidth * g.Dpi;
                             if (btn.ExtraMouseDown)
                             {
-                                g.Draw(_back_active, border, path);
+                                g.DrawBorder(_back_active, border, path);
                                 PaintButton(g, font, btn, _back_active, rect_read);
                             }
                             else if (btn.AnimationHover)
                             {
                                 var colorHover = Helper.ToColor(btn.AnimationHoverValue, _back_hover);
-                                g.Draw(((enable && btn.Enabled) ? _back : Colour.FillTertiary.Get(colorScheme, nameof(Button), cname)).BlendColors(colorHover), border, path);
+                                g.DrawBorder(((enable && btn.Enabled) ? _back : Colour.FillTertiary.Get(colorScheme, nameof(Button), cname)).BlendColors(colorHover), border, path);
                                 PaintButton(g, font, btn, _back.BlendColors(colorHover), rect_read);
                             }
                             else if (btn.ExtraMouseHover)
                             {
-                                g.Draw(_back_hover, border, path);
+                                g.DrawBorder(_back_hover, border, path);
                                 PaintButton(g, font, btn, _back_hover, rect_read);
                             }
                             else
@@ -197,10 +197,10 @@ namespace AntdUI
                                 {
                                     using (var brushback = btn.BackExtend.BrushEx(rect_read, _back))
                                     {
-                                        g.Draw(brushback, border, path);
+                                        g.DrawBorder(brushback, border, path);
                                     }
                                 }
-                                else g.Draw(Colour.FillTertiary.Get(colorScheme, nameof(Button), cname), border, path);
+                                else g.DrawBorder(Colour.FillTertiary.Get(colorScheme, nameof(Button), cname), border, path);
                                 PaintButton(g, font, btn, (enable && btn.Enabled) ? _back : Colour.TextQuaternary.Get(colorScheme, nameof(Button), cname), rect_read);
                             }
                         }

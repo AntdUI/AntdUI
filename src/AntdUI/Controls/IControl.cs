@@ -815,22 +815,9 @@ namespace AntdUI
                     Select();
                     base.WndProc(ref m);
                 }
-                else
-                {
-                    base.WndProc(ref m);
-                    if (Config.TouchClickEnabled)
-                    {
-                        switch ((Win32.User32.WindowMessage)m.Msg)
-                        {
-                            case Win32.User32.WindowMessage.WM_POINTERDOWN:
-                                Win32.User32.PostMessage(m.HWnd, (int)Win32.User32.WindowMessage.WM_LBUTTONDOWN, m.WParam, m.LParam);
-                                break;
-                            case Win32.User32.WindowMessage.WM_POINTERUP:
-                                Win32.User32.PostMessage(m.HWnd, (int)Win32.User32.WindowMessage.WM_LBUTTONUP, m.WParam, m.LParam);
-                                break;
-                        }
-                    }
-                }
+                // 触屏点击：翻译后消费，交给 base 会被 DefWindowProc 再提升一次 → 两次 Click
+                else if (Config.TouchClickEnabled && TouchClick.Translate(ref m, this)) { }
+                else base.WndProc(ref m);
             }
             catch { }
         }

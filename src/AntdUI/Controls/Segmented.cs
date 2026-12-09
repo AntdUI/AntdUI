@@ -804,7 +804,7 @@ namespace AntdUI
             {
                 g.Fill(back ?? Colour.BgLayout.Get(ColorScheme, nameof(Segmented), Name), path);
 
-                if (_borderWidth > 0) g.Draw(_borderColor ?? Colour.BgLayout.Get(ColorScheme, nameof(Segmented), Name), (int)(_borderWidth * Dpi), path);
+                if (_borderWidth > 0) g.DrawBorder(_borderColor ?? Colour.BgLayout.Get(ColorScheme, nameof(Segmented), Name), (int)(_borderWidth * Dpi), path);
             }
             var item_text = new List<SegmentedItem>(items.Count);
             int _hover = -1;
@@ -908,7 +908,7 @@ namespace AntdUI
                     {
                         DrawShadow(g, it.Rect, path);
                         g.Fill(backactive ?? Colour.BgElevated.Get(ColorScheme, nameof(Segmented), Name), path);
-                        if (_itemBorderWidth > 0) g.Draw(_itemBorderColor ?? Colour.BgElevated.Get(ColorScheme, nameof(Segmented), Name), (int)(_itemBorderWidth * Dpi), path);
+                        if (_itemBorderWidth > 0) g.DrawBorder(_itemBorderColor ?? Colour.BgElevated.Get(ColorScheme, nameof(Segmented), Name), (int)(_itemBorderWidth * Dpi), path);
                     }
                 }
                 else

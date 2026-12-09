@@ -428,9 +428,9 @@ namespace AntdUI
                 if (borderWidth > 0)
                 {
                     var borw = borderWidth * Dpi;
-                    if (AnimationHover) g.Draw((borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(UploadDragger), Name)).BlendColors(AnimationHoverValue, Colour.PrimaryHover.Get(ColorScheme, nameof(UploadDragger), Name)), borw, path);
-                    else if (ExtraMouseHover) g.Draw(Colour.PrimaryHover.Get(ColorScheme, nameof(UploadDragger), Name), borw, borderStyle, path);
-                    else g.Draw(borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(UploadDragger), Name), borw, borderStyle, path);
+                    if (AnimationHover) g.DrawBorder((borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(UploadDragger), Name)).BlendColors(AnimationHoverValue, Colour.PrimaryHover.Get(ColorScheme, nameof(UploadDragger), Name)), borw, path);
+                    else if (ExtraMouseHover) g.DrawBorder(Colour.PrimaryHover.Get(ColorScheme, nameof(UploadDragger), Name), borw, borderStyle, path);
+                    else g.DrawBorder(borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(UploadDragger), Name), borw, borderStyle, path);
                 }
             }
             base.OnDraw(e);
