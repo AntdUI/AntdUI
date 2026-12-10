@@ -120,7 +120,6 @@ namespace AntdUI
                 OnItemClick(value);
                 OnSelectedValueChanged(value);
             }
-            select_x = 0;
             subForm = null;
         }
 
@@ -185,7 +184,6 @@ namespace AntdUI
             base.OnMouseEnter(e);
         }
 
-        internal int select_x = 0;
         void ClickDown()
         {
             if (items != null && items.Count > 0 || Empty)
@@ -203,7 +201,6 @@ namespace AntdUI
                     subForm = new LayeredFormSelectDown(this, objs);
                     subForm.Disposed += (a, b) =>
                     {
-                        select_x = 0;
                         subForm = null;
                         Expand = false;
                     };

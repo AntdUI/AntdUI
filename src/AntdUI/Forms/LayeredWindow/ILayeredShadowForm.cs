@@ -4,7 +4,6 @@
 // GitHub: https://github.com/AntdUI/AntdUI
 // GitCode: https://gitcode.com/AntdUI/AntdUI
 
-using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -135,20 +134,15 @@ namespace AntdUI
             {
                 bool ret = false;
                 if (SafetyTriangleZone != null && Helper.IsPointInTriangle(x, y, SafetyTriangleZone)) ret = true;
-                var rect = OnSafetyTriangleZone(x, y);
+                var rect = OnSafetyTriangleZone;
                 if (rect.HasValue)
                 {
-                    var now = DateTime.Now;
-                    if ((now - SafetyTriangleFlag).TotalMilliseconds > 500)
-                    {
-                        SafetyTriangleFlag = now;
-                        int x2 = rect.Value.X - TargetRect.X, y2 = rect.Value.Y - TargetRect.Y;
-                        SafetyTriangleZone = new Point[] {
-                            new Point(x, y),
-                            new Point(x2, y2),
-                            new Point(x2, y2 + rect.Value.Height)
-                        };
-                    }
+                    int x2 = rect.Value.X - TargetRect.X, y2 = rect.Value.Y - TargetRect.Y;
+                    SafetyTriangleZone = new Point[] {
+                        new Point(x, y),
+                        new Point(x2, y2),
+                        new Point(x2, y2 + rect.Value.Height)
+                    };
                 }
                 if (ret) return;
             }
@@ -166,13 +160,13 @@ namespace AntdUI
         #region 安全三角区
 
         Point[]? SafetyTriangleZone;
-        DateTime SafetyTriangleFlag;
+        //DateTime SafetyTriangleFlag;
 
         /// <summary>
         /// 是否启用安全三角区
         /// </summary>
         public virtual bool EnableSafetyTriangleZone => false;
-        public virtual Rectangle? OnSafetyTriangleZone(int x, int y) => null;
+        public virtual Rectangle? OnSafetyTriangleZone => null;
 
         #endregion
 
@@ -335,20 +329,15 @@ namespace AntdUI
             {
                 bool ret = false;
                 if (SafetyTriangleZone != null && Helper.IsPointInTriangle(x, y, SafetyTriangleZone)) ret = true;
-                var rect = OnSafetyTriangleZone(x, y);
+                var rect = OnSafetyTriangleZone;
                 if (rect.HasValue)
                 {
-                    var now = DateTime.Now;
-                    if ((now - SafetyTriangleFlag).TotalMilliseconds > 500)
-                    {
-                        SafetyTriangleFlag = now;
-                        int x2 = rect.Value.X - TargetRect.X, y2 = rect.Value.Y - TargetRect.Y;
-                        SafetyTriangleZone = new Point[] {
-                            new Point(x, y),
-                            new Point(x2, y2),
-                            new Point(x2, y2 + rect.Value.Height)
-                        };
-                    }
+                    int x2 = rect.Value.X - TargetRect.X, y2 = rect.Value.Y - TargetRect.Y;
+                    SafetyTriangleZone = new Point[] {
+                        new Point(x, y),
+                        new Point(x2, y2),
+                        new Point(x2, y2 + rect.Value.Height)
+                    };
                 }
                 if (ret) return;
             }
@@ -366,13 +355,12 @@ namespace AntdUI
         #region 安全三角区
 
         Point[]? SafetyTriangleZone;
-        DateTime SafetyTriangleFlag;
 
         /// <summary>
         /// 是否启用安全三角区
         /// </summary>
         public virtual bool EnableSafetyTriangleZone => false;
-        public virtual Rectangle? OnSafetyTriangleZone(int x, int y) => null;
+        public virtual Rectangle? OnSafetyTriangleZone => null;
 
         #endregion
 

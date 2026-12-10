@@ -601,11 +601,9 @@ namespace AntdUI
         public virtual bool ICanClose() => true;
         public virtual bool IMOUSEMOVEAfter(int x, int y) => false;
 
-        public bool IKEYS(Keys keys)
-        {
-            if (KeyCall == null) return false;
-            return KeyCall(keys);
-        }
+        public bool IKEYS(Keys keys) => ICANKEYS && (KeyCall?.Invoke(keys) ?? false);
+
+        public virtual bool ICANKEYS => true;
 
         internal Rectangle ALLRECT()
         {

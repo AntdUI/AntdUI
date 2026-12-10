@@ -18,8 +18,6 @@ namespace AntdUI
     internal class LayeredFormTreeSelect : ILayeredShadowForm, SubLayeredForm
     {
         public override string name => nameof(TreeSelect);
-
-        TreeSelect control;
         TAMode ColorScheme;
         string keyid = nameof(TreeSelect), cname;
         int ArrowSize = 8;
@@ -40,9 +38,9 @@ namespace AntdUI
 
         #region 初始化
 
+        public new TreeSelect PARENT;
         public LayeredFormTreeSelect(TreeSelect control)
         {
-            this.control = control;
             PARENT = control;
             cname = control.Name;
             SetFont(control.Font);
@@ -91,7 +89,7 @@ namespace AntdUI
                     case Keys.Space:
                         if (HoverItem == null) return false;
                         if (!HoverItem.Enable) return false;
-                        if (control.Multiple) Toggle(HoverItem);
+                        if (PARENT.Multiple) Toggle(HoverItem);
                         else OnSelect(HoverItem);
                         return true;
                     case Keys.Left:
@@ -162,7 +160,7 @@ namespace AntdUI
             return -1;
         }
 
-        bool IsSelected(TreeSelectItem item) => control.Multiple ? item.CheckState == CheckState.Checked : control.IsSelected(item);
+        bool IsSelected(TreeSelectItem item) => PARENT.Multiple ? item.CheckState == CheckState.Checked : PARENT.IsSelected(item);
 
         #endregion
 
@@ -270,12 +268,12 @@ namespace AntdUI
             var list = new List<TreeSelectItem>(16);
             int y = padd_y, maxRight = 0;
             HashSet<TreeSelectItem>? filterSet = null;
-            if (!string.IsNullOrEmpty(filter) && control.Items != null)
+            if (!string.IsNullOrEmpty(filter) && PARENT.Items != null)
             {
                 filterSet = new HashSet<TreeSelectItem>();
-                CollectFilter(control.Items, filter, filterSet);
+                CollectFilter(PARENT.Items, filter, filterSet);
             }
-            if (control.Items != null) BuildRows(g, list, control.Items, 0, null, ref y, ref maxRight, filterSet);
+            if (PARENT.Items != null) BuildRows(g, list, PARENT.Items, 0, null, ref y, ref maxRight, filterSet);
             return new LayoutInfo(list, maxRight, y + padd_y);
         }
 
@@ -287,7 +285,7 @@ namespace AntdUI
             rows = info.Rows;
             content_height = info.ContentHeight;
 
-            int w = ListAutoWidth ? Math.Max(info.MaxRight + padd * 2, text_height * 6) : control.ReadRectangle.Width;
+            int w = ListAutoWidth ? Math.Max(info.MaxRight + padd * 2, text_height * 6) : PARENT.ReadRectangle.Width;
             if (w < 1) w = text_height * 10;
 
             int max_height = int.MaxValue;
@@ -339,7 +337,7 @@ namespace AntdUI
                 it.Index = i++;
                 if (!it.Visible) continue;
                 if (filter != null && !filter.Contains(it)) continue;
-                it.PARENT = control;
+                it.PARENT = PARENT;
                 it.ParentItem = parent;
                 it.SetRect(g, FontMe, depth, CheckMode, padd, y, row_height, depth_gap, icon_size, text_height, gap);
                 list.Add(it);
@@ -432,7 +430,7 @@ namespace AntdUI
             int sy = ScrollBar.Value;
             g.TranslateTransform(0, -sy);
 
-            bool enable_all = control.Enabled;
+            bool enable_all = PARENT.Enabled;
             var palette = RowPalette.Create(ColorScheme, keyid, cname, enable_all);
             var hover = hoverIndex > -1 && hoverIndex < list.Count ? list[hoverIndex] : null;
             int rowWidth = rect.Width - (ScrollBar.ShowY ? ScrollBar.SIZE : 0);
@@ -515,7 +513,7 @@ namespace AntdUI
 
         void PaintCheck(Canvas g, TreeSelectItem it, bool enable)
         {
-            var state = control.GetCheckState(it);
+            var state = PARENT.GetCheckState(it);
             if (check_radius <= 0F) check_radius = Math.Max(2F, it.check_rect.Width * .22F);
             using (var path = it.check_rect.RoundPath(check_radius))
             {
@@ -680,17 +678,17 @@ namespace AntdUI
                     break;
                 case TreeCType.Check:
                 case TreeCType.Item:
-                    if (control.Multiple) Toggle(item);
+                    if (PARENT.Multiple) Toggle(item);
                     else OnSelect(item);
                     break;
             }
         }
 
-        void OnSelect(TreeSelectItem item) => control.DropDownChange(item);
+        void OnSelect(TreeSelectItem item) => PARENT.DropDownChange(item);
 
         void Toggle(TreeSelectItem item)
         {
-            control.DropDownCheck(item, control.GetCheckState(item) != CheckState.Checked);
+            PARENT.DropDownCheck(item, PARENT.GetCheckState(item) != CheckState.Checked);
             hoverIndex = rows.IndexOf(item);
             PrintSafe();
         }
@@ -712,9 +710,9 @@ namespace AntdUI
                 Relayout();
                 return;
             }
-            if (item.NeedLoad && control.HasLoadData)
+            if (item.NeedLoad && PARENT.HasLoadData)
             {
-                control.RequestLoadData(item);
+                PARENT.RequestLoadData(item);
                 Relayout();
                 return;
             }
@@ -876,7 +874,7 @@ namespace AntdUI
         public void SizeChange()
         {
             LoadLayout(false);
-            CLocation(control, control.Placement, control.DropDownArrow, ArrowSize);
+            CLocation(PARENT, PARENT.Placement, PARENT.DropDownArrow, ArrowSize);
         }
 
         #endregion

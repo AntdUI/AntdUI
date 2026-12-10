@@ -2444,11 +2444,9 @@ namespace AntdUI
 
         ILayeredForm? subForm;
         public ILayeredForm? SubForm() => subForm;
-        internal int select_x = 0;
 
         internal void DropDownChange(MenuItem value)
         {
-            select_x = 0;
             subForm = null;
             if (items == null || items.Count == 0) return;
             IUSelect(items);
@@ -2507,7 +2505,6 @@ namespace AntdUI
                 if (form.Tag is MenuItem old && old == it) return false;
                 CloseDropDown();
             }
-            select_x = 0;
             var down = new LayeredFormMenuDown(this, radius, it.Rect(0, ScrollBar.ValueY), it.items, it.ReverseLayout) { Tag = it };
             AttachSubForm(down).Show(this);
             return false;
@@ -2521,7 +2518,6 @@ namespace AntdUI
                 if (form.Tag is List<MenuItem> old && old.Count == list.Count) return;
                 CloseDropDown();
             }
-            select_x = 0;
             var down = new LayeredFormMenuDown(this, radius, rect_r, list) { Tag = list };
             AttachSubForm(down).Show(this);
         }

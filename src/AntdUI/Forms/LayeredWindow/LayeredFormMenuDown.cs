@@ -39,7 +39,6 @@ namespace AntdUI
             SetTopMost(control.Parent, Handle);
             SetDpi(control);
             PARENT = control;
-            select_x = 0;
             SetFont(control.Font);
             if (control.ShowSubBack) backColor = control.BackColor;
             foreColor = control.ForeColor;
@@ -50,6 +49,7 @@ namespace AntdUI
             IconRatio = control.DropIconRatio;
             IconGap = control.DropIconGap;
             Radius = (int)(radius * Dpi);
+            SubLayeredLevel.InitLevel(control);
             ScrollBar = new ScrollBar(this, ColorScheme);
             var point = control.PointToScreen(Point.Empty);
             Items = LoadLayout(items, point);
@@ -120,6 +120,7 @@ namespace AntdUI
             IconRatio = parent.IconRatio;
             IconGap = parent.IconGap;
             Radius = radius;
+            SubLayeredLevel.SetLevel(control, select_x);
             parent.Disposed += (a, b) => Dispose();
             ScrollBar = new ScrollBar(this, ColorScheme);
             Items = LoadLayout(items, control.PointToScreen(Point.Empty));
@@ -175,7 +176,7 @@ namespace AntdUI
         public ILayeredForm? SubForm() => subForm;
         LayeredFormMenuDown? subForm;
         public override bool EnableSafetyTriangleZone => true;
-        public override Rectangle? OnSafetyTriangleZone(int x, int y) => subForm?.TargetRect;
+        public override Rectangle? OnSafetyTriangleZone => subForm?.TargetRect;
 
         void Init()
         {
@@ -184,66 +185,66 @@ namespace AntdUI
             if (OS.Win7OrLower) Select();
             KeyCall = keys =>
             {
-                int _select_x = -1;
-                if (PARENT is Menu manu) _select_x = manu.select_x;
-                if (select_x == _select_x)
+                if (keys == Keys.Escape)
                 {
-                    if (keys == Keys.Escape)
+                    ISClose();
+                    return true;
+                }
+                if (keys == Keys.Enter)
+                {
+                    if (hoveindex > -1)
                     {
-                        IClose();
-                        return true;
+                        if (Items[hoveindex] is OMenuItem it && OnClick(it)) return true;
                     }
-                    if (keys == Keys.Enter)
+                }
+                else if (keys == Keys.Up)
+                {
+                    int tmp = IMouseWheel(1);
+                    if (tmp == hoveindex) return true;
+                    hoveindex = tmp;
+                    foreach (var item in Items) item.Hover = false;
+                    if (Items[hoveindex] is OMenuItem it) FocusItem(it);
+                    return true;
+                }
+                else if (keys == Keys.Down)
+                {
+                    int tmp = IMouseWheel(-1);
+                    if (tmp == hoveindex) return true;
+                    hoveindex = tmp;
+                    foreach (var item in Items) item.Hover = false;
+                    if (Items[hoveindex] is OMenuItem it) FocusItem(it);
+                    return true;
+                }
+                else if (keys == Keys.Left)
+                {
+                    // 返回上级浮层
+                    if (select_x > 0)
                     {
-                        if (hoveindex > -1)
-                        {
-                            if (Items[hoveindex] is OMenuItem it && OnClick(it)) return true;
-                        }
-                    }
-                    else if (keys == Keys.Up)
-                    {
-                        int tmp = IMouseWheel(1);
-                        if (tmp == hoveindex) return true;
-                        hoveindex = tmp;
-                        foreach (var item in Items) item.Hover = false;
-                        if (Items[hoveindex] is OMenuItem it) FocusItem(it);
-                        return true;
-                    }
-                    else if (keys == Keys.Down)
-                    {
-                        int tmp = IMouseWheel(-1);
-                        if (tmp == hoveindex) return true;
-                        hoveindex = tmp;
-                        foreach (var item in Items) item.Hover = false;
-                        if (Items[hoveindex] is OMenuItem it) FocusItem(it);
-                        return true;
-                    }
-                    else if (keys == Keys.Left)
-                    {
-                        if (_select_x > 0)
-                        {
-                            if (PARENT is Menu menu2) menu2.select_x--;
-                            IClose();
-                        }
-                        return true;
-                    }
-                    else if (keys == Keys.Right)
-                    {
-                        if (hoveindex > -1)
-                        {
-                            if (Items[hoveindex] is OMenuItem it && it.Sub != null && it.Sub.Count > 0)
-                            {
-                                subForm?.IClose();
-                                subForm = null;
-                                OpenDown(it);
-                                if (PARENT is Menu menu2) menu2.select_x++;
-                            }
-                        }
+                        ISClose();
                         return true;
                     }
                 }
+                else if (keys == Keys.Right)
+                {
+                    if (hoveindex > -1)
+                    {
+                        if (Items[hoveindex] is OMenuItem it && it.Sub != null && it.Sub.Count > 0)
+                        {
+                            subForm?.IClose();
+                            subForm = null;
+                            OpenDown(it);
+                        }
+                    }
+                    return true;
+                }
                 return false;
             };
+        }
+        public override bool ICANKEYS => SubLayeredLevel.IsActive(PARENT!, select_x);
+        void ISClose()
+        {
+            IClose();
+            SubLayeredLevel.SetLevel(PARENT!, select_x - 1);
         }
 
         /// <summary>
@@ -575,7 +576,10 @@ namespace AntdUI
 
         #region 鼠标
 
-        internal int select_x = 0;
+        /// <summary>
+        /// 当前浮层所在层级（0 = 首层），与 <see cref="SubLayeredLevel"/> 配合实现多层级键盘联动
+        /// </summary>
+        int select_x = 0;
         int hoveindex = -1, hoveindexold = -1;
         bool down = false;
         protected override void OnMouseDown(MouseButtons button, int clicks, int x, int y, int delta)
@@ -590,6 +594,7 @@ namespace AntdUI
         {
             if (ScrollBar.MouseMove(x, y) && OnTouchMove(x, y))
             {
+                SubLayeredLevel.SetLevel(PARENT!, select_x);
                 hoveindex = -1;
                 int count = 0, hand = 0, sy = ScrollBar.Value;
                 for (int i = 0; i < Items.Count; i++)
@@ -617,8 +622,6 @@ namespace AntdUI
             }
             if (hoveindex > -1)
             {
-                if (PARENT is Menu menu) menu.select_x = select_x;
-
                 if (PARENT is Menu { Trigger: Trigger.Hover } && Items[hoveindex] is OMenuItem it && it.Sub != null && it.Sub.Count > 0 && PARENT != null) OpenDown(it);
             }
         }
@@ -681,6 +684,10 @@ namespace AntdUI
         void CloseSub()
         {
             IClose();
+            CloseSubCore();
+        }
+        void CloseSubCore()
+        {
             var item = this;
             while (item.lay is LayeredFormMenuDown form)
             {
@@ -692,16 +699,7 @@ namespace AntdUI
 
         public override void IClosing()
         {
-            if (select_x == 0)
-            {
-                var item = this;
-                while (item.lay is LayeredFormMenuDown form)
-                {
-                    if (item == form) return;
-                    form.IClose();
-                    item = form;
-                }
-            }
+            if (select_x == 0) CloseSubCore();
         }
 
         #endregion

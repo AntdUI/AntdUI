@@ -334,7 +334,6 @@ namespace AntdUI
             OnPropertyChanged(nameof(SelectedIndex));
             OnPropertyChanged(nameof(SelectedValue));
             ExpandDrop = false;
-            select_x = 0;
             subForm = null;
         }
 
@@ -528,8 +527,6 @@ namespace AntdUI
             }
         }
 
-        internal int select_x = 0;
-
         #endregion
 
         #region 下拉菜单
@@ -595,7 +592,6 @@ namespace AntdUI
                 subForm.Show(this);
                 subForm.Disposed += (a, b) =>
                 {
-                    select_x = 0;
                     Expand = false;
                     CloseSubForm(false);
                 };

@@ -150,6 +150,8 @@ namespace AntdUI
 
         #endregion
 
+        #region 触摸屏
+
         /// <summary>
         /// 触屏使能
         /// </summary>
@@ -193,6 +195,8 @@ namespace AntdUI
         /// 触屏键盘模式
         /// </summary>
         public static TouchKeyboardMode TouchKeyboard { get; set; } = TouchKeyboardMode.Accessibility;
+
+        #endregion
 
         /// <summary>
         /// 鼠标悬停时长（毫秒）
@@ -287,12 +291,6 @@ namespace AntdUI
         public static bool UseHook { get; set; } = true;
 #endif
 
-        /// <summary>
-        /// 默认字体
-        /// </summary>
-        [System.Obsolete]
-        public static Font? Font { get; set; }
-
         #region 滚动条
 
         /// <summary>
@@ -379,5 +377,10 @@ namespace AntdUI
         public static void ClearEmptyImageSvg() => EmptyImageSvg = null;
 
         #endregion
+
+        /// <summary>
+        /// 应用程序线程异常（Modal/Spin/Message）
+        /// </summary>
+        public static bool ApplicationThreadException { get; set; }
     }
 }

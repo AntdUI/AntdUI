@@ -511,7 +511,7 @@ namespace AntdUI
             /// <summary>
             /// 消息框宽度
             /// </summary>
-            public int Width { get; set; } = 416;
+            public int? Width { get; set; } = 416;
 
             /// <summary>
             /// 字体
@@ -740,7 +740,7 @@ namespace AntdUI
                 UseIconPadding = value;
                 return this;
             }
-            public Config SetWidth(int value)
+            public Config SetWidth(int? value = null)
             {
                 Width = value;
                 return this;

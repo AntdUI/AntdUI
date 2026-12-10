@@ -652,7 +652,14 @@ namespace AntdUI
                         else if (config.Call is Action<Message.Config> action_config) action_config(config);
                         else if (config.Call is Action action) action();
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        if (Config.ApplicationThreadException)
+                        {
+                            try { BeginInvoke(() => ex.Throw()); }
+                            catch { }
+                        }
+                    }
                     var time = DateTime.Now - tmp;
                     if (time.TotalSeconds < 1) Thread.Sleep(1000 - (int)(time.TotalMilliseconds));
                     loading = false;

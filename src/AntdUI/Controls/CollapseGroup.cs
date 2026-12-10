@@ -849,10 +849,10 @@ namespace AntdUI
         [Description("自定义宽度"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
         public int? Width
         {
-            get => width; set
+            get => width;
+            set
             {
                 if (width == value) return;
-
                 width = value;
                 Invalidate();
             }
@@ -866,7 +866,6 @@ namespace AntdUI
             set
             {
                 if (m_editType == value) return;
-
                 m_editType = value;
                 Invalidate();
                 OnCreateEdit();

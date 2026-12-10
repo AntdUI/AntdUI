@@ -636,8 +636,6 @@ namespace AntdUI
             }
         }
 
-        internal int select_x = 0;
-
         #endregion
 
         #region 焦点

@@ -827,7 +827,7 @@ namespace AntdUI
         #region 安全三角区
 
         public override bool EnableSafetyTriangleZone => true;
-        public override Rectangle? OnSafetyTriangleZone(int x, int y) => subForm?.TargetRect;
+        public override Rectangle? OnSafetyTriangleZone => subForm?.TargetRect;
 
         Point[]? SafetyTriangleZone;
         DateTime SafetyTriangleFlag;

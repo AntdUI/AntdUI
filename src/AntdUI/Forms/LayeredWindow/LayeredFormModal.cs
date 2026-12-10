@@ -48,7 +48,6 @@ namespace AntdUI
 
             int butt_h = (int)Math.Round(config.BtnHeight * Dpi);
             BackColor = Colour.BgElevated.Get(config.ColorScheme, nameof(AntdUI.Modal));
-            Size = new Size(416, 122 + butt_h);
             var font = config.Target.GetFontConfig(config.Font, this);
             if (font == null) fontme = Font;
             else Font = fontme = font;
@@ -139,22 +138,12 @@ namespace AntdUI
                             ITask.Run(() =>
                             {
                                 bool result = true;
-                                if (config.OnBtnsAsync != null)
+                                try
                                 {
-                                    try
-                                    {
-                                        result = config.OnBtnsAsync(btn).Result;
-                                    }
-                                    catch { result = false; }
+                                    if (config.OnBtnsAsync != null) result = config.OnBtnsAsync(btn).Result;
+                                    else if (config.OnBtns != null) result = config.OnBtns(btn);
                                 }
-                                else if (config.OnBtns != null)
-                                {
-                                    try
-                                    {
-                                        result = config.OnBtns(btn);
-                                    }
-                                    catch { result = false; }
-                                }
+                                catch (Exception ex) { RaiseCallbackError(ex); result = false; }
                                 btn.Loading = false;
                                 isclose = true;
                                 if (result)
@@ -207,7 +196,7 @@ namespace AntdUI
             {
                 int gap = (int)Math.Round(8F * Dpi), paddingx = (int)Math.Round(config.Padding.Width * Dpi), paddingy = (int)Math.Round(config.Padding.Height * Dpi),
                 cpaddingx = (int)Math.Round(config.ContentPadding.Width * Dpi), cpaddingy = (int)Math.Round(config.ContentPadding.Height * Dpi), cpaddingx2 = cpaddingx * 2, cpaddingy2 = cpaddingy * 2,
-                    w = (int)Math.Round(config.Width * Dpi), wp = w - paddingx * 2;
+                w, wp;
                 Padding = new Padding(paddingx, paddingy, paddingx, paddingy);
                 if (panel_main != null) panel_main.Height = butt_h;
 
@@ -274,111 +263,119 @@ namespace AntdUI
                             control.BringToFront();
                         }
                     }
-                    else if (config.Content is IList<Modal.TextLine> list)
+                    else
                     {
                         rtext = true;
-                        var texts = new List<Rectangle>(list.Count);
-                        if (_config.Icon == TType.None && _config.IconCustom == null)
+                        if (config.Content is IList<Modal.TextLine> list)
                         {
-                            int wwt = wp - cpaddingx2 - (config.CloseIcon ? icon_size : 0);
-                            var sizeTitle = g.MeasureText(config.Title, fontTitle, wwt);
-                            rectTitle = new Rectangle(paddingx, paddingy, wwt, sizeTitle.Height + gap);
+                            w = config.Width.HasValue ? (int)Math.Round(config.Width.Value * Dpi) : AutoWidth(g, icon_size, paddingx, cpaddingx2, list);
+                            wp = w - paddingx * 2;
+                            // Width 有值时为逻辑宽度（乘 Dpi 换算成物理像素）；为 null 时按内容自适应，
+                            // 内容宽度（控件宽度/文本测量值）本身就已是物理像素，这里不再乘 Dpi，避免窗口尺寸二次放大
+                            var texts = new List<Rectangle>(list.Count);
+                            if (_config.Icon == TType.None && _config.IconCustom == null)
+                            {
+                                int wwt = wp - cpaddingx2 - (config.CloseIcon ? icon_size : 0);
+                                var sizeTitle = g.MeasureText(config.Title, fontTitle, wwt);
+                                rectTitle = new Rectangle(paddingx, paddingy, wwt, sizeTitle.Height + gap);
 
-                            int has_y = paddingy + sizeTitle.Height + gap + cpaddingy, h_temp = 0;
-                            foreach (var txt in list)
-                            {
-                                var sizeContent = g.MeasureText(txt.Text, txt.Font ?? Font, wp - cpaddingx2);
-                                int txt_h = sizeContent.Height + (int)(txt.Gap * Dpi);
-                                texts.Add(new Rectangle(rectTitle.X + cpaddingx, has_y, wp - cpaddingx2, txt_h));
-                                has_y += txt_h;
-                                h_temp += txt_h;
-                            }
-
-                            int h = sizeTitle.Height + gap + h_temp + butt_h + cpaddingy2;
-                            rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
-                            Size = new Size(w, h + paddingy * 2);
-                        }
-                        else
-                        {
-                            int icon_size_x = (int)(icon_size * 0.54F), ww = wp - (icon_size + icon_size_x) - cpaddingx2, h,
-                            wwt = ww - (config.CloseIcon ? icon_size : 0);
-                            var sizeTitle = g.MeasureText(config.Title, fontTitle, wwt);
-                            rectTitle = new Rectangle(paddingx + icon_size + icon_size_x, paddingy, wwt, sizeTitle.Height + gap);
-                            rectIcon = new Rectangle(paddingx, rectTitle.Y + (rectTitle.Height - icon_size) / 2, icon_size, icon_size);
-                            if (config.UseIconPadding)
-                            {
-                                wp = ww + cpaddingx2;
-                                int has_y = paddingy + sizeTitle.Height + gap + cpaddingy, h_temp = 0;
-                                foreach (var txt in list)
-                                {
-                                    var sizeContent = g.MeasureText(txt.Text, txt.Font ?? Font, ww);
-                                    int txt_h = sizeContent.Height + (int)(txt.Gap * Dpi);
-                                    texts.Add(new Rectangle(rectTitle.X + cpaddingx, has_y, ww, txt_h));
-                                    has_y += txt_h;
-                                    h_temp += txt_h;
-                                }
-                                h = sizeTitle.Height + gap + h_temp + butt_h + cpaddingy2;
-                                rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, ww, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
-                            }
-                            else
-                            {
                                 int has_y = paddingy + sizeTitle.Height + gap + cpaddingy, h_temp = 0;
                                 foreach (var txt in list)
                                 {
                                     var sizeContent = g.MeasureText(txt.Text, txt.Font ?? Font, wp - cpaddingx2);
                                     int txt_h = sizeContent.Height + (int)(txt.Gap * Dpi);
-                                    texts.Add(new Rectangle(paddingx + cpaddingx, has_y, wp - cpaddingx2, txt_h));
+                                    texts.Add(new Rectangle(rectTitle.X + cpaddingx, has_y, wp - cpaddingx2, txt_h));
                                     has_y += txt_h;
                                     h_temp += txt_h;
                                 }
-                                h = sizeTitle.Height + gap + h_temp + butt_h + cpaddingy2;
-                                rectContent = new Rectangle(paddingx + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
-                            }
-                            Size = new Size(w, h + paddingy * 2);
-                        }
-                        if (config.CloseIcon) rect_close = new Rectangle(rectTitle.Right, rectTitle.Y, icon_size, icon_size);
-                        return texts.ToArray();
-                    }
-                    else
-                    {
-                        rtext = true;
-                        var content = config.Content.ToString();
-                        if (_config.Icon == TType.None && _config.IconCustom == null)
-                        {
-                            int wwt = wp - cpaddingx2 - (config.CloseIcon ? icon_size : 0);
-                            Size sizeTitle = g.MeasureText(config.Title, fontTitle, wwt), sizeContent = g.MeasureText(content, Font, wp - cpaddingx2);
-                            int h = sizeTitle.Height + gap + sizeContent.Height + butt_h + cpaddingy2;
 
-                            rectTitle = new Rectangle(paddingx, paddingy, wwt, sizeTitle.Height + gap);
-                            rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
-
-                            Size = new Size(w, h + paddingy * 2);
-                        }
-                        else
-                        {
-                            int icon_size_x = (int)(icon_size * 0.54F), ww = wp - (icon_size + icon_size_x) - cpaddingx2, h,
-                            wwt = ww - (config.CloseIcon ? icon_size : 0);
-                            if (config.UseIconPadding)
-                            {
-                                wp = ww + cpaddingx2;
-                                Size sizeTitle = g.MeasureText(config.Title, fontTitle, wwt), sizeContent = g.MeasureText(content, Font, ww);
-                                h = sizeTitle.Height + gap + sizeContent.Height + butt_h + cpaddingy2;
-
-                                rectTitle = new Rectangle(paddingx + icon_size + icon_size_x, paddingy, wwt, sizeTitle.Height + gap);
-                                rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, ww, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
+                                int h = sizeTitle.Height + gap + h_temp + butt_h + cpaddingy2;
+                                rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
+                                Size = new Size(w, h + paddingy * 2);
                             }
                             else
                             {
-                                Size sizeTitle = g.MeasureText(config.Title, fontTitle, wwt), sizeContent = g.MeasureText(content, Font, wp - cpaddingx2);
-                                h = sizeTitle.Height + gap + sizeContent.Height + butt_h + cpaddingy2;
-
+                                int icon_size_x = (int)(icon_size * 0.54F), ww = wp - (icon_size + icon_size_x) - cpaddingx2, h,
+                                wwt = ww - (config.CloseIcon ? icon_size : 0);
+                                var sizeTitle = g.MeasureText(config.Title, fontTitle, wwt);
                                 rectTitle = new Rectangle(paddingx + icon_size + icon_size_x, paddingy, wwt, sizeTitle.Height + gap);
-                                rectContent = new Rectangle(paddingx + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
+                                rectIcon = new Rectangle(paddingx, rectTitle.Y + (rectTitle.Height - icon_size) / 2, icon_size, icon_size);
+                                if (config.UseIconPadding)
+                                {
+                                    wp = ww + cpaddingx2;
+                                    int has_y = paddingy + sizeTitle.Height + gap + cpaddingy, h_temp = 0;
+                                    foreach (var txt in list)
+                                    {
+                                        var sizeContent = g.MeasureText(txt.Text, txt.Font ?? Font, ww);
+                                        int txt_h = sizeContent.Height + (int)(txt.Gap * Dpi);
+                                        texts.Add(new Rectangle(rectTitle.X + cpaddingx, has_y, ww, txt_h));
+                                        has_y += txt_h;
+                                        h_temp += txt_h;
+                                    }
+                                    h = sizeTitle.Height + gap + h_temp + butt_h + cpaddingy2;
+                                    rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, ww, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
+                                }
+                                else
+                                {
+                                    int has_y = paddingy + sizeTitle.Height + gap + cpaddingy, h_temp = 0;
+                                    foreach (var txt in list)
+                                    {
+                                        var sizeContent = g.MeasureText(txt.Text, txt.Font ?? Font, wp - cpaddingx2);
+                                        int txt_h = sizeContent.Height + (int)(txt.Gap * Dpi);
+                                        texts.Add(new Rectangle(paddingx + cpaddingx, has_y, wp - cpaddingx2, txt_h));
+                                        has_y += txt_h;
+                                        h_temp += txt_h;
+                                    }
+                                    h = sizeTitle.Height + gap + h_temp + butt_h + cpaddingy2;
+                                    rectContent = new Rectangle(paddingx + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
+                                }
+                                Size = new Size(w, h + paddingy * 2);
                             }
-                            rectIcon = new Rectangle(paddingx, rectTitle.Y + (rectTitle.Height - icon_size) / 2, icon_size, icon_size);
-                            Size = new Size(w, h + paddingy * 2);
+                            if (config.CloseIcon) rect_close = new Rectangle(rectTitle.Right, rectTitle.Y, icon_size, icon_size);
+                            return texts.ToArray();
                         }
-                        if (config.CloseIcon) rect_close = new Rectangle(rectTitle.Right, rectTitle.Y, icon_size, icon_size);
+                        else
+                        {
+                            var content = config.Content.ToString();
+                            w = config.Width.HasValue ? (int)Math.Round(config.Width.Value * Dpi) : AutoWidth(g, icon_size, paddingx, cpaddingx2, content);
+                            wp = w - paddingx * 2;
+                            if (_config.Icon == TType.None && _config.IconCustom == null)
+                            {
+                                int wwt = wp - cpaddingx2 - (config.CloseIcon ? icon_size : 0);
+                                Size sizeTitle = g.MeasureText(config.Title, fontTitle, wwt), sizeContent = g.MeasureText(content, Font, wp - cpaddingx2);
+                                int h = sizeTitle.Height + gap + sizeContent.Height + butt_h + cpaddingy2;
+
+                                rectTitle = new Rectangle(paddingx, paddingy, wwt, sizeTitle.Height + gap);
+                                rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
+
+                                Size = new Size(w, h + paddingy * 2);
+                            }
+                            else
+                            {
+                                int icon_size_x = (int)(icon_size * 0.54F), ww = wp - (icon_size + icon_size_x) - cpaddingx2, h,
+                                wwt = ww - (config.CloseIcon ? icon_size : 0);
+                                if (config.UseIconPadding)
+                                {
+                                    wp = ww + cpaddingx2;
+                                    Size sizeTitle = g.MeasureText(config.Title, fontTitle, wwt), sizeContent = g.MeasureText(content, Font, ww);
+                                    h = sizeTitle.Height + gap + sizeContent.Height + butt_h + cpaddingy2;
+
+                                    rectTitle = new Rectangle(paddingx + icon_size + icon_size_x, paddingy, wwt, sizeTitle.Height + gap);
+                                    rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, ww, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
+                                }
+                                else
+                                {
+                                    Size sizeTitle = g.MeasureText(config.Title, fontTitle, wwt), sizeContent = g.MeasureText(content, Font, wp - cpaddingx2);
+                                    h = sizeTitle.Height + gap + sizeContent.Height + butt_h + cpaddingy2;
+
+                                    rectTitle = new Rectangle(paddingx + icon_size + icon_size_x, paddingy, wwt, sizeTitle.Height + gap);
+                                    rectContent = new Rectangle(paddingx + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
+                                }
+                                rectIcon = new Rectangle(paddingx, rectTitle.Y + (rectTitle.Height - icon_size) / 2, icon_size, icon_size);
+                                Size = new Size(w, h + paddingy * 2);
+                            }
+                            if (config.CloseIcon) rect_close = new Rectangle(rectTitle.Right, rectTitle.Y, icon_size, icon_size);
+                        }
                     }
                     return new Rectangle[0];
                 }
@@ -404,6 +401,44 @@ namespace AntdUI
         }
 
         protected override void OnFontChanged(EventArgs e) => Font = fontme;
+
+        /// <summary>
+        /// 计算内容自适应宽度（返回物理像素，已包含内外边距与图标区域）
+        /// </summary>
+        /// <param name="g">测量画布</param>
+        /// <param name="icon_size">图标大小</param>
+        /// <param name="paddingx">外边距（水平）</param>
+        /// <param name="cpaddingx2">内容边距（水平）*2</param>
+        /// <param name="list">文本</param>
+        int AutoWidth(Canvas g, int icon_size, int paddingx, int cpaddingx2, IList<Modal.TextLine> list)
+        {
+            int content_width = 0;
+            foreach (var txt in list)
+            {
+                int width = g.MeasureText(txt.Text, txt.Font ?? Font).Width;
+                if (width > content_width) content_width = width;
+            }
+            int w = content_width + paddingx * 2 + cpaddingx2;
+            // 有图标且内容避让图标时，需要加上图标所占宽度
+            if ((config.Icon != TType.None || config.IconCustom != null) && config.UseIconPadding) w += icon_size + (int)(icon_size * 0.54F);
+            return w;
+        }
+
+        /// <summary>
+        /// 计算内容自适应宽度（返回物理像素，已包含内外边距与图标区域）
+        /// </summary>
+        /// <param name="g">测量画布</param>
+        /// <param name="icon_size">图标大小</param>
+        /// <param name="paddingx">外边距（水平）</param>
+        /// <param name="cpaddingx2">内容边距（水平）*2</param>
+        /// <param name="text">文本</param>
+        int AutoWidth(Canvas g, int icon_size, int paddingx, int cpaddingx2, string text)
+        {
+            int content_width = g.MeasureText(text, Font).Width, w = content_width + paddingx * 2 + cpaddingx2;
+            // 有图标且内容避让图标时，需要加上图标所占宽度
+            if ((config.Icon != TType.None || config.IconCustom != null) && config.UseIconPadding) w += icon_size + (int)(icon_size * 0.54F);
+            return w;
+        }
 
         bool isTop = false;
 
@@ -630,7 +665,10 @@ namespace AntdUI
                     {
                         result = config.OnOkAsync == null ? (config.OnOk?.Invoke(config) ?? false) : config.OnOkAsync(config).Result;
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        if (Config.ApplicationThreadException) ex.Throw();
+                    }
                     if (result && IsHandleCreated && !IsDisposed) DialogResult = DialogResult.OK;
                 }
                 else
@@ -650,7 +688,7 @@ namespace AntdUI
                         {
                             result = config.OnOkAsync == null ? (config.OnOk?.Invoke(config) ?? false) : config.OnOkAsync(config).Result;
                         }
-                        catch { }
+                        catch (Exception ex) { RaiseCallbackError(ex); }
                         isclose = true;
                         btn_ok.Loading = false;
                         // 等待窗口关闭
@@ -674,6 +712,19 @@ namespace AntdUI
                         }
                     });
                 }
+            }
+        }
+
+        /// <summary>
+        /// 回调异常交回 UI 线程重抛，走 Application.ThreadException 全局处理。
+        /// 后台线程直接抛只会被 Task 吞掉，不会进全局处理。
+        /// </summary>
+        void RaiseCallbackError(Exception ex)
+        {
+            if (Config.ApplicationThreadException)
+            {
+                try { BeginInvoke(() => ex.Throw()); }
+                catch { }
             }
         }
 

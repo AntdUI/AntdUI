@@ -41,6 +41,7 @@ namespace AntdUI
             AutoWidth = control.ListAutoWidth;
             ItemOS = items;
             sf = Helper.SF(control.DropDownTextAlign);
+            SubLayeredLevel.InitLevel(control);
 
             if (Dpi == 1F) Radius = control.radius;
             else
@@ -77,6 +78,7 @@ namespace AntdUI
             AutoWidth = true;
             ItemOS = items;
             sf = Helper.SF(control.DropDownTextAlign);
+            SubLayeredLevel.SetLevel(control, select_x);
 
             Radius = radius;
             ArrowSize = arrowSize;
@@ -109,7 +111,7 @@ namespace AntdUI
             {
                 if (keys == Keys.Escape)
                 {
-                    IClose();
+                    ISClose();
                     return true;
                 }
                 if (nodata) return false;
@@ -123,36 +125,74 @@ namespace AntdUI
                 }
                 else if (keys == Keys.Up)
                 {
-                    hoveindex--;
-                    if (hoveindex < 0) hoveindex = Items.Count - 1;
-                    while (!Items[hoveindex].SID)
-                    {
-                        hoveindex--;
-                        if (hoveindex < 0) hoveindex = Items.Count - 1;
-                    }
-                    foreach (var it in Items) it.Hover = false;
-                    FocusItem(Items[hoveindex]);
+                    SetHoverIndex(MoveHover(-1));
                     return true;
                 }
                 else if (keys == Keys.Down)
                 {
-                    if (hoveindex == -1) hoveindex = 0;
-                    else
-                    {
-                        hoveindex++;
-                        if (hoveindex > Items.Count - 1) hoveindex = 0;
-                        while (!Items[hoveindex].SID)
-                        {
-                            hoveindex++;
-                            if (hoveindex > Items.Count - 1) hoveindex = 0;
-                        }
-                    }
-                    foreach (var it in Items) it.Hover = false;
-                    FocusItem(Items[hoveindex]);
+                    SetHoverIndex(MoveHover(1));
                     return true;
+                }
+                else if (keys == Keys.Left)
+                {
+                    // 返回上级浮层
+                    if (select_x > 0)
+                    {
+                        ISClose();
+                        return true;
+                    }
+                }
+                else if (keys == Keys.Right)
+                {
+                    // 进入下级浮层
+                    if (hoveindex > -1)
+                    {
+                        var it = Items[hoveindex];
+                        if (it.Sub != null && it.Sub.Count > 0)
+                        {
+                            subForm?.IClose();
+                            subForm = null;
+                            OpenDown(it, it.Sub);
+                        }
+                        return true;
+                    }
                 }
                 return false;
             };
+        }
+        public override bool ICANKEYS => SubLayeredLevel.IsActive(PARENT, select_x);
+        void ISClose()
+        {
+            IClose();
+            SubLayeredLevel.SetLevel(PARENT, select_x - 1);
+        }
+
+        /// <summary>
+        /// 键盘移动悬浮项（跳过分组标题/分割线等不可选中行）
+        /// </summary>
+        /// <param name="dir">-1 上移，1 下移</param>
+        int MoveHover(int dir)
+        {
+            int count = Items.Count;
+            if (count == 0) return -1;
+            int index = hoveindex, err = 0;
+            while (true)
+            {
+                index += dir;
+                if (index < 0) index = count - 1;
+                else if (index > count - 1) index = 0;
+                if (Items[index].SID) return index;
+                err++;
+                if (err > count) return -1;
+            }
+        }
+
+        void SetHoverIndex(int index)
+        {
+            if (index < 0 || index > Items.Count - 1 || index == hoveindex) return;
+            hoveindex = index;
+            foreach (var it in Items) it.Hover = false;
+            FocusItem(Items[index]);
         }
 
         void InitKeyboardSelection()
@@ -177,6 +217,11 @@ namespace AntdUI
         public override string name => nameof(AntdUI.Select);
         string cname;
 
+        /// <summary>
+        /// 当前浮层所在层级（0 = 首层），与 <see cref="SubLayeredLevel"/> 配合实现多层级键盘联动
+        /// </summary>
+        int select_x = 0;
+
         int ArrowSize = 8;
         ScrollBar ScrollBar;
         bool nodata = false;
@@ -184,7 +229,7 @@ namespace AntdUI
         public ILayeredForm? SubForm() => subForm;
         LayeredFormSelectMultipleCheck? subForm;
         public override bool EnableSafetyTriangleZone => true;
-        public override Rectangle? OnSafetyTriangleZone(int x, int y) => subForm?.TargetRect;
+        public override Rectangle? OnSafetyTriangleZone => subForm?.TargetRect;
 
         #endregion
 
@@ -536,7 +581,7 @@ namespace AntdUI
                 int w = width;
                 if (autoWidth) w = (int)(g.MeasureText(Localization.Get("NoData", "暂无数据"), FontMe).Width * 1.6F);
                 if (init) tmpW = w;
-                if (DropNoMatchClose) IClose();
+                if (DropNoMatchClose) ISClose();
                 else SetSize(w, text_height * 5);
                 return new List<ObjectItemCheck>(0);
             }
@@ -632,7 +677,6 @@ namespace AntdUI
 
         #region 鼠标
 
-        internal int select_x = 0;
         int hoveindex = -1, hoveindexold = -1;
         bool down = false;
         protected override void OnMouseDown(MouseButtons button, int clicks, int x, int y, int delta)
@@ -647,6 +691,8 @@ namespace AntdUI
         {
             if (ScrollBar.MouseMove(x, y) && OnTouchMove(x, y))
             {
+                // 鼠标进入本级：键盘活动层级跟随鼠标
+                SubLayeredLevel.SetLevel(PARENT, select_x);
                 hoveindex = -1;
                 int count = 0, hand = 0, sy = ScrollBar.Value;
                 for (int i = 0; i < Items.Count; i++)
@@ -672,7 +718,6 @@ namespace AntdUI
             subForm = null;
             if (hoveindex > -1)
             {
-                if (PARENT is SelectMultiple select) select.select_x = select_x;
                 var it = Items[hoveindex];
                 if (it.Sub != null && it.Sub.Count > 0 && PARENT != null) OpenDown(it, it.Sub);
             }

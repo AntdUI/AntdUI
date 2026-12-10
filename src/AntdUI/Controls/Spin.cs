@@ -443,6 +443,11 @@ namespace AntdUI
                         error?.Invoke(e);
                     }
                     catch { }
+                    if (AntdUI.Config.ApplicationThreadException)
+                    {
+                        try { frm.BeginInvoke(() => ex.Throw()); }
+                        catch { }
+                    }
                 }
                 if (frm.IsDisposed) return;
                 try
@@ -561,6 +566,11 @@ namespace AntdUI
                         error?.Invoke(e);
                     }
                     catch { }
+                    if (AntdUI.Config.ApplicationThreadException)
+                    {
+                        try { frm.BeginInvoke(() => ex.Throw()); }
+                        catch { }
+                    }
                 }
                 if (frm.IsDisposed) return;
                 try

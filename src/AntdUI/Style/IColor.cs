@@ -54,7 +54,6 @@ namespace AntdUI.Theme
         /// 设置品牌色
         /// </summary>
         /// <param name="primary">品牌色</param>
-        [System.Obsolete("use Style.SetPrimary")]
         public void SetPrimary(Color primary) => Style.SetPrimary(primary);
 
         /// <summary>
@@ -91,7 +90,6 @@ namespace AntdUI.Theme
         /// 设置成功色
         /// </summary>
         /// <param name="success">成功色</param>
-        [System.Obsolete("use Style.SetSuccess")]
         public void SetSuccess(Color success) => Style.SetSuccess(success);
 
         /// <summary>
@@ -128,7 +126,6 @@ namespace AntdUI.Theme
         /// 设置警戒色
         /// </summary>
         /// <param name="warning">警戒色</param>
-        [System.Obsolete("use Style.SetWarning")]
         public void SetWarning(Color warning) => Style.SetWarning(warning);
 
         /// <summary>
@@ -165,7 +162,6 @@ namespace AntdUI.Theme
         /// 设置错误色
         /// </summary>
         /// <param name="error">错误色</param>
-        [System.Obsolete("use Style.SetError")]
         public void SetError(Color error) => Style.SetError(error);
 
         /// <summary>
@@ -202,7 +198,6 @@ namespace AntdUI.Theme
         /// 设置信息色
         /// </summary>
         /// <param name="info">信息色</param>
-        [System.Obsolete("use Style.SetInfo")]
         public void SetInfo(Color info) => Style.SetInfo(info);
 
         /// <summary>

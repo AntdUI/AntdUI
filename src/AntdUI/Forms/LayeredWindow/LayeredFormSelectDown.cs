@@ -44,6 +44,7 @@ namespace AntdUI
             AutoWidth = control.ListAutoWidth;
             ItemOS = new ItemIndex(items);
             sf = Helper.SF(control.DropDownTextAlign) | FormatFlags.NoWrap;
+            SubLayeredLevel.InitLevel(control);
 
             if (Dpi == 1F) Radius = control.DropDownRadius ?? control.radius;
             else
@@ -73,6 +74,7 @@ namespace AntdUI
             AutoWidth = control.ListAutoWidth;
             ItemOS = new ItemIndex(items);
             sf = Helper.SF(control.DropDownTextAlign) | FormatFlags.NoWrap;
+            SubLayeredLevel.InitLevel(control);
 
             float dpi = Dpi;
             if (dpi == 1F) Radius = control.DropDownRadius ?? control.Radius;
@@ -188,6 +190,7 @@ namespace AntdUI
             MaxCount = maxcount;
             ItemOS = new ItemIndex(items);
             sf = Helper.SF(control.DropDownTextAlign) | FormatFlags.NoWrap;
+            SubLayeredLevel.SetLevel(control, select_x);
 
             Radius = radius;
             ArrowSize = arrowSize;
@@ -218,6 +221,7 @@ namespace AntdUI
             MaxCount = maxcount;
             ItemOS = new ItemIndex(items);
             sf = Helper.SF(control.DropDownTextAlign) | FormatFlags.NoWrap;
+            SubLayeredLevel.SetLevel(control, select_x);
 
             Radius = radius;
             ArrowSize = arrowSize;
@@ -269,72 +273,69 @@ namespace AntdUI
             if (OS.Win7OrLower && ScrollBar.ShowY) Select();
             KeyCall = keys =>
             {
-                int _select_x = -1;
-                if (PARENT is Select select) _select_x = select.select_x;
-                else if (PARENT is Dropdown dropdown) _select_x = dropdown.select_x;
-                if (select_x == _select_x)
+                if (keys == Keys.Escape)
                 {
-                    if (keys == Keys.Escape)
+                    ISClose();
+                    return true;
+                }
+                if (nodata) return false;
+                if (keys == Keys.Enter)
+                {
+                    if (hoveindex > -1)
                     {
-                        IClose();
+                        var it = Items[hoveindex];
+                        if (it.SID && OnClick(it)) return true;
+                    }
+                }
+                else if (keys == Keys.Up)
+                {
+                    int tmp = IMouseWheel(1);
+                    if (tmp == hoveindex) return true;
+                    hoveindex = tmp;
+                    foreach (var it in Items) it.Hover = false;
+                    FocusItem(Items[hoveindex]);
+                    return true;
+                }
+                else if (keys == Keys.Down)
+                {
+                    int tmp = IMouseWheel(-1);
+                    if (tmp == hoveindex) return true;
+                    hoveindex = tmp;
+                    foreach (var it in Items) it.Hover = false;
+                    FocusItem(Items[hoveindex]);
+                    return true;
+                }
+                else if (keys == Keys.Left)
+                {
+                    // 返回上级浮层
+                    if (select_x > 0)
+                    {
+                        ISClose();
                         return true;
                     }
-                    if (nodata) return false;
-                    if (keys == Keys.Enter)
+                }
+                else if (keys == Keys.Right)
+                {
+                    if (hoveindex > -1)
                     {
-                        if (hoveindex > -1)
+                        var it = Items[hoveindex];
+                        if (it.Sub != null && it.Sub.Count > 0)
                         {
-                            var it = Items[hoveindex];
-                            if (it.SID && OnClick(it)) return true;
+                            subForm?.IClose();
+                            subForm = null;
+                            OpenDown(it, it.Sub, 0);
                         }
-                    }
-                    else if (keys == Keys.Up)
-                    {
-                        int tmp = IMouseWheel(1);
-                        if (tmp == hoveindex) return true;
-                        hoveindex = tmp;
-                        foreach (var it in Items) it.Hover = false;
-                        FocusItem(Items[hoveindex]);
                         return true;
-                    }
-                    else if (keys == Keys.Down)
-                    {
-                        int tmp = IMouseWheel(-1);
-                        if (tmp == hoveindex) return true;
-                        hoveindex = tmp;
-                        foreach (var it in Items) it.Hover = false;
-                        FocusItem(Items[hoveindex]);
-                        return true;
-                    }
-                    else if (keys == Keys.Left)
-                    {
-                        if (_select_x > 0)
-                        {
-                            if (PARENT is Select select2) select2.select_x--;
-                            else if (PARENT is Dropdown dropdown2) dropdown2.select_x--;
-                            IClose();
-                            return true;
-                        }
-                    }
-                    else if (keys == Keys.Right)
-                    {
-                        if (hoveindex > -1)
-                        {
-                            var it = Items[hoveindex];
-                            if (it.Sub != null && it.Sub.Count > 0)
-                            {
-                                subForm?.IClose();
-                                subForm = null;
-                                OpenDown(it, it.Sub, 0);
-                                if (PARENT is Select select2) select2.select_x++;
-                                else if (PARENT is Dropdown dropdown2) dropdown2.select_x++;
-                            }
-                            return true;
-                        }
                     }
                 }
                 return false;
             };
+        }
+        public override bool ICANKEYS => SubLayeredLevel.IsActive(PARENT!, select_x);
+        void ISClose()
+        {
+            IClose();
+            SubLayeredLevel.SetLevel(PARENT!, select_x - 1);
         }
 
         void InitKeyboardSelection()
@@ -393,7 +394,7 @@ namespace AntdUI
         public ILayeredForm? SubForm() => subForm;
         LayeredFormSelectDown? subForm;
         public override bool EnableSafetyTriangleZone => true;
-        public override Rectangle? OnSafetyTriangleZone(int x, int y) => subForm?.TargetRect;
+        public override Rectangle? OnSafetyTriangleZone => subForm?.TargetRect;
 
         #endregion
 
@@ -674,7 +675,7 @@ namespace AntdUI
                     var tr = TargetRect;
                     SetLocationY(tr.Y - (h - (tr.Height - shadow2)));
                 }
-                if (DropNoMatchClose) IClose();
+                if (DropNoMatchClose) ISClose();
                 else SetSize(w, h);
                 return new List<ObjectItem>(0);
             }
@@ -865,6 +866,7 @@ namespace AntdUI
         {
             if (ScrollBar.MouseMove(x, y) && OnTouchMove(x, y))
             {
+                SubLayeredLevel.SetLevel(PARENT!, select_x);
                 hoveindex = -1;
                 int count = 0, hand = 0, sy = ScrollBar.Value;
                 if (CloseIcon)
@@ -937,8 +939,6 @@ namespace AntdUI
             subForm = null;
             if (hoveindex > -1)
             {
-                if (PARENT is Select select) select.select_x = select_x;
-                else if (PARENT is Dropdown dropdown) dropdown.select_x = select_x;
                 var it = Items[hoveindex];
                 if (it.Sub != null && it.Sub.Count > 0 && PARENT != null) OpenDown(it, it.Sub);
             }
@@ -958,7 +958,7 @@ namespace AntdUI
                         {
                             if (it.RectClose.Contains(x, y + sy) && PARENT is Select select && select.DropDownClose(it.Tag))
                             {
-                                IClose();
+                                ISClose();
                                 return;
                             }
                             else if (OnClick(it)) return;
@@ -1032,6 +1032,10 @@ namespace AntdUI
         void CloseSub()
         {
             IClose();
+            CloseSubCore();
+        }
+        void CloseSubCore()
+        {
             var item = this;
             while (item.lay is LayeredFormSelectDown form)
             {
@@ -1042,16 +1046,7 @@ namespace AntdUI
         }
         public override void IClosing()
         {
-            if (select_x == 0)
-            {
-                var item = this;
-                while (item.lay is LayeredFormSelectDown form)
-                {
-                    if (item == form) return;
-                    form.IClose();
-                    item = form;
-                }
-            }
+            if (select_x == 0) CloseSubCore();
         }
 
         protected override void OnMouseLeave(EventArgs e)

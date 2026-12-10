@@ -445,20 +445,20 @@ namespace AntdUI
                         int height = rectButtons.Height - (btn.SwitchMode ? 12 : gapW);
                         int space = (rectButtons.Height - height) / 2;
                         bx -= space;
-                        int? width = btn.Width;
-                        if (width == null)
+                        int width;
+                        if (btn.Width.HasValue) width = (int)(btn.Width.Value * Dpi);
+                        else
                         {
                             bool emptyIcon = string.IsNullOrEmpty(btn.IconSvg) && btn.Icon == null;
                             string? text = btn.SwitchMode ? (btn.Checked ? btn.CheckedText : btn.UnCheckedText) : btn.Text;
-
                             var size_btn = string.IsNullOrEmpty(text) ? new Size(0, 0) : g.MeasureString(text, Font);
                             width = btn.SwitchMode ? size_btn.Width * ((int)(3 * Dpi)) : (emptyIcon ? gapW : height) + (size_btn.Width > 0 ? size_btn.Width + gapW : 0);
                         }
 
                         if (width < height) width = btn.SwitchMode ? height * 4 : height;
-                        Rectangle rectItem = new Rectangle(bx - width.Value, rectButtons.Top + ((rectButtons.Height - height) / 2), width.Value, height);
+                        Rectangle rectItem = new Rectangle(bx - width, rectButtons.Top + ((rectButtons.Height - height) / 2), width, height);
                         btn.SetRect(g, rectItem, Font.Height, 0, GetIconSize(rectItem.Height));
-                        bx -= (width.Value + space);
+                        bx -= (width + space);
                     }
                 }
             }
@@ -848,7 +848,7 @@ namespace AntdUI
                                     float wave = (btn.WaveSize * Dpi / 2), wave2 = wave * 2;
                                     using (var path_focus = new RectangleF(rect_read.X - wave, rect_read.Y - wave, rect_read.Width + wave2, rect_read.Height + wave2).RoundPath(0, TShape.Round))
                                     {
-                                        g.Draw(Colour.PrimaryBorder.Get(ColorScheme, nameof(Switch), Name), wave, path_focus);
+                                        g.DrawBorder(Colour.PrimaryBorder.Get(ColorScheme, nameof(Switch), Name), wave, path_focus);
                                     }
                                 }
                                 using (var brush = new SolidBrush(Colour.TextQuaternary.Get(ColorScheme, nameof(Switch), Name)))

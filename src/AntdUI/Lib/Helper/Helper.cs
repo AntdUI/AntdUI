@@ -1049,6 +1049,15 @@ namespace AntdUI
             if (clicks == e.Clicks) return;
             e = new MouseEventArgs(e.Button, clicks, e.X, e.Y, e.Delta);
         }
+
+        internal static void Throw(this Exception ex)
+        {
+#if NET40
+            throw ex;
+#else
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex).Throw();
+#endif
+        }
     }
 
     internal class AnchorDock

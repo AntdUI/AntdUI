@@ -1044,16 +1044,6 @@ namespace AntdUI
         [Description("使用默认右键菜单"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(true)]
         public bool UseContextMenu { get; set; } = true;
 
-        /// <summary>
-        /// 焦点离开清空选中
-        /// </summary>
-        [Obsolete("use HideSelection"), Description("焦点离开清空选中"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(true)]
-        public bool LostFocusClearSelection
-        {
-            get => HideSelection;
-            set => HideSelection = value;
-        }
-
         bool readOnly = false;
         /// <summary>
         /// 只读

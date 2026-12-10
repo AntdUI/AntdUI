@@ -4,7 +4,6 @@
 // GitHub: https://github.com/AntdUI/AntdUI
 // GitCode: https://gitcode.com/AntdUI/AntdUI
 
-using System;
 using System.Drawing;
 
 namespace AntdUI
@@ -16,9 +15,6 @@ namespace AntdUI
             if (rect.Width > 0 && rect.Height > 0) return SvgToBmp(svg, rect.Width, rect.Height, color);
             return null;
         }
-
-        [Obsolete("use DrawSvg")]
-        public static bool GetImgExtend(this Canvas g, string svg, Rectangle rect, Color? color = null) => g.Svg(svg, rect, color);
 
         /// <summary>
         /// SVG转图片
