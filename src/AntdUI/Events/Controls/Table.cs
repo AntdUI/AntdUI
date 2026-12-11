@@ -304,10 +304,70 @@ namespace AntdUI
     }
 
     #endregion
+    #region 行列拖拽
+    public class DraggingEventArgsBase : EventArgs
+    {
+        internal DraggingEventArgsBase(int indexOrigin)
+        {
+            IndexOrigin = indexOrigin;
+        }
+        /// <summary>
+        /// 是否取消拖放
+        /// </summary>
+        public bool Cancel { set; get; }
+        /// <summary>
+        /// 初始行/列的位置
+        /// </summary>
+        public int IndexOrigin { get; private set; }
+    }
+    public class RowBeginDraggingEventArgs : DraggingEventArgsBase
+    {
+        public RowBeginDraggingEventArgs(object record, int indexOrigin) : base(indexOrigin)
+        {
+            Record = record;
+        }
+        /// <summary>
+        /// 原始行数据
+        /// </summary>
+        public object Record { get; private set; }
+    }
+    public class RowEndDraggingEventArgs : RowBeginDraggingEventArgs
+    {
+        public RowEndDraggingEventArgs(object record, int indexOrigin, int indexNew) : base(record, indexOrigin)
+        {
+            IndexNew = indexNew;
+        }
+        /// <summary>
+        /// 新行的位置
+        /// </summary>
+        public int IndexNew { get; private set; }
+    }
+    public class ColumnBeginDraggingEventArgs : DraggingEventArgsBase
+    {
+        public ColumnBeginDraggingEventArgs(int indexOrigin, Column column) : base(indexOrigin)
+        {
+            Column = column;
+        }
+        /// <summary>
+        /// 拖拽列
+        /// </summary>
+        public AntdUI.Column Column { get; private set; }
+    }
+    public class ColumnEndDraggingEventArgs : ColumnBeginDraggingEventArgs
+    {
+        public ColumnEndDraggingEventArgs(int indexOrigin, int indexNew, Column column) : base(indexOrigin, column)
+        {
+            IndexNew = indexNew;
+        }
+        /// <summary>
+        /// 新列的位置
+        /// </summary>
+        public int IndexNew { get; private set; }
+    }
+    #endregion
+#region 绘制
 
-    #region 绘制
-
-    public class TablePaintEventArgs : EventArgs
+public class TablePaintEventArgs : EventArgs
     {
         public TablePaintEventArgs(Canvas canvas, Rectangle rect, Rectangle rectreal, object record, RowType rowType, int rowIndex, int index, Column column)
         {

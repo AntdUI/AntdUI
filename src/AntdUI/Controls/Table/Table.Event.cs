@@ -446,6 +446,31 @@ namespace AntdUI
         [Description("自定义排序"), Category(nameof(CategoryAttribute.Behavior))]
         public event Comparison<string>? CustomSort;
 
+        public delegate void RowBeginDraggingEventHandler(object sender, RowBeginDraggingEventArgs e);
+        public delegate void RowEndDraggingEventHandler(object sender, RowEndDraggingEventArgs e);
+        public delegate void ColumnBeginDraggingEventHandler(object sender, ColumnBeginDraggingEventArgs e);
+        public delegate void ColumnEndDraggingEventHandler(object sender, ColumnEndDraggingEventArgs e);
+        /// <summary>
+        /// 行拖拽新位置前事件
+        /// </summary>
+        [Description("行拖拽新位置前事件"), Category(nameof(CategoryAttribute.Behavior))]
+        public event RowBeginDraggingEventHandler? RowBeginDragging;    
+        /// <summary>
+        /// 行拖拽新位置后事件
+        /// </summary>
+        [Description("行拖拽新位置后事件"), Category(nameof(CategoryAttribute.Behavior))]
+        public event RowEndDraggingEventHandler? RowEndDragging;
+        /// <summary>
+        /// 列拖拽新位置前事件
+        /// </summary>
+        [Description("列拖拽新位置前事件"), Category(nameof(CategoryAttribute.Behavior))]
+        public event ColumnBeginDraggingEventHandler? ColumnBeginDragging;
+        /// <summary>
+        /// 列拖拽新位置后事件
+        /// </summary>
+        [Description("列拖拽新位置后事件"), Category(nameof(CategoryAttribute.Behavior))]
+        public event ColumnEndDraggingEventHandler? ColumnEndDragging;
+
         #endregion
 
         /// <summary>

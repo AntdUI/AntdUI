@@ -79,7 +79,13 @@ namespace AntdUI
                                 (db.col.Filter != null && cellColumn.rect_filter_full.Contains(db.x - db.offset_x, db.y - db.offset_xi)))) return;
                             if (ColumnDragSort && db.col.DragSort)
                             {
-                                dragHeader = new DragHeader(e.X, e.Y, db.col.INDEX_REAL, e.X);
+                                if (ColumnBeginDragging != null)
+                                {
+                                    ColumnBeginDraggingEventArgs dragArgs = new ColumnBeginDraggingEventArgs(db.i_cel, db.cell.COLUMN);
+                                    ColumnBeginDragging(this, dragArgs);
+                                    if (dragArgs.Cancel) return;
+                                }
+                                dragHeader = new DragHeader(e.X, e.Y, db.col.INDEX_REAL, e.X) { db = db };
                                 return;
                             }
                         }
@@ -87,7 +93,13 @@ namespace AntdUI
                         {
                             if (db.col is ColumnSort sort && db.cell.CONTAIN_REAL(db.x, db.y))
                             {
-                                dragBody = new DragHeader(e.X, e.Y, db.cell.ROW.INDEX, e.Y);
+                                if (RowBeginDragging != null)
+                                {
+                                    RowBeginDraggingEventArgs dragArgs = new RowBeginDraggingEventArgs(db.cell.ROW.RECORD, db.i_row);
+                                    RowBeginDragging(this, dragArgs);
+                                    if (dragArgs.Cancel) return;
+                                }
+                                dragBody = new DragHeader(e.X, e.Y, db.cell.ROW.INDEX, e.Y) { db = db };
                                 return;
                             }
                             if (db.cell.ROW.CanExpand && db.cell.ROW.RectExpand.Contains(db.x, db.y))
@@ -212,6 +224,18 @@ namespace AntdUI
 
                     int sourceIndex = sortHeader.IndexOf(dragHeader.i), targetIndex = sortHeader.IndexOf(dragHeader.im);
                     int sourceRealIndex = sortHeader[sourceIndex];
+                    if (ColumnEndDragging != null)
+                    {
+                        ColumnEndDraggingEventArgs dragArg = new ColumnEndDraggingEventArgs(dragHeader.i, targetIndex, dragHeader.db.cell.COLUMN);
+                        ColumnEndDragging(this, dragArg);
+                        if (dragArg.Cancel)
+                        {
+                            dragHeader = null;
+                            Invalidate();
+                            OnTouchCancel();
+                            return;
+                        }
+                    }
                     if (ColumnIndexChanging != null)
                     {
                         TableColumnIndexChangingEventArgs arg = new TableColumnIndexChangingEventArgs(sourceIndex, sourceRealIndex, targetIndex);
@@ -259,6 +283,18 @@ namespace AntdUI
                             dim = it.INDEX_REAL;
                         }
                         if (dragBody.i == it.INDEX) di = it.INDEX_REAL;
+                    }
+                    if (RowEndDragging != null)
+                    {
+                        RowEndDraggingEventArgs dragArg = new RowEndDraggingEventArgs(dragBody.db.cell.ROW.RECORD, dragBody.i, dim);
+                        RowEndDragging(this, dragArg);
+                        if (dragArg.Cancel)
+                        {
+                            dragBody = null;
+                            Invalidate();
+                            OnTouchCancel();
+                            return;
+                        }
                     }
                     if (dim == di)
                     {
