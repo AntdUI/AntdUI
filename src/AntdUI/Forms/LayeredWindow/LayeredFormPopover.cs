@@ -15,7 +15,7 @@ namespace AntdUI
 {
     internal class LayeredFormPopover : ILayeredShadowFormOpacity
     {
-        Popover.Config config;
+        internal Popover.Config config;
         Form? form;
 
         int ArrowSize = 8;

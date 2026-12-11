@@ -87,8 +87,11 @@ namespace AntdUI
             else msg = WM_LBUTTONUP;
 
             // 按键状态按真实鼠标给：wParam 是 pointerId，不能直接透传
-            IntPtr wparam = down ? (IntPtr)MK_LBUTTON : IntPtr.Zero;
-            IntPtr lparam = (IntPtr)(((client.Y & 0xFFFF) << 16) | (client.X & 0xFFFF));
+#if NET40 || NET46 || NET48 || NET6_0
+            IntPtr wparam = down ? (IntPtr)MK_LBUTTON : IntPtr.Zero, lparam = (IntPtr)(((client.Y & 0xFFFF) << 16) | (client.X & 0xFFFF));
+#else
+            IntPtr wparam = down ? MK_LBUTTON : IntPtr.Zero, lparam = ((client.Y & 0xFFFF) << 16) | (client.X & 0xFFFF);
+#endif
             return Win32.User32.PostMessage(m.HWnd, (uint)msg, wparam, lparam);
         }
 

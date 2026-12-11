@@ -144,6 +144,7 @@ namespace AntdUI
                         new Point(x2, y2 + rect.Value.Height)
                     };
                 }
+                else SafetyTriangleZone = null;
                 if (ret) return;
             }
             OnMouseMove(e.Button, e.Clicks, x, y, e.Delta);
@@ -339,6 +340,7 @@ namespace AntdUI
                         new Point(x2, y2 + rect.Value.Height)
                     };
                 }
+                else SafetyTriangleZone = null;
                 if (ret) return;
             }
             OnMouseMove(e.Button, e.Clicks, x, y, e.Delta);

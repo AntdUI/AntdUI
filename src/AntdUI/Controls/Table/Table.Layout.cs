@@ -434,7 +434,7 @@ namespace AntdUI
                                 {
                                     var it = row.cells[i];
                                     read_width_cell.TryGetValue(i, out var autoWidth);
-                                    MoveHeaders.Add(new MoveHeader(moveheaders_dir, new Rectangle(it.RECT.Right - split_move2, rect.Y, split_move, it.RECT.Height), i, it.RECT.Width, it.MinWidth, autoWidth));
+                                    MoveHeaders.Add(new MoveHeader(moveheaders_dir, new Rectangle(it.RECT.Right - split_move2, rect.Y, split_move, it.RECT.Height), i, it.RECT.Width, it.MinWidth, autoWidth, it.COLUMN));
                                 }
                             }
                             if (bordered)

@@ -79,13 +79,7 @@ namespace AntdUI
                                 (db.col.Filter != null && cellColumn.rect_filter_full.Contains(db.x - db.offset_x, db.y - db.offset_xi)))) return;
                             if (ColumnDragSort && db.col.DragSort)
                             {
-                                if (ColumnBeginDragging != null)
-                                {
-                                    ColumnBeginDraggingEventArgs dragArgs = new ColumnBeginDraggingEventArgs(db.i_cel, db.cell.COLUMN);
-                                    ColumnBeginDragging(this, dragArgs);
-                                    if (dragArgs.Cancel) return;
-                                }
-                                dragHeader = new DragHeader(e.X, e.Y, db.col.INDEX_REAL, e.X) { db = db };
+                                if (OnColumnBeginDragging(db.i_cel, db.cell.COLUMN)) dragHeader = new DragHeader(e.X, e.Y, db.col.INDEX_REAL, e.X, db);
                                 return;
                             }
                         }
@@ -93,13 +87,7 @@ namespace AntdUI
                         {
                             if (db.col is ColumnSort sort && db.cell.CONTAIN_REAL(db.x, db.y))
                             {
-                                if (RowBeginDragging != null)
-                                {
-                                    RowBeginDraggingEventArgs dragArgs = new RowBeginDraggingEventArgs(db.cell.ROW.RECORD, db.i_row);
-                                    RowBeginDragging(this, dragArgs);
-                                    if (dragArgs.Cancel) return;
-                                }
-                                dragBody = new DragHeader(e.X, e.Y, db.cell.ROW.INDEX, e.Y) { db = db };
+                                if (OnRowBeginDragging(db.cell.ROW.RECORD, db.i_row)) dragBody = new DragHeader(e.X, e.Y, db.cell.ROW.INDEX, e.Y, db);
                                 return;
                             }
                             if (db.cell.ROW.CanExpand && db.cell.ROW.RectExpand.Contains(db.x, db.y))
@@ -187,6 +175,7 @@ namespace AntdUI
                     if (item.MouseDown)
                     {
                         int width = item.GetWidth(item.x, e.X);
+                        int oldWidth = item.width;
                         if (tmpcol_width.ContainsKey(item.i))
                         {
                             if (tmpcol_width[item.i] == width)
@@ -196,6 +185,7 @@ namespace AntdUI
                                 OnTouchCancel();
                                 return;
                             }
+                            oldWidth = tmpcol_width[item.i];
                             tmpcol_width[item.i] = width;
                         }
                         else tmpcol_width.Add(item.i, width);
@@ -204,6 +194,7 @@ namespace AntdUI
                         LoadLayout();
                         Invalidate();
                         OnTouchCancel();
+                        OnColumnWidthChanged(item.column, item.i, oldWidth, width);
                         return;
                     }
                 }
@@ -224,38 +215,16 @@ namespace AntdUI
 
                     int sourceIndex = sortHeader.IndexOf(dragHeader.i), targetIndex = sortHeader.IndexOf(dragHeader.im);
                     int sourceRealIndex = sortHeader[sourceIndex];
-                    if (ColumnEndDragging != null)
+                    if (OnColumnEndDragging(dragHeader.i, targetIndex, dragHeader.db!.cell.COLUMN) && OnColumnIndexChanging(sourceIndex, sourceRealIndex, targetIndex))
                     {
-                        ColumnEndDraggingEventArgs dragArg = new ColumnEndDraggingEventArgs(dragHeader.i, targetIndex, dragHeader.db.cell.COLUMN);
-                        ColumnEndDragging(this, dragArg);
-                        if (dragArg.Cancel)
-                        {
-                            dragHeader = null;
-                            Invalidate();
-                            OnTouchCancel();
-                            return;
-                        }
+                        sortHeader.RemoveAt(sourceIndex);
+                        // 调整插入位置，处理拖到最后位置的情况
+                        sortHeader.Insert(targetIndex, sourceRealIndex);
+                        SortHeader = sortHeader.ToArray();
+                        ExtractHeaderFixed();
+                        LoadLayout();
+                        OnColumnIndexChanged(sourceIndex, sourceRealIndex, targetIndex);
                     }
-                    if (ColumnIndexChanging != null)
-                    {
-                        TableColumnIndexChangingEventArgs arg = new TableColumnIndexChangingEventArgs(sourceIndex, sourceRealIndex, targetIndex);
-                        ColumnIndexChanging(this, arg);
-                        if (arg.Cancel)
-                        {
-                            Invalidate();
-                            OnTouchCancel();
-                            return;
-                        }
-                    }
-
-                    sortHeader.RemoveAt(sourceIndex);
-                    // 调整插入位置，处理拖到最后位置的情况
-                    sortHeader.Insert(targetIndex, sourceRealIndex);
-                    SortHeader = sortHeader.ToArray();
-                    ExtractHeaderFixed();
-                    LoadLayout();
-
-                    ColumnIndexChanged?.Invoke(this, new TableColumnIndexChangedEventArgs(sourceIndex, sourceRealIndex, targetIndex));
                 }
                 dragHeader = null;
                 if (hand)
@@ -284,55 +253,46 @@ namespace AntdUI
                         }
                         if (dragBody.i == it.INDEX) di = it.INDEX_REAL;
                     }
-                    if (RowEndDragging != null)
+                    if (OnRowEndDragging(dragBody.db!.cell.ROW.RECORD, dragBody.i, dim))
                     {
-                        RowEndDraggingEventArgs dragArg = new RowEndDraggingEventArgs(dragBody.db.cell.ROW.RECORD, dragBody.i, dim);
-                        RowEndDragging(this, dragArg);
-                        if (dragArg.Cancel)
+                        if (dim == di)
                         {
-                            dragBody = null;
-                            Invalidate();
-                            OnTouchCancel();
-                            return;
-                        }
-                    }
-                    if (dim == di)
-                    {
-                        var row = DragBodyTree(rows.List, dragBody);
-                        if (row != null)
-                        {
-                            int from = rows.List[dragBody.i].INDEX_REAL_KEY, to = rows.List[dragBody.im].INDEX_REAL_KEY;
-                            //var keytree = columns![row.KeyTreeINDEX].KeyTree!;
-                            //var list = ForTreeValue(GetRow(row.RECORD, keytree));
-                            //if (list != null)
-                            //{
-                            //    var temp = list[from];
-                            //    list[from] = list[to];
-                            //    list[to] = temp;
-                            //}
-                            if (OnSortRowsTree(row.RECORD, from, to) && LoadLayout()) Invalidate();
-                        }
-                    }
-                    else
-                    {
-                        SetIndex(dragBody.im);
-                        foreach (var it in rows.List)
-                        {
-                            int index = it.INDEX_REAL;
-                            if (index > -1)
+                            var row = DragBodyTree(rows.List, dragBody);
+                            if (row != null)
                             {
-                                if (index == dim)
-                                {
-                                    if (dragBody.last) sortData.Add(index);
-                                    if (sortData.Contains(di)) sortData.Remove(di);
-                                    sortData.Add(di);
-                                }
-                                if (!sortData.Contains(index)) sortData.Add(index);
+                                int from = rows.List[dragBody.i].INDEX_REAL_KEY, to = rows.List[dragBody.im].INDEX_REAL_KEY;
+                                //var keytree = columns![row.KeyTreeINDEX].KeyTree!;
+                                //var list = ForTreeValue(GetRow(row.RECORD, keytree));
+                                //if (list != null)
+                                //{
+                                //    var temp = list[from];
+                                //    list[from] = list[to];
+                                //    list[to] = temp;
+                                //}
+                                if (OnSortRowsTree(row.RECORD, from, to) && LoadLayout()) Invalidate();
                             }
                         }
-                        SortData = sortData.ToArray();
-                        LoadLayout();
-                        OnSortRows(-1);
+                        else
+                        {
+                            SetIndex(dragBody.im);
+                            foreach (var it in rows.List)
+                            {
+                                int index = it.INDEX_REAL;
+                                if (index > -1)
+                                {
+                                    if (index == dim)
+                                    {
+                                        if (dragBody.last) sortData.Add(index);
+                                        if (sortData.Contains(di)) sortData.Remove(di);
+                                        sortData.Add(di);
+                                    }
+                                    if (!sortData.Contains(index)) sortData.Add(index);
+                                }
+                            }
+                            SortData = sortData.ToArray();
+                            LoadLayout();
+                            OnSortRows(-1);
+                        }
                     }
                 }
                 dragBody = null;

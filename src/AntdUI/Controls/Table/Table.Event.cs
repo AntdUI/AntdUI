@@ -430,46 +430,119 @@ namespace AntdUI
         public delegate void ColumnIndexChangedEventHandler(object sender, TableColumnIndexChangedEventArgs e);
 
         /// <summary>
-        /// 列拖放到新位置时发生 (Cancel=true时取消)
+        /// 列拖放到新位置时发生
         /// </summary>
-        [Description("列拖放到新位置时发生 (Cancel=true时取消)"), Category(nameof(CategoryAttribute.Behavior))]
+        [Description("列拖放到新位置时发生"), Category(nameof(CategoryAttribute.Behavior))]
         public event ColumnIndexChangingEventHandler? ColumnIndexChanging;
+        protected virtual bool OnColumnIndexChanging(int source, int sourceReal, int target)
+        {
+            if (ColumnIndexChanging != null)
+            {
+                var arg = new TableColumnIndexChangingEventArgs(source, sourceReal, target);
+                ColumnIndexChanging(this, arg);
+                if (arg.Cancel) return false;
+
+            }
+            return true;
+        }
+
         /// <summary>
         /// 列拖放到新位置后发生
         /// </summary>
         [Description("列拖放到新位置后发生"), Category(nameof(CategoryAttribute.Behavior))]
         public event ColumnIndexChangedEventHandler? ColumnIndexChanged;
+        protected virtual void OnColumnIndexChanged(int source, int sourceReal, int target) => ColumnIndexChanged?.Invoke(this, new TableColumnIndexChangedEventArgs(source, sourceReal, target));
+
+        /// <summary>
+        /// 手动拖拽调整列宽后事件
+        /// </summary>
+        public delegate void ColumnWidthChangedEventHandler(object sender, TableColumnWidthChangedEventArgs e);
+
+        /// <summary>
+        /// 手动拖拽调整列宽后发生
+        /// </summary>
+        [Description("手动拖拽调整列宽后发生"), Category(nameof(CategoryAttribute.Behavior))]
+        public event ColumnWidthChangedEventHandler? ColumnWidthChanged;
+
+        protected virtual void OnColumnWidthChanged(Column column, int index, int oldWidth, int width) => ColumnWidthChanged?.Invoke(this, new TableColumnWidthChangedEventArgs(column, index, oldWidth, width));
+
+        #region 拖拽
+
+        public delegate void RowBeginDraggingEventHandler(object sender, RowBeginDraggingEventArgs e);
+        public delegate void RowEndDraggingEventHandler(object sender, RowEndDraggingEventArgs e);
+        public delegate void ColumnBeginDraggingEventHandler(object sender, ColumnBeginDraggingEventArgs e);
+        public delegate void ColumnEndDraggingEventHandler(object sender, ColumnEndDraggingEventArgs e);
+
+        /// <summary>
+        /// 行拖拽新位置前事件
+        /// </summary>
+        [Description("行拖拽新位置前事件"), Category(nameof(CategoryAttribute.Behavior))]
+        public event RowBeginDraggingEventHandler? RowBeginDragging;
+        protected virtual bool OnRowBeginDragging(object record, int indexOrigin)
+        {
+            if (RowBeginDragging != null)
+            {
+                var args = new RowBeginDraggingEventArgs(record, indexOrigin);
+                RowBeginDragging(this, args);
+                if (args.Cancel) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// 行拖拽新位置后事件
+        /// </summary>
+        [Description("行拖拽新位置后事件"), Category(nameof(CategoryAttribute.Behavior))]
+        public event RowEndDraggingEventHandler? RowEndDragging;
+        protected virtual bool OnRowEndDragging(object record, int indexOrigin, int indexNew)
+        {
+            if (RowEndDragging != null)
+            {
+                var args = new RowEndDraggingEventArgs(record, indexOrigin, indexNew);
+                RowEndDragging(this, args);
+                if (args.Cancel) return false;
+            }
+            return true;
+        }
+        /// <summary>
+        /// 列拖拽新位置前事件
+        /// </summary>
+        [Description("列拖拽新位置前事件"), Category(nameof(CategoryAttribute.Behavior))]
+        public event ColumnBeginDraggingEventHandler? ColumnBeginDragging;
+        protected virtual bool OnColumnBeginDragging(int indexOrigin, Column column)
+        {
+            if (ColumnBeginDragging != null)
+            {
+                var args = new ColumnBeginDraggingEventArgs(indexOrigin, column);
+                ColumnBeginDragging(this, args);
+                if (args.Cancel) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// 列拖拽新位置后事件
+        /// </summary>
+        [Description("列拖拽新位置后事件"), Category(nameof(CategoryAttribute.Behavior))]
+        public event ColumnEndDraggingEventHandler? ColumnEndDragging;
+        protected virtual bool OnColumnEndDragging(int indexOrigin, int indexNew, Column column)
+        {
+            if (ColumnEndDragging != null)
+            {
+                var args = new ColumnEndDraggingEventArgs(indexOrigin, indexNew, column);
+                ColumnEndDragging(this, args);
+                if (args.Cancel) return false;
+            }
+            return true;
+        }
+
+        #endregion
 
         /// <summary>
         /// 自定义排序
         /// </summary>
         [Description("自定义排序"), Category(nameof(CategoryAttribute.Behavior))]
         public event Comparison<string>? CustomSort;
-
-        public delegate void RowBeginDraggingEventHandler(object sender, RowBeginDraggingEventArgs e);
-        public delegate void RowEndDraggingEventHandler(object sender, RowEndDraggingEventArgs e);
-        public delegate void ColumnBeginDraggingEventHandler(object sender, ColumnBeginDraggingEventArgs e);
-        public delegate void ColumnEndDraggingEventHandler(object sender, ColumnEndDraggingEventArgs e);
-        /// <summary>
-        /// 行拖拽新位置前事件
-        /// </summary>
-        [Description("行拖拽新位置前事件"), Category(nameof(CategoryAttribute.Behavior))]
-        public event RowBeginDraggingEventHandler? RowBeginDragging;    
-        /// <summary>
-        /// 行拖拽新位置后事件
-        /// </summary>
-        [Description("行拖拽新位置后事件"), Category(nameof(CategoryAttribute.Behavior))]
-        public event RowEndDraggingEventHandler? RowEndDragging;
-        /// <summary>
-        /// 列拖拽新位置前事件
-        /// </summary>
-        [Description("列拖拽新位置前事件"), Category(nameof(CategoryAttribute.Behavior))]
-        public event ColumnBeginDraggingEventHandler? ColumnBeginDragging;
-        /// <summary>
-        /// 列拖拽新位置后事件
-        /// </summary>
-        [Description("列拖拽新位置后事件"), Category(nameof(CategoryAttribute.Behavior))]
-        public event ColumnEndDraggingEventHandler? ColumnEndDragging;
 
         #endregion
 

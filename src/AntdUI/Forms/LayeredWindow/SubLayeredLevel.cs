@@ -20,33 +20,59 @@ namespace AntdUI
     {
         static readonly ConcurrentDictionary<int, int> dir = new ConcurrentDictionary<int, int>();
 
-        static int GetID(Control control) => control.GetHashCode();
-
         /// <summary>
         /// 获取当前活动层级
         /// </summary>
         /// <param name="control">所属控件</param>
         /// <returns>层级，0 = 首层</returns>
-        public static int GetLevel(Control control)
-        {
-            if (dir.TryGetValue(GetID(control), out int v)) return v;
-            return 0;
-        }
+        public static int GetLevel(Control control) => GetLevel(control.GetHashCode());
 
         /// <summary>
         /// 打开下拉之前重置层级
         /// </summary>
         /// <param name="control">所属控件</param>
-        public static void InitLevel(Control control) => dir.TryRemove(GetID(control), out _);
+        public static void InitLevel(Control control) => InitLevel(control.GetHashCode());
 
         /// <summary>
         /// 设置层级
         /// </summary>
         /// <param name="control">所属控件</param>
         /// <param name="value">级别（小于等于 0 表示首层）</param>
-        public static void SetLevel(Control control, int value)
+        public static void SetLevel(Control control, int value) => SetLevel(control.GetHashCode(), value);
+
+        /// <summary>
+        /// 是否为当前活动层级
+        /// </summary>
+        /// <param name="control">所属控件</param>
+        /// <param name="level">层级</param>
+        public static bool IsActive(Control control, int level) => IsActive(control.GetHashCode(), level);
+
+        #region Core
+
+        /// <summary>
+        /// 获取当前活动层级
+        /// </summary>
+        /// <param name="id">Id</param>
+        /// <returns>层级，0 = 首层</returns>
+        public static int GetLevel(int id)
         {
-            int id = GetID(control);
+            if (dir.TryGetValue(id, out int v)) return v;
+            return 0;
+        }
+
+        /// <summary>
+        /// 打开下拉之前重置层级
+        /// </summary>
+        /// <param name="id">Id</param>
+        public static void InitLevel(int id) => dir.TryRemove(id, out _);
+
+        /// <summary>
+        /// 设置层级
+        /// </summary>
+        /// <param name="id">Id</param>
+        /// <param name="value">级别（小于等于 0 表示首层）</param>
+        public static void SetLevel(int id, int value)
+        {
             if (value <= 0) dir.TryRemove(id, out _);
             else dir[id] = value;
         }
@@ -54,8 +80,10 @@ namespace AntdUI
         /// <summary>
         /// 是否为当前活动层级
         /// </summary>
-        /// <param name="control">所属控件</param>
+        /// <param name="id">Id</param>
         /// <param name="level">层级</param>
-        public static bool IsActive(Control control, int level) => GetLevel(control) == level;
+        public static bool IsActive(int id, int level) => GetLevel(id) == level;
+
+        #endregion
     }
 }

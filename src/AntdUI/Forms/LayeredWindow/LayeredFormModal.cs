@@ -34,6 +34,7 @@ namespace AntdUI
             UpdateStyles();
 
             DisableTheme = true;
+            Mode = config.ColorScheme;
             Resizable = config.Resizable;
             if (!config.Resizable) FormBorderStyle = FormBorderStyle.FixedSingle;
             ShowInTaskbar = false;
@@ -45,7 +46,6 @@ namespace AntdUI
             #region InitializeComponent
 
             SuspendLayout();
-
             int butt_h = (int)Math.Round(config.BtnHeight * Dpi);
             BackColor = Colour.BgElevated.Get(config.ColorScheme, nameof(AntdUI.Modal));
             var font = config.Target.GetFontConfig(config.Font, this);

@@ -152,7 +152,6 @@ namespace AntdUI
                 }
                 else if (keys == Keys.Left)
                 {
-                    // 返回上级浮层
                     if (select_x > 0)
                     {
                         ISClose();
@@ -234,7 +233,7 @@ namespace AntdUI
         string cname;
 
         /// <summary>
-        /// 当前浮层所在层级（0 = 首层），与 <see cref="SubLayeredLevel"/> 配合实现多层级键盘联动
+        /// 当前浮层所在层级
         /// </summary>
         int select_x = 0;
 

@@ -261,6 +261,7 @@ namespace AntdUI
     }
 
     #region 列调整
+
     public class TableColumnIndexChangedEventArgs : EventArgs
     {
         public TableColumnIndexChangedEventArgs(int source, int sourceReal, int target) : base()
@@ -303,33 +304,71 @@ namespace AntdUI
         #endregion
     }
 
-    #endregion
-    #region 行列拖拽
-    public class DraggingEventArgsBase : EventArgs
+    /// <summary>
+    /// 手动拖拽调整列宽后事件参数
+    /// </summary>
+    public class TableColumnWidthChangedEventArgs : EventArgs
     {
-        internal DraggingEventArgsBase(int indexOrigin)
+        public TableColumnWidthChangedEventArgs(Column column, int index, int oldWidth, int width) : base()
+        {
+            Column = column;
+            Index = index;
+            OldWidth = oldWidth;
+            Width = width;
+        }
+
+        /// <summary>
+        /// 当前列
+        /// </summary>
+        public Column Column { get; private set; }
+
+        /// <summary>
+        /// 列序号
+        /// </summary>
+        public int Index { get; private set; }
+
+        /// <summary>
+        /// 调整前宽度
+        /// </summary>
+        public int OldWidth { get; private set; }
+
+        /// <summary>
+        /// 调整后宽度
+        /// </summary>
+        public int Width { get; private set; }
+    }
+
+    #endregion
+
+    #region 行列拖拽
+
+    public class RowBeginDraggingEventArgs : EventArgs
+    {
+        public RowBeginDraggingEventArgs(object record, int indexOrigin)
         {
             IndexOrigin = indexOrigin;
-        }
-        /// <summary>
-        /// 是否取消拖放
-        /// </summary>
-        public bool Cancel { set; get; }
-        /// <summary>
-        /// 初始行/列的位置
-        /// </summary>
-        public int IndexOrigin { get; private set; }
-    }
-    public class RowBeginDraggingEventArgs : DraggingEventArgsBase
-    {
-        public RowBeginDraggingEventArgs(object record, int indexOrigin) : base(indexOrigin)
-        {
             Record = record;
         }
         /// <summary>
         /// 原始行数据
         /// </summary>
         public object Record { get; private set; }
+
+        /// <summary>
+        /// 初始行/列的位置
+        /// </summary>
+        public int IndexOrigin { get; private set; }
+
+        /// <summary>
+        /// 是否取消拖放
+        /// </summary>
+        public bool Cancel { set; get; }
+
+        public RowBeginDraggingEventArgs SetCancel(bool value = true)
+        {
+            Cancel = value;
+            return this;
+        }
     }
     public class RowEndDraggingEventArgs : RowBeginDraggingEventArgs
     {
@@ -342,16 +381,34 @@ namespace AntdUI
         /// </summary>
         public int IndexNew { get; private set; }
     }
-    public class ColumnBeginDraggingEventArgs : DraggingEventArgsBase
+    public class ColumnBeginDraggingEventArgs : EventArgs
     {
-        public ColumnBeginDraggingEventArgs(int indexOrigin, Column column) : base(indexOrigin)
+        public ColumnBeginDraggingEventArgs(int indexOrigin, Column column)
         {
+            IndexOrigin = indexOrigin;
             Column = column;
         }
+
+        /// <summary>
+        /// 初始行/列的位置
+        /// </summary>
+        public int IndexOrigin { get; private set; }
+
         /// <summary>
         /// 拖拽列
         /// </summary>
-        public AntdUI.Column Column { get; private set; }
+        public Column Column { get; private set; }
+
+        /// <summary>
+        /// 是否取消拖放
+        /// </summary>
+        public bool Cancel { set; get; }
+
+        public ColumnBeginDraggingEventArgs SetCancel(bool value = true)
+        {
+            Cancel = value;
+            return this;
+        }
     }
     public class ColumnEndDraggingEventArgs : ColumnBeginDraggingEventArgs
     {
@@ -364,10 +421,12 @@ namespace AntdUI
         /// </summary>
         public int IndexNew { get; private set; }
     }
-    #endregion
-#region 绘制
 
-public class TablePaintEventArgs : EventArgs
+    #endregion
+
+    #region 绘制
+
+    public class TablePaintEventArgs : EventArgs
     {
         public TablePaintEventArgs(Canvas canvas, Rectangle rect, Rectangle rectreal, object record, RowType rowType, int rowIndex, int index, Column column)
         {

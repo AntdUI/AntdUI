@@ -16,11 +16,13 @@ namespace AntdUI
     internal class LayeredFormContextMenuStrip : ILayeredShadowFormOpacity, SubLayeredForm
     {
         ContextMenuStrip.Config config;
+        int configId;
 
         Font? FontSub;
         public LayeredFormContextMenuStrip(ContextMenuStrip.Config _config) : base(250)
         {
             config = _config;
+            configId = _config.GetHashCode();
             var point = config.Location ?? MousePosition;
             CloseMode = config.TopMost ? CloseMode.Leave : (CloseMode.Click | CloseMode.NoControl);
             SetTopMost(config.Target, Handle, config.TopMost);
@@ -28,6 +30,7 @@ namespace AntdUI
             config.Target.SetFont(config.Font, this);
             rectsContent = LoadLayout(config.Items);
             ScrollBar = new ScrollBar(this, TAMode.Auto);
+            SubLayeredLevel.InitLevel(configId);
             switch (config.Align)
             {
                 case TAlign.BL:
@@ -59,83 +62,15 @@ namespace AntdUI
                     break;
             }
             Init(point);
-            KeyCall = keys =>
-            {
-                if (keys == Keys.Escape)
-                {
-                    IClose();
-                    return true;
-                }
-                if (keys == Keys.Enter)
-                {
-                    if (select_index > -1)
-                    {
-                        var it = rectsContent[select_index];
-                        if (ClickItem(it)) return true;
-                    }
-                }
-                else if (keys == Keys.Up)
-                {
-                    select_index--;
-                    if (select_index < 0) select_index = rectsContent.Length - 1;
-                    while (rectsContent[select_index].Continue)
-                    {
-                        select_index--;
-                        if (select_index < 0) select_index = rectsContent.Length - 1;
-                    }
-                    foreach (var it in rectsContent) it.Hover = false;
-                    FocusItem(rectsContent[select_index]);
-                    return true;
-                }
-                else if (keys == Keys.Down)
-                {
-                    if (select_index == -1) select_index = 0;
-                    else
-                    {
-                        select_index++;
-                        if (select_index > rectsContent.Length - 1) select_index = 0;
-                    }
-                    while (rectsContent[select_index].Continue)
-                    {
-                        select_index++;
-                        if (select_index > rectsContent.Length - 1) select_index = 0;
-                    }
-                    foreach (var it in rectsContent) it.Hover = false;
-                    FocusItem(rectsContent[select_index]);
-                    return true;
-                }
-                else if (keys == Keys.Left)
-                {
-                    IClose();
-                    return true;
-                }
-                else if (keys == Keys.Right)
-                {
-                    if (select_index > -1)
-                    {
-                        var it = rectsContent[select_index];
-                        if (it.Tag is ContextMenuStripItem item && item.Sub != null && item.Sub.Length > 0)
-                        {
-                            if (subForm == null) OpenDown(item, it.Rect, item.Sub);
-                            else
-                            {
-                                subForm?.IClose();
-                                subForm = null;
-                            }
-                            return true;
-                        }
-                    }
-                    return true;
-                }
-                return false;
-            };
         }
 
         ScrollBar ScrollBar;
         object? Guid;
-        public LayeredFormContextMenuStrip(ContextMenuStrip.Config _config, LayeredFormContextMenuStrip parent, Point point, object guid, IContextMenuStripItem[] subs) : base(250)
+        public LayeredFormContextMenuStrip(ContextMenuStrip.Config _config, int cId, int sx, LayeredFormContextMenuStrip parent, Point point, object guid, IContextMenuStripItem[] subs) : base(250)
         {
             config = _config;
+            configId = cId;
+            select_x = sx;
             Guid = guid;
             PARENT = parent;
             SetFont(parent.FontMe);
@@ -143,6 +78,7 @@ namespace AntdUI
             SetDpi(config.Target);
             rectsContent = LoadLayout(subs);
             ScrollBar = new ScrollBar(this, TAMode.Auto);
+            SubLayeredLevel.SetLevel(configId, select_x);
             ParentRect = parent.TargetRect;
             IsLeftAligned = parent.IsLeftAligned;
             Init(point);
@@ -190,7 +126,91 @@ namespace AntdUI
                 SetLocation(point.X - shadow, point.Y - shadow);
             }
             if (OS.Win7OrLower) Select();
+            KeyCall = keys =>
+            {
+                if (keys == Keys.Escape)
+                {
+                    ISClose();
+                    return true;
+                }
+                if (keys == Keys.Enter)
+                {
+                    if (select_index > -1)
+                    {
+                        var it = rectsContent[select_index];
+                        if (ClickItem(it)) return true;
+                    }
+                }
+                else if (keys == Keys.Up)
+                {
+                    select_index--;
+                    if (select_index < 0) select_index = rectsContent.Length - 1;
+                    while (rectsContent[select_index].Continue)
+                    {
+                        select_index--;
+                        if (select_index < 0) select_index = rectsContent.Length - 1;
+                    }
+                    foreach (var it in rectsContent) it.Hover = false;
+                    FocusItem(rectsContent[select_index]);
+                    return true;
+                }
+                else if (keys == Keys.Down)
+                {
+                    if (select_index == -1) select_index = 0;
+                    else
+                    {
+                        select_index++;
+                        if (select_index > rectsContent.Length - 1) select_index = 0;
+                    }
+                    while (rectsContent[select_index].Continue)
+                    {
+                        select_index++;
+                        if (select_index > rectsContent.Length - 1) select_index = 0;
+                    }
+                    foreach (var it in rectsContent) it.Hover = false;
+                    FocusItem(rectsContent[select_index]);
+                    return true;
+                }
+                else if (keys == Keys.Left)
+                {
+                    if (select_x > 0)
+                    {
+                        ISClose();
+                        return true;
+                    }
+                }
+                else if (keys == Keys.Right)
+                {
+                    if (select_index > -1)
+                    {
+                        var it = rectsContent[select_index];
+                        if (it.Tag is ContextMenuStripItem item && item.Sub != null && item.Sub.Length > 0)
+                        {
+                            if (subForm == null) OpenDown(item, it.Rect, item.Sub);
+                            else
+                            {
+                                subForm?.IClose();
+                                subForm = null;
+                            }
+                            return true;
+                        }
+                    }
+                    return true;
+                }
+                return false;
+            };
         }
+        public override bool ICANKEYS => SubLayeredLevel.IsActive(configId, select_x);
+        void ISClose()
+        {
+            IClose();
+            SubLayeredLevel.SetLevel(configId, select_x - 1);
+        }
+
+        /// <summary>
+        /// 当前浮层所在层级
+        /// </summary>
+        int select_x = 0;
 
         InRect[] LoadLayout(IContextMenuStripItem[] Items)
         {
@@ -395,7 +415,7 @@ namespace AntdUI
             {
                 if (TargetRect.Contains(MousePosition)) return;
             }
-            IClose();
+            ISClose();
             subForm?.IClose();
             subForm = null;
         }
@@ -737,6 +757,7 @@ namespace AntdUI
         {
             if (ScrollBar.MouseMove(x, y) && OnTouchMove(x, y))
             {
+                SubLayeredLevel.SetLevel(configId, select_x);
                 int count = 0, hand = -1;
                 int ry = ScrollBar.Show ? ScrollBar.Value : 0;
                 for (int i = 0; i < rectsContent.Length; i++)
@@ -814,7 +835,7 @@ namespace AntdUI
         {
             foreach (var it in sub) it.ParentItem = item;
             var trect = TargetRect;
-            subForm = new LayeredFormContextMenuStrip(config, this, new Point(trect.X + trect.Width - rect.X - shadow2, trect.Y + rect.Y + shadow / 2 - ScrollBar.Value), item, sub);
+            subForm = new LayeredFormContextMenuStrip(config, configId, select_x + 1, this, new Point(trect.X + trect.Width - rect.X - shadow2, trect.Y + rect.Y + shadow / 2 - ScrollBar.Value), item, sub);
             subForm.Show(this);
         }
 
@@ -823,37 +844,8 @@ namespace AntdUI
 
         LayeredFormContextMenuStrip? subForm;
         ILayeredForm? SubLayeredForm.SubForm() => subForm;
-
-        #region 安全三角区
-
         public override bool EnableSafetyTriangleZone => true;
         public override Rectangle? OnSafetyTriangleZone => subForm?.TargetRect;
-
-        Point[]? SafetyTriangleZone;
-        DateTime SafetyTriangleFlag;
-        public override bool IMOUSEMOVEAfter(int x, int y)
-        {
-            if (SafetyTriangleZone != null && Helper.IsPointInTriangle(x, y, SafetyTriangleZone))
-            {
-                var now2 = DateTime.Now;
-                if ((now2 - SafetyTriangleFlag).TotalMilliseconds > 500)
-                {
-                    SafetyTriangleFlag = now2;
-                    SafetyTriangleZone = Helper.SafetyTriangleZone(x, y, ALLRECT());
-                }
-                return true;
-            }
-            var now = DateTime.Now;
-            if ((now - SafetyTriangleFlag).TotalMilliseconds > 500)
-            {
-                SafetyTriangleFlag = now;
-                SafetyTriangleZone = Helper.SafetyTriangleZone(x, y, ALLRECT());
-                if (SafetyTriangleZone != null && Helper.IsPointInTriangle(x, y, SafetyTriangleZone)) return true;
-            }
-            return false;
-        }
-
-        #endregion
 
         #endregion
 

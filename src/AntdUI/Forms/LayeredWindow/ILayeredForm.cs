@@ -579,7 +579,6 @@ namespace AntdUI
             if (CloseMode.HasFlag(CloseMode.Leave))
             {
                 var mousePosition = MousePosition;
-                if (IMOUSEMOVEAfter(mousePosition.X, mousePosition.Y)) return;
                 if (IMOUSECM(mousePosition)) return;
                 if (ICanClose()) IClose();
             }
@@ -599,7 +598,6 @@ namespace AntdUI
         }
 
         public virtual bool ICanClose() => true;
-        public virtual bool IMOUSEMOVEAfter(int x, int y) => false;
 
         public bool IKEYS(Keys keys) => ICANKEYS && (KeyCall?.Invoke(keys) ?? false);
 

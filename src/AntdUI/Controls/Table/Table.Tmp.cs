@@ -36,10 +36,11 @@ namespace AntdUI
 
         internal class MoveHeader
         {
-            public MoveHeader(Dictionary<int, MoveHeader> dir, Rectangle r, int index, int w, int min, AutoWidth? autoWidth)
+            public MoveHeader(Dictionary<int, MoveHeader> dir, Rectangle r, int index, int w, int min, AutoWidth? autoWidth, Column col)
             {
                 rect = r;
                 i = index;
+                column = col;
                 min_width = min;
                 if (autoWidth != null)
                 {
@@ -67,6 +68,11 @@ namespace AntdUI
             public int min_width { get; set; }
             public int? max_width { get; set; }
 
+            /// <summary>
+            /// 当前拖拽列
+            /// </summary>
+            public Column column { get; set; }
+
             public int GetWidth(int old, int x)
             {
                 int value = width + x - old;
@@ -92,12 +98,13 @@ namespace AntdUI
 
         internal class DragHeader
         {
-            public DragHeader(int ox, int oy, int _i, int _x)
+            public DragHeader(int ox, int oy, int _i, int _x, CELLDB _db = null)
             {
                 _ox = ox;
                 _oy = oy;
                 i = _i;
                 x = _x;
+                db = _db;
             }
             public int _ox { get; set; }
             public int _oy { get; set; }
@@ -112,9 +119,9 @@ namespace AntdUI
             public int xr { get; set; }
             public int i { get; set; }
             public int im { get; set; } = -1;
+            public CELLDB? db { get; set; }
             public bool last { get; set; }
             public bool hand { get; set; }
-            public CELLDB db { get; set; }
         }
     }
 }

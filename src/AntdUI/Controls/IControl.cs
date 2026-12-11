@@ -130,8 +130,10 @@ namespace AntdUI
                 {
                     // 双缓冲窗口的实际宿主窗体
                     if (form is BaseForm baseForm) return baseForm.Mode;
+                    else if (form is LayeredFormPopover popover) return popover.config.ColorScheme;
                 }
                 else if (parent is BaseForm baseForm) return baseForm.Mode;
+                else if (parent is LayeredFormPopover popover) return popover.config.ColorScheme;
                 parent = parent.Parent;
             }
             return TAMode.Auto;
