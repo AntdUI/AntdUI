@@ -131,7 +131,7 @@
 
 
 
-### 資料輸入 `16`
+### 資料輸入 `17`
 
 #### [Checkbox 核取方塊](../zh/Control/Checkbox.md)
 
@@ -250,6 +250,14 @@
 > 雙欄穿梭選擇框，用於在兩個區域之間移動項目
 > 
 > [![Transfer](../zh/Icon/Transfer.png)](../zh/Control/Transfer.md)
+
+
+
+#### [TreeSelect 樹選擇](../zh/Control/TreeSelect.md)
+
+> 樹狀結構的選擇元件，支援搜尋、非同步載入與多選標籤。
+> 
+> [![TreeSelect](../zh/Icon/TreeSelect.png)](../zh/Control/TreeSelect.md)
 
 
 

@@ -109,6 +109,10 @@ AntdUI.Config.TouchThreshold = 20;
 
 #### Touch Click Enabled
 
+> Off by default. When enabled, touch input (`WM_POINTERDOWN`/`WM_POINTERUP`) is translated into **one** mouse click: the point is converted to client coordinates and double-tap detection is preserved.
+>
+> Controls, layered surfaces (Popover/Drawer/Modal/Select…), scrolling and inertia all keep using the normal mouse path, so page code does not need to handle `WM_POINTER*` itself — and should not post extra mouse messages, otherwise Click fires twice.
+
 ``` csharp
 AntdUI.Config.TouchClickEnabled = true;
 ```
@@ -169,6 +173,14 @@ AntdUI.Config.ShadowOpacity = 0.2F;  // Shadow opacity, default 0.2
 
 ``` csharp
 AntdUI.Config.FocusBorderEnabled = false;
+```
+
+### High-Precision Border
+
+> Disabled by default. When enabled, borders are shifted by sub-pixel according to the fractional part of `BorderWidth` so non-integer widths land on the pixel grid; integer widths are left untouched
+
+``` csharp
+AntdUI.Config.BorderHighPrecision = true;
 ```
 
 ### Dropdown Margin
@@ -334,4 +346,12 @@ AntdUI.Config.ClearEmptyImageSvg();                // Clear custom SVG
 
 ``` csharp
 string nullText = AntdUI.Config.NullText;
+```
+
+### Application Thread Exception (Modal/Spin/Message)
+
+> Disabled by default. When enabled, exceptions thrown from Modal / Spin / Message callbacks are re-thrown on the UI thread via `BeginInvoke` (so `Application.ThreadException` / `UnhandledException` can handle them) instead of being silently swallowed by the internal `catch`.
+
+``` csharp
+AntdUI.Config.ApplicationThreadException = true;
 ```

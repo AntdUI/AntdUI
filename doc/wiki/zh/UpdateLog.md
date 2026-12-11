@@ -1,5 +1,19 @@
 [首页](Home.md)・[更新日志](UpdateLog.md)・[配置](Config.md)・[主题](Theme.md)
 
+### `2.4.24` 2026-12-11
+
+- ➕ 新增坐标系 AxisChart 控件
+- ➕ Table 新增 ColumnWidthChanged 事件（手动拖拽调整列宽后发生）
+- ➕ Table 支持行、列拖拽事件 BeginDragging、EndDragging ([!219](https://gitee.com/AntdUI/AntdUI/pulls/219))
+- ➕ Config 新增 ApplicationThreadException
+- ➕ Config 新增 BorderHighPrecision 高精度边框
+- ➕ Modal 新增自定义宽度
+- ✍️ Collapse 按钮集宽度适配 DPI
+- ✍️ 优化安全三角区、增强多层下拉层级控制（ContextMenuStrip）
+- ✍️ 修复 Modal/Popover 自定义颜色模式失效
+- ✍️ 修复 Modal 无法捕获的 BUG
+- ✍️ TouchClickEnabled 修复多重触发
+
 ### `2.4.23` 2026-12-08
 
 - ➕ 新增 TreeSelect

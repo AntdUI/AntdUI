@@ -1,5 +1,19 @@
 [Home](Home.md)・[UpdateLog](UpdateLog.md)・[Config](Config.md)・[Theme](Theme.md)
 
+### `2.4.24` 2026-12-11
+
+- ➕ Add AxisChart control for coordinate system
+- ➕ Table adds ColumnWidthChanged event (triggered after manually dragging to resize a column)
+- ➕ Table supports row/column drag events BeginDragging and EndDragging ([!219](https://gitee.com/AntdUI/AntdUI/pulls/219))
+- ➕ Config adds ApplicationThreadException
+- ➕ Config adds BorderHighPrecision high-precision border
+- ➕ Modal adds custom width
+- ✍️ Collapse button set width adapts to DPI
+- ✍️ Optimize safe triangle area, enhance multi-level dropdown z-order control (ContextMenuStrip)
+- ✍️ Fix Modal/Popover custom color mode failure
+- ✍️ Fix Modal unable-to-capture BUG
+- ✍️ TouchClickEnabled fixes multiple triggers
+
 ### `2.4.23` 2026-12-08
 
 - ➕ Add TreeSelect

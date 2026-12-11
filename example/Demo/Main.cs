@@ -26,6 +26,7 @@ namespace Demo
         private void Progress_Blue_1(object sender, EventArgs e)
         {
             progress1.Value = 0F;
+            progress1.ShowInTaskbar = true;
             AntdUI.ITask.Run(() =>
             {
                 while (true)
@@ -46,12 +47,13 @@ namespace Demo
                         return;
                     }
                 }
-            });
+            }, () => progress1.ShowInTaskbar = false);
         }
 
         private void Progress_Blue_2(object sender, EventArgs e)
         {
             progress4.Value = progress7.Value = 0F;
+            progress4.ShowInTaskbar = true;
             AntdUI.ITask.Run(() =>
             {
                 while (true)
@@ -72,13 +74,14 @@ namespace Demo
                         return;
                     }
                 }
-            });
+            }, () => progress4.ShowInTaskbar = false);
         }
 
         private void Progress_Red(object sender, EventArgs e)
         {
             progress3.State = progress6.State = AntdUI.TType.None;
             progress3.Value = progress6.Value = progress9.Value = 0F;
+            progress3.ShowInTaskbar = true;
             AntdUI.ITask.Run(() =>
             {
                 while (true)
@@ -90,6 +93,7 @@ namespace Demo
                         {
                             progress3.Value = progress6.Value = progress9.Value = 0.7F;
                             progress3.State = progress6.State = AntdUI.TType.Error;
+                            Thread.Sleep(1000);
                             return;
                         }
                         Thread.Sleep(10);
@@ -99,7 +103,7 @@ namespace Demo
                         return;
                     }
                 }
-            });
+            }, () => progress3.ShowInTaskbar = false);
         }
 
         Random random = new Random();

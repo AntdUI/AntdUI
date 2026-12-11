@@ -147,27 +147,27 @@
 
 名称 | 描述 | 返回值 | 参数 |
 :--|:--|:--|:--|
-**CheckedChanged** | Checked 属性值更改时发生 | void | bool value `数值`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号` |
+**CheckedChanged** | Checked 属性值更改时发生 | void | bool value `数值`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象` |
 **CheckedOverallChanged** | 全局 CheckState 属性值更改时发生 | void | ColumnCheck column `表头对象`, CheckState value `数值` |
-**CellClick** | 单击时发生 | void | MouseEventArgs args `点击`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, Rectangle rect `表格区域` |
-**CellDoubleClick** | 双击时发生 | void | MouseEventArgs args `点击`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, Rectangle rect `表格区域` |
+**CellClick** | 单击时发生 | void | MouseEventArgs args `点击`, object? record `原始行`, RowType type `行类型`, int rowIndex `行序号`, int columnIndex `列序号`, Column? column `列对象`, Rectangle rect `表格区域` |
+**CellDoubleClick** | 双击时发生 | void | MouseEventArgs args `点击`, object? record `原始行`, RowType type `行类型`, int rowIndex `行序号`, int columnIndex `列序号`, Column? column `列对象`, Rectangle rect `表格区域` |
 **NonCellClick** | 单击空白时发生 | void | MouseEventArgs args `点击` |
 **NonCellDoubleClick** | 双击空白时发生 | void | MouseEventArgs args `点击` |
-**CellClickBegin** | 单击之前发生 | void | MouseEventArgs args `点击`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, Rectangle rect `表格区域`, bool handled `是否处理` |
-**CellHover** | 滑动时发生 | void | MouseEventArgs args `点击`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, Rectangle? rect `表格区域` |
-**CellButtonClick** | 单击按钮时发生 | void | CellLink btn `触发按钮`, MouseEventArgs args `点击`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号` |
-**CellButtonDown** | 按下按钮时发生 | void | CellLink btn `触发按钮`, MouseEventArgs args `点击`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号` |
-**CellButtonUp** | 放下按钮时发生 | void | CellLink btn `触发按钮`, MouseEventArgs args `点击`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号` |
-**CellFocused** | 单元格获得焦点时发生 | void | object? record `原始行`, RowType type `行类型`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象`, Rectangle rect `表格区域` |
+**CellClickBegin** | 单击之前发生 | void | MouseEventArgs args `点击`, object? record `原始行`, RowType type `行类型`, int rowIndex `行序号`, int columnIndex `列序号`, Column? column `列对象`, Rectangle rect `表格区域`, bool handled `是否处理` |
+**CellHover** | 滑动时发生 | void | MouseEventArgs args `点击`, object? record `原始行`, RowType type `行类型`, int rowIndex `行序号`, int columnIndex `列序号`, Column? column `列对象`, Rectangle? rect `表格区域` |
+**CellButtonClick** | 单击按钮时发生 | void | CellLink btn `触发按钮`, MouseEventArgs args `点击`, object? record `原始行`, RowType type `行类型`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象`, Rectangle rect `表格区域` |
+**CellButtonDown** | 按下按钮时发生 | void | CellLink btn `触发按钮`, MouseEventArgs args `点击`, object? record `原始行`, RowType type `行类型`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象`, Rectangle rect `表格区域` |
+**CellButtonUp** | 放下按钮时发生 | void | CellLink btn `触发按钮`, MouseEventArgs args `点击`, object? record `原始行`, RowType type `行类型`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象`, Rectangle rect `表格区域` |
+**CellFocused** | 单元格焦点变更后发生 | void | object? record `原始行`, RowType type `行类型`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象`, Rectangle rect `表格区域` |
 ||||
-**CellBeginEdit** | 编辑前发生 | bool `返回true继续编辑` | object? value `数值`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号` |
-**CellBeginEditInputStyle** | 编辑前文本框样式发生 | void | object? value `数值`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, ref Input input `文本框对象` |
-**CellEndEdit** | 编辑后发生 | bool `返回true应用编辑` | string value `修改后值`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号` |
-**CellEndValueEdit** | 编辑后发生 | bool `返回true应用编辑` | object? value `数值`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号` |
+**CellBeginEdit** | 编辑前发生 | bool `返回true继续编辑` | object? value `数值`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象` |
+**CellBeginEditInputStyle** | 编辑前文本框样式发生 | void | object? value `数值`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象`, ref Input input `文本框对象` |
+**CellEndEdit** | 编辑后发生 | bool `返回true应用编辑` | string value `修改后值`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象` |
+**CellEndValueEdit** | 编辑后发生 | bool `返回true应用编辑` | object? value `数值`, object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象` |
 **CellEditComplete** | 编辑完成后发生 | void | object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象` |
 **CellEditEnter** | 单元格输入模式下按下回车键时发生 | void | object? record `原始行`, int rowIndex `行序号`, int columnIndex `列序号`, Column column `列对象` |
 ||||
-**SetRowStyle** | 设置行样式 | [CellStyleInfo?](#cellstyleinfo) | object? record `原始行`, int rowIndex `行序号` |
+**SetRowStyle** | 设置行样式 | [CellStyleInfo?](#cellstyleinfo) | object? record `原始行`, RowType type `行类型`, int rowIndex `行序号`, int index `序号` |
 |||||
 **SortRows** | 行排序时发生 | void | int columnIndex `列序号` |
 **SortModeChanged** | 点击排序后发生 | bool `返回true继续排序` | SortMode sortMode `排序方式`, Column column `表头` |
@@ -177,6 +177,11 @@
 |||||
 **ColumnIndexChanging** | 列拖放到新位置时发生（Cancel=true 时取消） | void | int indexSource `原位置`, int indexSourceReal `真实原位置索引`, int indexTarget `目标位置`, bool cancel `是否取消拖放` |
 **ColumnIndexChanged** | 列拖放到新位置后发生 | void | int indexSource `原位置`, int indexSourceReal `真实原位置索引`, int indexTarget `目标位置` |
+**ColumnWidthChanged** | 手动拖拽调整列宽后发生 | void | Column column `当前列`, int index `列序号`, int oldWidth `调整前宽度`, int width `调整后宽度` |
+**RowBeginDragging** | 行拖拽新位置前事件（Cancel=true 时取消） | void | object record `原始行数据`, int indexOrigin `初始位置`, bool cancel `是否取消拖放` |
+**RowEndDragging** | 行拖拽新位置后事件（Cancel=true 时取消） | void | object record `原始行数据`, int indexOrigin `初始位置`, int indexNew `新位置`, bool cancel `是否取消拖放` |
+**ColumnBeginDragging** | 列拖拽新位置前事件（Cancel=true 时取消） | void | int indexOrigin `初始位置`, Column column `拖拽列`, bool cancel `是否取消拖放` |
+**ColumnEndDragging** | 列拖拽新位置后事件（Cancel=true 时取消） | void | int indexOrigin `初始位置`, int indexNew `新位置`, Column column `拖拽列`, bool cancel `是否取消拖放` |
 |||||
 **FilterPopupBegin** | 筛选窗口弹出前发生 | void | Column column `筛选列`, FilterOption? option `筛选选项`, IList<object>? customSource `当前列的自定义数据源`, Font? font `筛选栏字体`, int? height `筛选栏高度`, bool cancel `是否取消弹出` |
 **FilterPopupEnd** | 筛选窗口关闭前发生 | void | FilterOption option `当前筛选参数`, object[]? records `筛选后的记录`, bool cancel `是否取消` |

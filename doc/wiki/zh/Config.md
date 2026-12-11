@@ -109,6 +109,10 @@ AntdUI.Config.TouchThreshold = 20;
 
 #### 触屏点击使能
 
+> 默认关闭。开启后把触摸（`WM_POINTERDOWN`/`WM_POINTERUP`）翻译成**一次**鼠标点击：坐标已转换为客户区坐标，并保留双击判定。
+>
+> 控件、浮层（Popover/Drawer/Modal/Select…）、滚动与惯性都走原有鼠标链路，页面代码无需再单独处理 `WM_POINTER*`；不要在同一控件里再手动投递鼠标消息，否则会重复触发 Click。
+
 ``` csharp
 AntdUI.Config.TouchClickEnabled = true;
 ```
@@ -169,6 +173,14 @@ AntdUI.Config.ShadowOpacity = 0.2F;  // 阴影透明度，默认 0.2
 
 ``` csharp
 AntdUI.Config.FocusBorderEnabled = false;
+```
+
+### 高精度边框
+
+> 默认关闭。开启后按 `BorderWidth` 的小数部分对边框做亚像素平移，让非整数线宽落到像素网格上；整数线宽不做处理
+
+``` csharp
+AntdUI.Config.BorderHighPrecision = true;
 ```
 
 ### 下拉边距
@@ -334,4 +346,12 @@ AntdUI.Config.ClearEmptyImageSvg();                // 清除自定义 SVG
 
 ``` csharp
 string nullText = AntdUI.Config.NullText;
+```
+
+### 应用程序线程异常（Modal/Spin/Message）
+
+> 默认关闭。开启后，Modal / Spin / Message 回调中抛出的异常会通过 `BeginInvoke` 回到 UI 线程重新抛出（`Application.ThreadException` / `UnhandledException` 可捕获），不再被内部 `catch` 静默吞掉。
+
+``` csharp
+AntdUI.Config.ApplicationThreadException = true;
 ```

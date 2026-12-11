@@ -69,6 +69,7 @@ namespace MarkdownDemo
             // 
             splitter1.Panel2.Controls.Add(render);
             splitter1.Size = new Size(1280, 780);
+            splitter1.SplitterBack = Color.Transparent;
             splitter1.SplitterDistance = 637;
             splitter1.SplitterWidth = 6;
             splitter1.TabIndex = 1;
@@ -88,9 +89,9 @@ namespace MarkdownDemo
             // render
             // 
             render.Dock = DockStyle.Fill;
+            render.InnerPadding = new Padding(12);
             render.Location = new Point(0, 0);
             render.Name = "render";
-            render.InnerPadding = new Padding(12);
             render.Size = new Size(637, 780);
             render.TabIndex = 0;
             // 

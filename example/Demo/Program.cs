@@ -25,6 +25,7 @@ namespace Demo
             AntdUI.Config.Theme().Dark("#000", "#fff").Light("#fff", "#000").FormBorderColor();
             AntdUI.Config.TextRenderingHighQuality = true;
             AntdUI.Config.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            AntdUI.Config.BorderHighPrecision = true;
             AntdUI.Config.SetEmptyImageSvg(Properties.Resources.icon_empty, Properties.Resources.icon_empty_dark);
             AntdUI.SvgDb.Emoji = AntdUI.FluentFlat.Emoji;
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);

@@ -147,27 +147,27 @@ Name | Description | Return Value | Parameters |
 
 Name | Description | Return Value | Parameters |
 :--|:--|:--|:--|
-**CheckedChanged** | Occurred when the value of the Checked attribute is changed | void | bool value, object? record, int rowIndex, int columnIndex |
+**CheckedChanged** | Occurred when the value of the Checked attribute is changed | void | bool value, object? record, int rowIndex, int columnIndex, Column column |
 **CheckedOverallChanged** | Occurred when the global CheckState property value is changed | void | ColumnCheck column, CheckState value |
-**CellClick** | Appears when clicking on a cell | void | MouseEventArgs args, object? record, int rowIndex, int columnIndex, Rectangle rect |
-**CellDoubleClick** | Occurred when double clicking a cell | void | MouseEventArgs args, object? record, int rowIndex, int columnIndex, Rectangle rect |
+**CellClick** | Appears when clicking on a cell | void | MouseEventArgs args, object? record, RowType type, int rowIndex, int columnIndex, Column? column, Rectangle rect |
+**CellDoubleClick** | Occurred when double clicking a cell | void | MouseEventArgs args, object? record, RowType type, int rowIndex, int columnIndex, Column? column, Rectangle rect |
 **NonCellClick** | Occurs when clicking on a blank area | void | MouseEventArgs args |
 **NonCellDoubleClick** | Occurs when double-clicking on a blank area | void | MouseEventArgs args |
-**CellClickBegin** | Occurs before clicking | void | MouseEventArgs args, object? record, int rowIndex, int columnIndex, Rectangle rect, bool handled |
-**CellHover** | Occurs when hovering | void | MouseEventArgs args, object? record, int rowIndex, int columnIndex, Rectangle? rect |
-**CellButtonClick** | Appears when the button is clicked | void | CellLink btn, MouseEventArgs args, object? record, int rowIndex, int columnIndex |
-**CellButtonDown** | Occurs when a button is pressed | void | CellLink btn, MouseEventArgs args, object? record, int rowIndex, int columnIndex |
-**CellButtonUp** | Occurs when a button is released | void | CellLink btn, MouseEventArgs args, object? record, int rowIndex, int columnIndex |
-**CellFocused** | Occurs when a cell gains focus | void | object? record, RowType type, int rowIndex, int columnIndex, Column column, Rectangle rect |
+**CellClickBegin** | Occurs before clicking | void | MouseEventArgs args, object? record, RowType type, int rowIndex, int columnIndex, Column? column, Rectangle rect, bool handled |
+**CellHover** | Occurs when hovering | void | MouseEventArgs args, object? record, RowType type, int rowIndex, int columnIndex, Column? column, Rectangle? rect |
+**CellButtonClick** | Appears when the button is clicked | void | CellLink btn, MouseEventArgs args, object? record, RowType type, int rowIndex, int columnIndex, Column column, Rectangle rect |
+**CellButtonDown** | Occurs when a button is pressed | void | CellLink btn, MouseEventArgs args, object? record, RowType type, int rowIndex, int columnIndex, Column column, Rectangle rect |
+**CellButtonUp** | Occurs when a button is released | void | CellLink btn, MouseEventArgs args, object? record, RowType type, int rowIndex, int columnIndex, Column column, Rectangle rect |
+**CellFocused** | Occurs after the cell focus changes | void | object? record, RowType type, int rowIndex, int columnIndex, Column column, Rectangle rect |
 ||||
-**CellBeginEdit** | Occurred before editing | bool `Return true to continue editing` | object? value, object? record, int rowIndex, int columnIndex |
-**CellBeginEditInputStyle** | Text box style before editing occurs | void | object? value, object? record, int rowIndex, int columnIndex, ref Input input |
-**CellEndEdit** | Occurred after editing | bool `Return true for application editing` | string value `Modified value`, object? record, int rowIndex, int columnIndex |
-**CellEndValueEdit** | Occurred after editing | bool `Return true for application editing` | object? value, object? record, int rowIndex, int columnIndex |
+**CellBeginEdit** | Occurred before editing | bool `Return true to continue editing` | object? value, object? record, int rowIndex, int columnIndex, Column column |
+**CellBeginEditInputStyle** | Text box style before editing occurs | void | object? value, object? record, int rowIndex, int columnIndex, Column column, ref Input input |
+**CellEndEdit** | Occurred after editing | bool `Return true for application editing` | string value `Modified value`, object? record, int rowIndex, int columnIndex, Column column |
+**CellEndValueEdit** | Occurred after editing | bool `Return true for application editing` | object? value, object? record, int rowIndex, int columnIndex, Column column |
 **CellEditComplete** | Occurs after editing is complete | void | object? record, int rowIndex, int columnIndex, Column column |
 **CellEditEnter** | Occurs when the Enter key is pressed in cell edit mode | void | object? record, int rowIndex, int columnIndex, Column column |
 ||||
-**SetRowStyle** | Set row style | [CellStyleInfo?](#cellstyleinfo) | object? record, int rowIndex |
+**SetRowStyle** | Set row style | [CellStyleInfo?](#cellstyleinfo) | object? record, RowType type, int rowIndex, int index |
 ||||
 **SortRows** | Occurred during row sorting | void | int columnIndex |
 **SortModeChanged** | Occurs after clicking to sort | bool `Return true to continue sorting` | SortMode sortMode `Sort mode`, Column column `Header` |
@@ -177,6 +177,11 @@ Name | Description | Return Value | Parameters |
 ||||
 **ColumnIndexChanging** | Occurs when a column is dragged to a new position (Cancel=true to cancel) | void | int indexSource `Source position`, int indexSourceReal `Real source index`, int indexTarget `Target position`, bool cancel `Whether to cancel the drag` |
 **ColumnIndexChanged** | Occurs after a column is dragged to a new position | void | int indexSource `Source position`, int indexSourceReal `Real source index`, int indexTarget `Target position` |
+**ColumnWidthChanged** | Occurs after a column width is resized by mouse dragging | void | Column column `Current column`, int index `Column index`, int oldWidth `Width before resizing`, int width `Width after resizing` |
+**RowBeginDragging** | Occurs before a row is dragged to a new position (Cancel=true to cancel) | void | object record `Original record`, int indexOrigin `Source position`, bool cancel `Whether to cancel the drag` |
+**RowEndDragging** | Occurs after a row is dragged to a new position (Cancel=true to cancel) | void | object record `Original record`, int indexOrigin `Source position`, int indexNew `New position`, bool cancel `Whether to cancel the drag` |
+**ColumnBeginDragging** | Occurs before a column is dragged to a new position (Cancel=true to cancel) | void | int indexOrigin `Source position`, Column column `Dragged column`, bool cancel `Whether to cancel the drag` |
+**ColumnEndDragging** | Occurs after a column is dragged to a new position (Cancel=true to cancel) | void | int indexOrigin `Source position`, int indexNew `New position`, Column column `Dragged column`, bool cancel `Whether to cancel the drag` |
 ||||
 **FilterPopupBegin** | Occurs before the filter popup opens | void | Column column `Filter column`, FilterOption? option `Filter option`, IList<object>? customSource `Custom data source of the column`, Font? font `Filter bar font`, int? height `Filter bar height`, bool cancel `Whether to cancel the popup` |
 **FilterPopupEnd** | Occurs before the filter popup closes | void | FilterOption option `Current filter parameters`, object[]? records `Filtered records`, bool cancel `Whether to cancel` |

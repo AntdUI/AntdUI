@@ -109,6 +109,10 @@ AntdUI.Config.TouchThreshold = 20;
 
 #### 觸控點擊啟用
 
+> 預設關閉。開啟後把觸控（`WM_POINTERDOWN`/`WM_POINTERUP`）翻譯成**一次**滑鼠點擊：座標已轉為客戶區座標，並保留雙擊判定。
+>
+> 控制項、浮層（Popover/Drawer/Modal/Select…）、捲動與慣性都走原有滑鼠鏈路，頁面程式碼無需再自行處理 `WM_POINTER*`；也不要再手動投遞滑鼠訊息，否則 Click 會觸發兩次。
+
 ``` csharp
 AntdUI.Config.TouchClickEnabled = true;
 ```
@@ -169,6 +173,14 @@ AntdUI.Config.ShadowOpacity = 0.2F;  // 陰影透明度，預設 0.2
 
 ``` csharp
 AntdUI.Config.FocusBorderEnabled = false;
+```
+
+### 高精度邊框
+
+> 預設關閉。開啟後依 `BorderWidth` 的小數部分對邊框做次像素平移，讓非整數線寬落到像素網格上；整數線寬不做處理
+
+``` csharp
+AntdUI.Config.BorderHighPrecision = true;
 ```
 
 ### 下拉邊距
@@ -334,4 +346,12 @@ AntdUI.Config.ClearEmptyImageSvg();                // 清除自訂 SVG
 
 ``` csharp
 string nullText = AntdUI.Config.NullText;
+```
+
+### 應用程式執行緒例外（Modal/Spin/Message）
+
+> 預設關閉。開啟後，Modal / Spin / Message 回呼中擲出的例外會透過 `BeginInvoke` 回到 UI 執行緒重新擲出（`Application.ThreadException` / `UnhandledException` 可捕捉），不再被內部 `catch` 靜默吞掉。
+
+``` csharp
+AntdUI.Config.ApplicationThreadException = true;
 ```
