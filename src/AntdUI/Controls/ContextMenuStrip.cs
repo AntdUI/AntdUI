@@ -102,6 +102,12 @@ namespace AntdUI
             public Font? Font { get; set; }
 
             /// <summary>
+            /// Gets or sets the font used to display subtext.
+            /// When null, the subtext uses 80% of the main font size.
+            /// </summary>
+            public Font? SubTextFont { get; set; }
+
+            /// <summary>
             /// 圆角
             /// </summary>
             public int Radius { get; set; } = 6;
