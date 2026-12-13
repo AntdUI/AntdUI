@@ -93,6 +93,23 @@ namespace AntdUI
             }
         }
 
+        bool textMultiLine = true;
+        /// <summary>
+        /// 是否多行
+        /// </summary>
+        [Description("是否多行"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(true)]
+        public bool TextMultiLine
+        {
+            get => textMultiLine;
+            set
+            {
+                if (textMultiLine == value) return;
+                textMultiLine = value;
+                if (BeforeAutoSize()) Invalidate();
+                OnPropertyChanged(nameof(TextMultiLine));
+            }
+        }
+
         #endregion
 
         #region 阴影
@@ -253,11 +270,17 @@ namespace AntdUI
 
         #region 渲染
 
+        static readonly FormatFlags TextFlags = FormatFlags.Center | FormatFlags.NoWrap;
+
         protected override void OnDraw(DrawEventArgs e)
         {
             base.OnDraw(e);
 
-            if (_linkParts.Length == 0) return;
+            if (_linkParts.Length == 0)
+            {
+                _renderSegments = new LayoutSegment[0];
+                return;
+            }
 
             var g = e.Canvas;
             var rect = ReadRectangle;
@@ -265,117 +288,69 @@ namespace AntdUI
             Color _fore = fore ?? Style.Get(Colour.Text, nameof(HyperlinkLabel), Name);
             var linkPadding = Helper.SetPadding(Dpi, _linkPadding);
 
-            // 计算文本的总尺寸以支持对齐
-            var totalSize = CalculateTextSize(g, rect, linkPadding);
-            // 根据 TextAlign 计算起始位置
-            int startX = rect.X, startY = rect.Y;
+            var lines = BuildLayoutLines(g, rect.Width, linkPadding, textMultiLine);
+            ArrangeLayoutLines(lines, rect);
 
-            switch (textAlign)
-            {
-                case ContentAlignment.TopLeft:
-                    startX = rect.X;
-                    startY = rect.Y;
-                    break;
-                case ContentAlignment.TopCenter:
-                    startX = rect.X + (rect.Width - totalSize.Width) / 2;
-                    startY = rect.Y;
-                    break;
-                case ContentAlignment.TopRight:
-                    startX = rect.Right - totalSize.Width;
-                    startY = rect.Y;
-                    break;
-                case ContentAlignment.MiddleLeft:
-                    startX = rect.X;
-                    startY = rect.Y + (rect.Height - totalSize.Height) / 2;
-                    break;
-                case ContentAlignment.MiddleCenter:
-                    startX = rect.X + (rect.Width - totalSize.Width) / 2;
-                    startY = rect.Y + (rect.Height - totalSize.Height) / 2;
-                    break;
-                case ContentAlignment.MiddleRight:
-                    startX = rect.Right - totalSize.Width;
-                    startY = rect.Y + (rect.Height - totalSize.Height) / 2;
-                    break;
-                case ContentAlignment.BottomLeft:
-                    startX = rect.X;
-                    startY = rect.Bottom - totalSize.Height;
-                    break;
-                case ContentAlignment.BottomCenter:
-                    startX = rect.X + (rect.Width - totalSize.Width) / 2;
-                    startY = rect.Bottom - totalSize.Height;
-                    break;
-                case ContentAlignment.BottomRight:
-                    startX = rect.Right - totalSize.Width;
-                    startY = rect.Bottom - totalSize.Height;
-                    break;
-            }
-
-            if (shadow > 0)
+            if (shadow > 0 && Width > 0 && Height > 0)
             {
                 using (var bmp = new Bitmap(Width, Height))
                 {
                     using (var g2 = Graphics.FromImage(bmp).HighLay(Dpi, true))
                     {
-                        PaintText(g2, ShadowColor ?? _fore, rect, linkPadding, startX, startY);
+                        PaintText(g2, ShadowColor ?? _fore, lines, linkPadding);
                     }
                     Helper.Blur(bmp, shadow);
                     g.Image(bmp, new Rectangle(shadowOffsetX, shadowOffsetY, bmp.Width, bmp.Height), shadowOpacity);
                 }
             }
-            PaintText(g, _fore, rect, linkPadding, startX, startY);
+            PaintText(g, _fore, lines, linkPadding);
         }
 
-        void PaintText(Canvas g, Color color, Rectangle rect, Padding linkPadding, int startX, int startY)
+        void PaintText(Canvas g, Color color, List<LayoutLine> lines, Padding linkPadding)
         {
-            // 计算文本的总尺寸以支持对齐
-            int usex = startX, usey = startY;
-
-            foreach (var part in _linkParts)
+            foreach (var line in lines)
             {
-                if (usex + part.Width > rect.Right && usex > startX)
+                foreach (var seg in line.Segments)
                 {
-                    usex = startX;
-                    usey += part.Height;
-                }
-                part.Bounds = new Rectangle(usex, usey, part.Width, part.Height);
-                usex += part.Width;
-                if (part.Href == null) g.DrawText(part.Text, Font, color, part.Bounds);
-                else
-                {
-                    if (part.Hover)
-                    {
-                        if (hoverStyle == null)
-                        {
-                            var colorlink = Style.Get(Colour.PrimaryActive, nameof(HyperlinkLabel), Name);
-                            g.DrawText(part.Text, Font, colorlink, part.Bounds);
-                            PaintText(g, 1, colorlink, part.Bounds, linkPadding);
-                        }
-                        else
-                        {
-                            var colorlink = hoverStyle.LinkColor ?? Style.Get(Colour.PrimaryActive, nameof(HyperlinkLabel), Name);
-                            using (var font = new Font(Font, hoverStyle.LinkStyle))
-                            {
-                                g.DrawText(part.Text, font, colorlink, part.Bounds);
-                            }
-                            PaintText(g, hoverStyle.UnderlineThickness, hoverStyle.UnderlineColor ?? colorlink, part.Bounds, linkPadding);
-                        }
-                    }
+                    var part = seg.Part;
+                    if (part.Href == null) g.DrawText(seg.Text, Font, color, seg.Bounds, TextFlags);
                     else
                     {
-                        if (normalStyle == null)
+                        if (part.Hover)
                         {
-                            var colorlink = Style.Get(Colour.Primary, nameof(HyperlinkLabel), Name);
-                            g.DrawText(part.Text, Font, colorlink, part.Bounds);
-                            PaintText(g, 1, colorlink, part.Bounds, linkPadding);
+                            if (hoverStyle == null)
+                            {
+                                var colorlink = Style.Get(Colour.PrimaryActive, nameof(HyperlinkLabel), Name);
+                                g.DrawText(seg.Text, Font, colorlink, seg.Bounds, TextFlags);
+                                PaintText(g, 1, colorlink, seg.Bounds, linkPadding);
+                            }
+                            else
+                            {
+                                var colorlink = hoverStyle.LinkColor ?? Style.Get(Colour.PrimaryActive, nameof(HyperlinkLabel), Name);
+                                using (var font = new Font(Font, hoverStyle.LinkStyle & ~FontStyle.Underline))
+                                {
+                                    g.DrawText(seg.Text, font, colorlink, seg.Bounds, TextFlags);
+                                }
+                                PaintText(g, hoverStyle.UnderlineThickness, hoverStyle.UnderlineColor ?? colorlink, seg.Bounds, linkPadding);
+                            }
                         }
                         else
                         {
-                            var colorlink = normalStyle.LinkColor ?? Style.Get(Colour.Primary, nameof(HyperlinkLabel), Name);
-                            using (var font = new Font(Font, normalStyle.LinkStyle & ~FontStyle.Underline))
+                            if (normalStyle == null)
                             {
-                                g.DrawText(part.Text, font, colorlink, part.Bounds);
+                                var colorlink = Style.Get(Colour.Primary, nameof(HyperlinkLabel), Name);
+                                g.DrawText(seg.Text, Font, colorlink, seg.Bounds, TextFlags);
+                                PaintText(g, 1, colorlink, seg.Bounds, linkPadding);
                             }
-                            PaintText(g, normalStyle.UnderlineThickness, normalStyle.UnderlineColor ?? colorlink, part.Bounds, linkPadding);
+                            else
+                            {
+                                var colorlink = normalStyle.LinkColor ?? Style.Get(Colour.Primary, nameof(HyperlinkLabel), Name);
+                                using (var font = new Font(Font, normalStyle.LinkStyle & ~FontStyle.Underline))
+                                {
+                                    g.DrawText(seg.Text, font, colorlink, seg.Bounds, TextFlags);
+                                }
+                                PaintText(g, normalStyle.UnderlineThickness, normalStyle.UnderlineColor ?? colorlink, seg.Bounds, linkPadding);
+                            }
                         }
                     }
                 }
@@ -391,101 +366,370 @@ namespace AntdUI
             }
         }
 
-        Size CalculateTextSize(Canvas g, Rectangle rect, Padding linkPadding)
+        List<LayoutLine> BuildLayoutLines(Canvas g, int maxWidth, Padding linkPadding, bool wrap)
         {
-            if (_linkParts.Length == 0) return Size.Empty;
-            int usex = 0, line = 0, height = 0;
+            var lines = new List<LayoutLine>();
+            if (_linkParts.Length == 0) return lines;
+
             bool bold = HasBoldFont();
+            int defaultLineHeight = Math.Max(1, g.MeasureText(Config.NullText, Font).DeflateSize(linkPadding).Height);
+            var currentLine = new LayoutLine();
+            bool pendingEmptyLine = false;
+
             foreach (var part in _linkParts)
             {
-                Size size;
-                if (part.Href == null) size = g.MeasureText(part.Text, Font).DeflateSize(linkPadding);
-                else
+                Font? customFont = CreateMeasureFont(part, bold);
+                var measureFont = customFont ?? Font;
+                try
                 {
-                    if (part.Hover)
+                    var subLines = SplitExplicitLines(part.Text);
+                    for (int s = 0; s < subLines.Count; s++)
                     {
-                        if (hoverStyle == null) size = g.MeasureText(part.Text, Font).DeflateSize(linkPadding);
-                        else
+                        if (s > 0)
                         {
-                            var style = hoverStyle.LinkStyle & ~FontStyle.Underline;
-                            if (bold) style |= FontStyle.Bold;
-                            using (var font = new Font(Font, style))
-                            {
-                                size = g.MeasureText(part.Text, font).DeflateSize(linkPadding);
-                            }
+                            if (currentLine.Height <= 0) currentLine.Height = defaultLineHeight;
+                            lines.Add(currentLine);
+                            currentLine = new LayoutLine();
+                            pendingEmptyLine = true;
                         }
-                    }
-                    else
-                    {
-                        if (normalStyle == null) size = g.MeasureText(part.Text, Font).DeflateSize(linkPadding);
-                        else
+
+                        string sub = subLines[s];
+                        if (sub.Length == 0) continue;
+
+                        var fullSize = MeasureSegment(g, sub, measureFont, linkPadding);
+                        if (!wrap || maxWidth <= 0 || currentLine.Width + fullSize.Width <= maxWidth)
                         {
-                            var style = normalStyle.LinkStyle & ~FontStyle.Underline;
-                            if (bold) style |= FontStyle.Bold;
-                            using (var font = new Font(Font, style))
+                            currentLine.Add(new LayoutSegment(part, sub, fullSize.Width, fullSize.Height));
+                            pendingEmptyLine = false;
+                            continue;
+                        }
+
+                        var tokens = TokenizeLine(sub);
+                        int tokenIndex = 0;
+                        bool softWrapped = false;
+
+                        while (tokenIndex < tokens.Count)
+                        {
+                            // 软换行行首跳过空白字符
+                            if (softWrapped && currentLine.Segments.Count == 0 && tokens[tokenIndex].IsSpace)
                             {
-                                size = g.MeasureText(part.Text, font).DeflateSize(linkPadding);
+                                tokenIndex++;
+                                continue;
+                            }
+
+                            int availWidth = maxWidth - currentLine.Width;
+                            if (availWidth <= 0)
+                            {
+                                if (currentLine.Height <= 0) currentLine.Height = defaultLineHeight;
+                                lines.Add(currentLine);
+                                currentLine = new LayoutLine();
+                                pendingEmptyLine = false;
+                                softWrapped = true;
+                                continue;
+                            }
+
+                            int fitEnd = FindFittingTokenEnd(g, sub, tokens, tokenIndex, measureFont, linkPadding, availWidth, out Size fitSize);
+                            if (fitEnd > tokenIndex)
+                            {
+                                int nextIndex = fitEnd;
+                                // 软换行行尾若以空白结束且后续仍有内容，去除尾部空白以保证居中/右对齐准确
+                                if (nextIndex < tokens.Count && tokens[fitEnd - 1].IsSpace)
+                                {
+                                    int trimmedEnd = fitEnd;
+                                    while (trimmedEnd > tokenIndex && tokens[trimmedEnd - 1].IsSpace) trimmedEnd--;
+                                    if (trimmedEnd > tokenIndex)
+                                    {
+                                        int trimStart = tokens[tokenIndex].Start;
+                                        int trimLen = tokens[trimmedEnd - 1].End - trimStart;
+                                        string trimText = sub.Substring(trimStart, trimLen);
+                                        var trimSize = MeasureSegment(g, trimText, measureFont, linkPadding);
+                                        currentLine.Add(new LayoutSegment(part, trimText, trimSize.Width, trimSize.Height));
+                                        pendingEmptyLine = false;
+                                    }
+                                }
+                                else
+                                {
+                                    int sliceStart = tokens[tokenIndex].Start;
+                                    int sliceLen = tokens[fitEnd - 1].End - sliceStart;
+                                    string sliceText = sub.Substring(sliceStart, sliceLen);
+                                    currentLine.Add(new LayoutSegment(part, sliceText, fitSize.Width, fitSize.Height));
+                                    pendingEmptyLine = false;
+                                }
+
+                                tokenIndex = nextIndex;
+                                if (tokenIndex < tokens.Count)
+                                {
+                                    if (currentLine.Height <= 0) currentLine.Height = defaultLineHeight;
+                                    lines.Add(currentLine);
+                                    currentLine = new LayoutLine();
+                                    pendingEmptyLine = false;
+                                    softWrapped = true;
+                                }
+                            }
+                            else
+                            {
+                                // 当前行放不下该 token：若当前行已有内容则先换行再试
+                                if (currentLine.Segments.Count > 0)
+                                {
+                                    if (currentLine.Height <= 0) currentLine.Height = defaultLineHeight;
+                                    lines.Add(currentLine);
+                                    currentLine = new LayoutLine();
+                                    pendingEmptyLine = false;
+                                    softWrapped = true;
+                                    continue;
+                                }
+
+                                // 单个超长 token（如长 URL / 英文长词）超过整行宽度，按字素簇拆分
+                                var token = tokens[tokenIndex];
+                                string tokenText = sub.Substring(token.Start, token.Length);
+                                WrapOverlongToken(g, part, tokenText, measureFont, linkPadding, maxWidth, defaultLineHeight, lines, ref currentLine);
+                                pendingEmptyLine = false;
+                                tokenIndex++;
+                                softWrapped = true;
                             }
                         }
                     }
                 }
-                part.Width = size.Width;
-                if (usex + size.Width > rect.Width)
+                finally
                 {
-                    usex = 0;
-                    line++;
+                    customFont?.Dispose();
                 }
-                usex += size.Width;
-                height = Math.Max(height, size.Height);
             }
-            foreach (var it in _linkParts) it.Height = height;
-            return new Size(usex, height * (line + 1));
+
+            if (currentLine.Segments.Count > 0 || pendingEmptyLine)
+            {
+                if (currentLine.Height <= 0) currentLine.Height = defaultLineHeight;
+                lines.Add(currentLine);
+            }
+
+            return lines;
         }
-        Size CalculateTextSize(Canvas g, Padding linkPadding)
+
+        void ArrangeLayoutLines(List<LayoutLine> lines, Rectangle rect)
         {
-            if (_linkParts.Length == 0) return Size.Empty;
-            int usex = 0, height = 0;
-            bool bold = HasBoldFont();
             foreach (var part in _linkParts)
             {
-                Size size;
-                if (part.Href == null) size = g.MeasureText(part.Text, Font).DeflateSize(linkPadding);
-                else
+                part.Bounds = Rectangle.Empty;
+                part.Width = 0;
+                part.Height = 0;
+            }
+
+            if (lines.Count == 0)
+            {
+                _renderSegments = new LayoutSegment[0];
+                return;
+            }
+
+            int totalHeight = 0;
+            foreach (var line in lines) totalHeight += line.Height;
+
+            int startY;
+            switch (textAlign)
+            {
+                case ContentAlignment.TopLeft:
+                case ContentAlignment.TopCenter:
+                case ContentAlignment.TopRight:
+                    startY = rect.Y;
+                    break;
+                case ContentAlignment.BottomLeft:
+                case ContentAlignment.BottomCenter:
+                case ContentAlignment.BottomRight:
+                    startY = rect.Bottom - totalHeight;
+                    break;
+                default:
+                    startY = rect.Y + (rect.Height - totalHeight) / 2;
+                    break;
+            }
+
+            var renderSegments = new List<LayoutSegment>();
+            int usey = startY;
+            foreach (var line in lines)
+            {
+                int usex;
+                switch (textAlign)
                 {
-                    if (part.Hover)
-                    {
-                        if (hoverStyle == null) size = g.MeasureText(part.Text, Font).DeflateSize(linkPadding);
-                        else
-                        {
-                            var style = hoverStyle.LinkStyle & ~FontStyle.Underline;
-                            if (bold) style |= FontStyle.Bold;
-                            using (var font = new Font(Font, style))
-                            {
-                                size = g.MeasureText(part.Text, font).DeflateSize(linkPadding);
-                            }
-                        }
-                    }
+                    case ContentAlignment.TopCenter:
+                    case ContentAlignment.MiddleCenter:
+                    case ContentAlignment.BottomCenter:
+                        usex = rect.X + (rect.Width - line.Width) / 2;
+                        break;
+                    case ContentAlignment.TopRight:
+                    case ContentAlignment.MiddleRight:
+                    case ContentAlignment.BottomRight:
+                        usex = rect.Right - line.Width;
+                        break;
+                    default:
+                        usex = rect.X;
+                        break;
+                }
+
+                foreach (var seg in line.Segments)
+                {
+                    int segY = usey + (line.Height - seg.Height) / 2;
+                    seg.Bounds = new Rectangle(usex, segY, seg.Width, seg.Height);
+                    usex += seg.Width;
+                    renderSegments.Add(seg);
+
+                    if (seg.Part.Bounds.IsEmpty) seg.Part.Bounds = seg.Bounds;
+                    else seg.Part.Bounds = Rectangle.Union(seg.Part.Bounds, seg.Bounds);
+                    seg.Part.Width = seg.Part.Bounds.Width;
+                    seg.Part.Height = seg.Part.Bounds.Height;
+                }
+
+                usey += line.Height;
+            }
+
+            _renderSegments = renderSegments.ToArray();
+        }
+
+        static Size CalculateLayoutSize(List<LayoutLine> lines)
+        {
+            int maxWidth = 0, totalHeight = 0;
+            foreach (var line in lines)
+            {
+                if (line.Width > maxWidth) maxWidth = line.Width;
+                totalHeight += line.Height;
+            }
+            return new Size(maxWidth, totalHeight);
+        }
+
+        Font? CreateMeasureFont(LinkPart part, bool bold)
+        {
+            if (part.Href == null) return null;
+            var appearance = part.Hover ? hoverStyle : normalStyle;
+            if (appearance == null) return null;
+            var style = appearance.LinkStyle & ~FontStyle.Underline;
+            if (bold) style |= FontStyle.Bold;
+            return new Font(Font, style);
+        }
+
+        static Size MeasureSegment(Canvas g, string text, Font font, Padding linkPadding) => g.MeasureText(text, font).DeflateSize(linkPadding);
+
+        static List<string> SplitExplicitLines(string text)
+        {
+            var result = new List<string>();
+            int start = 0;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == '\r')
+                {
+                    result.Add(text.Substring(start, i - start));
+                    if (i + 1 < text.Length && text[i + 1] == '\n') i++;
+                    start = i + 1;
+                }
+                else if (c == '\n')
+                {
+                    result.Add(text.Substring(start, i - start));
+                    start = i + 1;
+                }
+            }
+            result.Add(text.Substring(start));
+            return result;
+        }
+
+        static List<TextToken> TokenizeLine(string text)
+        {
+            var tokens = new List<TextToken>();
+            int curStart = -1, curLen = 0, curKind = 0; // 0=none, 1=space, 2=word
+            GraphemeSplitter.Each(text, (str, start, len, type) =>
+            {
+                char c = str[start];
+                if (len == 1 && (c == ' ' || c == '\t'))
+                {
+                    if (curKind == 1) curLen += len;
                     else
                     {
-                        if (normalStyle == null) size = g.MeasureText(part.Text, Font).DeflateSize(linkPadding);
-                        else
-                        {
-                            var style = normalStyle.LinkStyle & ~FontStyle.Underline;
-                            if (bold) style |= FontStyle.Bold;
-                            using (var font = new Font(Font, style))
-                            {
-                                size = g.MeasureText(part.Text, font).DeflateSize(linkPadding);
-                            }
-                        }
+                        if (curKind != 0) tokens.Add(new TextToken(curStart, curLen, curKind == 1));
+                        curStart = start;
+                        curLen = len;
+                        curKind = 1;
                     }
                 }
-                part.Width = size.Width;
-                usex += size.Width;
-                height = Math.Max(height, size.Height);
-            }
-            foreach (var it in _linkParts) it.Height = height;
-            return new Size(usex, height);
+                else if (len > 1 || IsBreakChar(c))
+                {
+                    if (curKind != 0)
+                    {
+                        tokens.Add(new TextToken(curStart, curLen, curKind == 1));
+                        curKind = 0;
+                    }
+                    tokens.Add(new TextToken(start, len, false));
+                }
+                else
+                {
+                    if (curKind == 2) curLen += len;
+                    else
+                    {
+                        if (curKind != 0) tokens.Add(new TextToken(curStart, curLen, curKind == 1));
+                        curStart = start;
+                        curLen = len;
+                        curKind = 2;
+                    }
+                }
+            });
+            if (curKind != 0) tokens.Add(new TextToken(curStart, curLen, curKind == 1));
+            return tokens;
         }
+
+        static bool IsBreakChar(char c) => c >= 0x2E80 && !char.IsSurrogate(c);
+
+        static int FindFittingTokenEnd(Canvas g, string text, List<TextToken> tokens, int startIndex, Font font, Padding linkPadding, int maxWidth, out Size bestSize)
+        {
+            bestSize = Size.Empty;
+            int low = startIndex + 1, high = tokens.Count, best = startIndex;
+            int sliceStart = tokens[startIndex].Start;
+
+            while (low <= high)
+            {
+                int mid = low + (high - low) / 2;
+                int sliceLen = tokens[mid - 1].End - sliceStart;
+                var size = MeasureSegment(g, text.Substring(sliceStart, sliceLen), font, linkPadding);
+                if (size.Width <= maxWidth)
+                {
+                    best = mid;
+                    bestSize = size;
+                    low = mid + 1;
+                }
+                else high = mid - 1;
+            }
+            return best;
+        }
+
+        static void WrapOverlongToken(Canvas g, LinkPart part, string tokenText, Font font, Padding linkPadding, int maxWidth, int defaultLineHeight, List<LayoutLine> lines, ref LayoutLine currentLine)
+        {
+            var graphemes = new List<TextToken>();
+            GraphemeSplitter.Each(tokenText, (str, start, len, type) =>
+            {
+                graphemes.Add(new TextToken(start, len, false));
+            });
+
+            int idx = 0;
+            while (idx < graphemes.Count)
+            {
+                int availWidth = Math.Max(0, maxWidth - currentLine.Width);
+                int fitEnd = FindFittingTokenEnd(g, tokenText, graphemes, idx, font, linkPadding, availWidth, out Size fitSize);
+                if (fitEnd <= idx)
+                {
+                    // 至少放入一个字素簇，避免极窄宽度下死循环
+                    fitEnd = idx + 1;
+                    var single = graphemes[idx];
+                    fitSize = MeasureSegment(g, tokenText.Substring(single.Start, single.Length), font, linkPadding);
+                }
+
+                int sliceStart = graphemes[idx].Start;
+                int sliceLen = graphemes[fitEnd - 1].End - sliceStart;
+                currentLine.Add(new LayoutSegment(part, tokenText.Substring(sliceStart, sliceLen), fitSize.Width, fitSize.Height));
+                idx = fitEnd;
+
+                if (idx < graphemes.Count)
+                {
+                    if (currentLine.Height <= 0) currentLine.Height = defaultLineHeight;
+                    lines.Add(currentLine);
+                    currentLine = new LayoutLine();
+                }
+            }
+        }
+
         bool HasBoldFont()
         {
             if (hoverStyle != null)
@@ -574,8 +818,11 @@ namespace AntdUI
                 {
                     var font_size = g.MeasureString(Config.NullText, Font);
                     var linkPadding = Helper.SetPadding(Dpi, _linkPadding);
-                    if (string.IsNullOrWhiteSpace(Text)) return new Size(font_size.Height, font_size.Height);
-                    return CalculateTextSize(g, linkPadding);
+                    if (string.IsNullOrWhiteSpace(Text)) return new Size(font_size.Height, font_size.Height).DeflateSize(Padding);
+                    bool wrap = textMultiLine && autoSize == TAutoSize.Height;
+                    int maxWidth = wrap ? Math.Max(0, Width - Padding.Horizontal) : 0;
+                    var lines = BuildLayoutLines(g, maxWidth, linkPadding, wrap);
+                    return CalculateLayoutSize(lines).DeflateSize(Padding);
                 });
             }
         }
@@ -598,9 +845,12 @@ namespace AntdUI
         #region 私有方法
 
         LinkPart[] _linkParts = new LinkPart[0];
+        LayoutSegment[] _renderSegments = new LayoutSegment[0];
         private void ParseText()
         {
-            if (text == null)
+            _renderSegments = new LayoutSegment[0];
+            var src = Text;
+            if (string.IsNullOrEmpty(src))
             {
                 _linkParts = new LinkPart[0];
                 return;
@@ -608,34 +858,30 @@ namespace AntdUI
             var linkParts = new List<LinkPart>();
             string pattern = @"<a\s+[^>]*href=[""']?([^""'\s>]+)[""']?[^>]*>([^<]+)</a>";
 
-            var matches = Regex.Matches(text, pattern);
+            var matches = Regex.Matches(src, pattern);
             int lastIndex = 0;
-            var plainTextBuilder = new System.Text.StringBuilder();
 
             foreach (Match match in matches)
             {
                 // 添加普通文本
                 if (match.Index > lastIndex)
                 {
-                    string plainText = text.Substring(lastIndex, match.Index - lastIndex);
+                    string plainText = src!.Substring(lastIndex, match.Index - lastIndex);
                     linkParts.Add(new LinkPart(plainText, null));
-                    plainTextBuilder.Append(plainText);
                 }
 
                 // 添加链接
                 string href = match.Groups[1].Value, linkText = match.Groups[2].Value;
                 linkParts.Add(new LinkPart(linkText, href));
-                plainTextBuilder.Append(linkText);
 
                 lastIndex = match.Index + match.Length;
             }
 
             // 添加尾部普通文本
-            if (lastIndex < text.Length)
+            if (lastIndex < src!.Length)
             {
-                string plainText = text.Substring(lastIndex);
+                string plainText = src.Substring(lastIndex);
                 linkParts.Add(new LinkPart(plainText, null));
-                plainTextBuilder.Append(plainText);
             }
             _linkParts = linkParts.ToArray();
         }
@@ -653,24 +899,27 @@ namespace AntdUI
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            int count = 0, hand = 0;
+            LinkPart? hoveredPart = null;
+            foreach (var seg in _renderSegments)
+            {
+                if (seg.Part.Href != null && seg.Bounds.Contains(e.X, e.Y))
+                {
+                    hoveredPart = seg.Part;
+                    break;
+                }
+            }
+            int count = 0;
             foreach (var part in _linkParts)
             {
                 if (part.Href == null) continue;
-                if (part.Bounds.Contains(e.X, e.Y))
+                bool hover = ReferenceEquals(part, hoveredPart);
+                if (part.Hover != hover)
                 {
-                    hand++;
-                    if (part.Hover) continue;
+                    part.Hover = hover;
                     count++;
-                    part.Hover = true;
-                }
-                else if (part.Hover)
-                {
-                    count++;
-                    part.Hover = false;
                 }
             }
-            SetCursor(hand > 0);
+            SetCursor(hoveredPart != null);
             if (count > 0) Invalidate();
         }
 
@@ -678,11 +927,11 @@ namespace AntdUI
         {
             base.OnMouseClick(e);
 
-            foreach (var part in _linkParts)
+            foreach (var seg in _renderSegments)
             {
-                if (part.Href != null && part.Bounds.Contains(e.Location))
+                if (seg.Part.Href != null && seg.Bounds.Contains(e.Location))
                 {
-                    OnLinkClicked(part.Href, part.Text, part.Bounds);
+                    OnLinkClicked(seg.Part.Href, seg.Part.Text, seg.Bounds);
                     return;
                 }
             }
@@ -732,6 +981,52 @@ namespace AntdUI
 
         // 定义事件委托
         public delegate void LinkClickedEventHandler(object sender, LinkClickedEventArgs e);
+
+        struct TextToken
+        {
+            public int Start;
+            public int Length;
+            public bool IsSpace;
+            public int End => Start + Length;
+
+            public TextToken(int start, int length, bool isSpace)
+            {
+                Start = start;
+                Length = length;
+                IsSpace = isSpace;
+            }
+        }
+
+        class LayoutSegment
+        {
+            public LinkPart Part;
+            public string Text;
+            public int Width;
+            public int Height;
+            public Rectangle Bounds;
+
+            public LayoutSegment(LinkPart part, string text, int width, int height)
+            {
+                Part = part;
+                Text = text;
+                Width = width;
+                Height = height;
+            }
+        }
+
+        class LayoutLine
+        {
+            public readonly List<LayoutSegment> Segments = new List<LayoutSegment>();
+            public int Width;
+            public int Height;
+
+            public void Add(LayoutSegment seg)
+            {
+                Segments.Add(seg);
+                Width += seg.Width;
+                if (seg.Height > Height) Height = seg.Height;
+            }
+        }
 
         public class LinkPart
         {
