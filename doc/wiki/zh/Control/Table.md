@@ -179,9 +179,9 @@
 **ColumnIndexChanged** | 列拖放到新位置后发生 | void | int indexSource `原位置`, int indexSourceReal `真实原位置索引`, int indexTarget `目标位置` |
 **ColumnWidthChanged** | 手动拖拽调整列宽后发生 | void | Column column `当前列`, int index `列序号`, int oldWidth `调整前宽度`, int width `调整后宽度` |
 **RowBeginDragging** | 行拖拽新位置前事件（Cancel=true 时取消） | void | object record `原始行数据`, int indexOrigin `初始位置`, bool cancel `是否取消拖放` |
-**RowEndDragging** | 行拖拽新位置后事件（Cancel=true 时取消） | void | object record `原始行数据`, int indexOrigin `初始位置`, int indexNew `新位置`, bool cancel `是否取消拖放` |
+**RowEndDragging** | 行拖拽排序应用后发生 | void | object record `原始行数据`, int indexOrigin `初始位置`, int indexNew `新位置` |
 **ColumnBeginDragging** | 列拖拽新位置前事件（Cancel=true 时取消） | void | int indexOrigin `初始位置`, Column column `拖拽列`, bool cancel `是否取消拖放` |
-**ColumnEndDragging** | 列拖拽新位置后事件（Cancel=true 时取消） | void | int indexOrigin `初始位置`, int indexNew `新位置`, Column column `拖拽列`, bool cancel `是否取消拖放` |
+**ColumnEndDragging** | 列拖拽排序应用后发生 | void | int indexOrigin `初始位置`, int indexNew `新位置`, Column column `拖拽列` |
 |||||
 **FilterPopupBegin** | 筛选窗口弹出前发生 | void | Column column `筛选列`, FilterOption? option `筛选选项`, IList<object>? customSource `当前列的自定义数据源`, Font? font `筛选栏字体`, int? height `筛选栏高度`, bool cancel `是否取消弹出` |
 **FilterPopupEnd** | 筛选窗口关闭前发生 | void | FilterOption option `当前筛选参数`, object[]? records `筛选后的记录`, bool cancel `是否取消` |

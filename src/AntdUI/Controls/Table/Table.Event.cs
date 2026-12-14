@@ -7,6 +7,7 @@
 using System;
 using System.ComponentModel;
 using System.Drawing;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace AntdUI
@@ -472,6 +473,10 @@ namespace AntdUI
         public delegate void RowEndDraggingEventHandler(object sender, RowEndDraggingEventArgs e);
         public delegate void ColumnBeginDraggingEventHandler(object sender, ColumnBeginDraggingEventArgs e);
         public delegate void ColumnEndDraggingEventHandler(object sender, ColumnEndDraggingEventArgs e);
+#if !NET40
+        public delegate Task RowBeginDraggingAsyncEventHandler(object sender, RowBeginDraggingEventArgs e);
+        public delegate Task ColumnBeginDraggingAsyncEventHandler(object sender, ColumnBeginDraggingEventArgs e);
+#endif
 
         /// <summary>
         /// 行拖拽新位置前事件
@@ -483,27 +488,44 @@ namespace AntdUI
             if (RowBeginDragging != null)
             {
                 var args = new RowBeginDraggingEventArgs(record, indexOrigin);
-                RowBeginDragging(this, args);
+                RowBeginDragging.Invoke(this, args);
                 if (args.Cancel) return false;
             }
             return true;
         }
 
         /// <summary>
+        /// 行拖拽新位置前事件（异步）
+        /// </summary>
+#if !NET40
+        [Description("行拖拽新位置前事件（异步）"), Category(nameof(CategoryAttribute.Behavior))]
+        public event RowBeginDraggingAsyncEventHandler? RowBeginDraggingAsync;
+
+        /// <summary>
+        /// 等待全部异步处理器完成后，按 <see cref="RowBeginDraggingEventArgs.Cancel"/> 决定是否允许拖拽
+        /// </summary>
+        protected virtual async Task<bool> OnRowBeginDraggingAsync(object record, int indexOrigin)
+        {
+            if (RowBeginDraggingAsync != null)
+            {
+                var args = new RowBeginDraggingEventArgs(record, indexOrigin);
+                foreach (RowBeginDraggingAsyncEventHandler handler in RowBeginDraggingAsync.GetInvocationList())
+                {
+                    await handler(this, args);
+                    if (args.Cancel) return false;
+                }
+            }
+            return true;
+        }
+#endif
+
+        /// <summary>
         /// 行拖拽新位置后事件
         /// </summary>
         [Description("行拖拽新位置后事件"), Category(nameof(CategoryAttribute.Behavior))]
         public event RowEndDraggingEventHandler? RowEndDragging;
-        protected virtual bool OnRowEndDragging(object record, int indexOrigin, int indexNew)
-        {
-            if (RowEndDragging != null)
-            {
-                var args = new RowEndDraggingEventArgs(record, indexOrigin, indexNew);
-                RowEndDragging(this, args);
-                if (args.Cancel) return false;
-            }
-            return true;
-        }
+        protected virtual void OnRowEndDragging(object record, int indexOrigin, int indexNew) => RowEndDragging?.Invoke(this, new RowEndDraggingEventArgs(record, indexOrigin, indexNew));
+
         /// <summary>
         /// 列拖拽新位置前事件
         /// </summary>
@@ -521,20 +543,36 @@ namespace AntdUI
         }
 
         /// <summary>
+        /// 列拖拽新位置前事件（异步）
+        /// </summary>
+#if !NET40
+        [Description("列拖拽新位置前事件（异步）"), Category(nameof(CategoryAttribute.Behavior))]
+        public event ColumnBeginDraggingAsyncEventHandler? ColumnBeginDraggingAsync;
+
+        /// <summary>
+        /// 等待全部异步处理器完成后，按 <see cref="ColumnBeginDraggingEventArgs.Cancel"/> 决定是否允许拖拽
+        /// </summary>
+        protected virtual async Task<bool> OnColumnBeginDraggingAsync(int indexOrigin, Column column)
+        {
+            if (ColumnBeginDraggingAsync != null)
+            {
+                var args = new ColumnBeginDraggingEventArgs(indexOrigin, column);
+                foreach (ColumnBeginDraggingAsyncEventHandler handler in ColumnBeginDraggingAsync.GetInvocationList())
+                {
+                    await handler(this, args);
+                    if (args.Cancel) return false;
+                }
+            }
+            return true;
+        }
+#endif
+
+        /// <summary>
         /// 列拖拽新位置后事件
         /// </summary>
         [Description("列拖拽新位置后事件"), Category(nameof(CategoryAttribute.Behavior))]
         public event ColumnEndDraggingEventHandler? ColumnEndDragging;
-        protected virtual bool OnColumnEndDragging(int indexOrigin, int indexNew, Column column)
-        {
-            if (ColumnEndDragging != null)
-            {
-                var args = new ColumnEndDraggingEventArgs(indexOrigin, indexNew, column);
-                ColumnEndDragging(this, args);
-                if (args.Cancel) return false;
-            }
-            return true;
-        }
+        protected virtual void OnColumnEndDragging(int indexOrigin, int indexNew, Column column) => ColumnEndDragging?.Invoke(this, new ColumnEndDraggingEventArgs(indexOrigin, indexNew, column));
 
         #endregion
 

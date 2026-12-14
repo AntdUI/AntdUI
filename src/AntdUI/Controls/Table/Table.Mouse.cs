@@ -19,8 +19,12 @@ namespace AntdUI
 
         int shift_index = -1, mouseClicks = 1;
 
+        //异步拖拽校验的序号：鼠标抬起或有新的按下时，未完成的校验结果作废
+        int dragBeginToken;
+
         protected override void OnMouseDown(MouseEventArgs e)
         {
+            dragBeginToken++;
             cellMouseDown = null;
             btnMouseDown = null;
             if (ClipboardCopy) Focus();
@@ -79,7 +83,15 @@ namespace AntdUI
                                 (db.col.Filter != null && cellColumn.rect_filter_full.Contains(db.x - db.offset_x, db.y - db.offset_xi)))) return;
                             if (ColumnDragSort && db.col.DragSort)
                             {
+#if !NET40
+                                if (ColumnBeginDraggingAsync == null)
+                                {
+                                    if (OnColumnBeginDragging(db.i_cel, db.cell.COLUMN)) dragHeader = new DragHeader(e.X, e.Y, db.col.INDEX_REAL, e.X, db);
+                                }
+                                else BeginColumnDraggingAsync(db.i_cel, db.cell.COLUMN, db.col.INDEX_REAL, e.X, e.Y, db);
+#else
                                 if (OnColumnBeginDragging(db.i_cel, db.cell.COLUMN)) dragHeader = new DragHeader(e.X, e.Y, db.col.INDEX_REAL, e.X, db);
+#endif
                                 return;
                             }
                         }
@@ -87,7 +99,15 @@ namespace AntdUI
                         {
                             if (db.col is ColumnSort sort && db.cell.CONTAIN_REAL(db.x, db.y))
                             {
+#if !NET40
+                                if (RowBeginDraggingAsync == null)
+                                {
+                                    if (OnRowBeginDragging(db.cell.ROW.RECORD, db.i_row)) dragBody = new DragHeader(e.X, e.Y, db.cell.ROW.INDEX, e.Y, db);
+                                }
+                                else BeginRowDraggingAsync(db.cell.ROW.RECORD, db.cell.ROW.INDEX, e.X, e.Y, db);
+#else
                                 if (OnRowBeginDragging(db.cell.ROW.RECORD, db.i_row)) dragBody = new DragHeader(e.X, e.Y, db.cell.ROW.INDEX, e.Y, db);
+#endif
                                 return;
                             }
                             if (db.cell.ROW.CanExpand && db.cell.ROW.RectExpand.Contains(db.x, db.y))
@@ -109,6 +129,91 @@ namespace AntdUI
                         }
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// 异步校验行拖拽是否允许，校验通过且鼠标仍按在同一位置时才创建拖拽体
+        /// </summary>
+#if !NET40
+        async void BeginRowDraggingAsync(object record, int index, int x, int y, CELLDB db)
+        {
+            int token = dragBeginToken;
+            bool allow;
+            try { allow = await OnRowBeginDraggingAsync(record, index); }
+            catch { allow = false; }
+            if (!allow || token != dragBeginToken || IsDisposed) return;
+            dragBody = new DragHeader(x, y, index, y, db);
+        }
+
+        /// <summary>
+        /// 异步校验列拖拽是否允许，校验通过且鼠标仍按在同一位置时才创建拖拽体
+        /// </summary>
+        async void BeginColumnDraggingAsync(int indexOrigin, Column column, int indexReal, int x, int y, CELLDB db)
+        {
+            int token = dragBeginToken;
+            bool allow;
+            try { allow = await OnColumnBeginDraggingAsync(indexOrigin, column); }
+            catch { allow = false; }
+            if (!allow || token != dragBeginToken || IsDisposed) return;
+            dragHeader = new DragHeader(x, y, indexReal, x, db);
+        }
+#endif
+
+        void ApplyColumnEndDragging(List<int> sortHeader, int sourceIndex, int sourceRealIndex, int targetIndex)
+        {
+            sortHeader.RemoveAt(sourceIndex);
+            // 调整插入位置，处理拖到最后位置的情况
+            sortHeader.Insert(targetIndex, sourceRealIndex);
+            SortHeader = sortHeader.ToArray();
+            ExtractHeaderFixed();
+            LoadLayout();
+            OnColumnIndexChanged(sourceIndex, sourceRealIndex, targetIndex);
+        }
+
+        void ApplyRowEndDragging(DragHeader body, int di, int dim)
+        {
+            if (rows == null) return;
+            //数据源可能已重建，索引失效时放弃应用
+            if (body.i < 0 || body.im < 0 || body.i >= rows.List.Length || body.im >= rows.List.Length) return;
+            if (dim == di)
+            {
+                var row = DragBodyTree(rows.List, body);
+                if (row != null)
+                {
+                    int from = rows.List[body.i].INDEX_REAL_KEY, to = rows.List[body.im].INDEX_REAL_KEY;
+                    //var keytree = columns![row.KeyTreeINDEX].KeyTree!;
+                    //var list = ForTreeValue(GetRow(row.RECORD, keytree));
+                    //if (list != null)
+                    //{
+                    //    var temp = list[from];
+                    //    list[from] = list[to];
+                    //    list[to] = temp;
+                    //}
+                    if (OnSortRowsTree(row.RECORD, from, to) && LoadLayout()) Invalidate();
+                }
+            }
+            else
+            {
+                SetIndex(body.im);
+                var sortData = new List<int>(rows.Length);
+                foreach (var it in rows.List)
+                {
+                    int index = it.INDEX_REAL;
+                    if (index > -1)
+                    {
+                        if (index == dim)
+                        {
+                            if (body.last) sortData.Add(index);
+                            if (sortData.Contains(di)) sortData.Remove(di);
+                            sortData.Add(di);
+                        }
+                        if (!sortData.Contains(index)) sortData.Add(index);
+                    }
+                }
+                SortData = sortData.ToArray();
+                LoadLayout();
+                OnSortRows(-1);
             }
         }
 
@@ -163,6 +268,7 @@ namespace AntdUI
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
+            dragBeginToken++;
             base.OnMouseUp(e);
             var cellMDown = cellMouseDown;
             var btnMDown = btnMouseDown;
@@ -215,15 +321,11 @@ namespace AntdUI
 
                     int sourceIndex = sortHeader.IndexOf(dragHeader.i), targetIndex = sortHeader.IndexOf(dragHeader.im);
                     int sourceRealIndex = sortHeader[sourceIndex];
-                    if (OnColumnEndDragging(dragHeader.i, targetIndex, dragHeader.db!.cell.COLUMN) && OnColumnIndexChanging(sourceIndex, sourceRealIndex, targetIndex))
+                    var header = dragHeader;
+                    if (OnColumnIndexChanging(sourceIndex, sourceRealIndex, targetIndex))
                     {
-                        sortHeader.RemoveAt(sourceIndex);
-                        // 调整插入位置，处理拖到最后位置的情况
-                        sortHeader.Insert(targetIndex, sourceRealIndex);
-                        SortHeader = sortHeader.ToArray();
-                        ExtractHeaderFixed();
-                        LoadLayout();
-                        OnColumnIndexChanged(sourceIndex, sourceRealIndex, targetIndex);
+                        ApplyColumnEndDragging(sortHeader, sourceIndex, sourceRealIndex, targetIndex);
+                        OnColumnEndDragging(header.i, targetIndex, header.db!.cell.COLUMN);
                     }
                 }
                 dragHeader = null;
@@ -241,7 +343,6 @@ namespace AntdUI
                 {
                     //执行排序
                     if (rows == null) return;
-                    var sortData = new List<int>(rows.Length);
                     int dim = dragBody.im, di = dragBody.i;
                     foreach (var it in rows.List)
                     {
@@ -253,47 +354,9 @@ namespace AntdUI
                         }
                         if (dragBody.i == it.INDEX) di = it.INDEX_REAL;
                     }
-                    if (OnRowEndDragging(dragBody.db!.cell.ROW.RECORD, dragBody.i, dim))
-                    {
-                        if (dim == di)
-                        {
-                            var row = DragBodyTree(rows.List, dragBody);
-                            if (row != null)
-                            {
-                                int from = rows.List[dragBody.i].INDEX_REAL_KEY, to = rows.List[dragBody.im].INDEX_REAL_KEY;
-                                //var keytree = columns![row.KeyTreeINDEX].KeyTree!;
-                                //var list = ForTreeValue(GetRow(row.RECORD, keytree));
-                                //if (list != null)
-                                //{
-                                //    var temp = list[from];
-                                //    list[from] = list[to];
-                                //    list[to] = temp;
-                                //}
-                                if (OnSortRowsTree(row.RECORD, from, to) && LoadLayout()) Invalidate();
-                            }
-                        }
-                        else
-                        {
-                            SetIndex(dragBody.im);
-                            foreach (var it in rows.List)
-                            {
-                                int index = it.INDEX_REAL;
-                                if (index > -1)
-                                {
-                                    if (index == dim)
-                                    {
-                                        if (dragBody.last) sortData.Add(index);
-                                        if (sortData.Contains(di)) sortData.Remove(di);
-                                        sortData.Add(di);
-                                    }
-                                    if (!sortData.Contains(index)) sortData.Add(index);
-                                }
-                            }
-                            SortData = sortData.ToArray();
-                            LoadLayout();
-                            OnSortRows(-1);
-                        }
-                    }
+                    var body = dragBody;
+                    ApplyRowEndDragging(body, di, dim);
+                    OnRowEndDragging(body.db!.cell.ROW.RECORD, body.i, dim);
                 }
                 dragBody = null;
                 if (hand)

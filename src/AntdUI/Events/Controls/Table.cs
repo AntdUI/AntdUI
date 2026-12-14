@@ -370,12 +370,24 @@ namespace AntdUI
             return this;
         }
     }
-    public class RowEndDraggingEventArgs : RowBeginDraggingEventArgs
+    public class RowEndDraggingEventArgs : EventArgs
     {
-        public RowEndDraggingEventArgs(object record, int indexOrigin, int indexNew) : base(record, indexOrigin)
+        public RowEndDraggingEventArgs(object record, int indexOrigin, int indexNew)
         {
+            Record = record;
+            IndexOrigin = indexOrigin;
             IndexNew = indexNew;
         }
+        /// <summary>
+        /// 原始行数据
+        /// </summary>
+        public object Record { get; private set; }
+
+        /// <summary>
+        /// 初始行/列的位置
+        /// </summary>
+        public int IndexOrigin { get; private set; }
+
         /// <summary>
         /// 新行的位置
         /// </summary>
@@ -410,16 +422,29 @@ namespace AntdUI
             return this;
         }
     }
-    public class ColumnEndDraggingEventArgs : ColumnBeginDraggingEventArgs
+    public class ColumnEndDraggingEventArgs : EventArgs
     {
-        public ColumnEndDraggingEventArgs(int indexOrigin, int indexNew, Column column) : base(indexOrigin, column)
+        public ColumnEndDraggingEventArgs(int indexOrigin, int indexNew, Column column)
         {
+            IndexOrigin = indexOrigin;
             IndexNew = indexNew;
+            Column = column;
         }
+
+        /// <summary>
+        /// 初始行/列的位置
+        /// </summary>
+        public int IndexOrigin { get; private set; }
+
         /// <summary>
         /// 新列的位置
         /// </summary>
         public int IndexNew { get; private set; }
+
+        /// <summary>
+        /// 拖拽列
+        /// </summary>
+        public Column Column { get; private set; }
     }
 
     #endregion
