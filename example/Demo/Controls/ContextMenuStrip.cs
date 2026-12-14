@@ -64,12 +64,15 @@ namespace Demo.Controls
         {
             if (e.Button == MouseButtons.Right)
             {
-                AntdUI.ContextMenuStrip.open(this, it =>
+                AntdUI.ContextMenuStrip.open(new(this, it =>
                 {
                     Debug.WriteLine("点击内容：" + it.Text);
 
                     AntdUI.Message.info(form, "点击内容：" + it.Text);
-                }, menulist);
+                }, menulist)
+                {
+                    SubTextFont = new Font(Font, FontStyle.Regular),
+                });
             }
         }
 

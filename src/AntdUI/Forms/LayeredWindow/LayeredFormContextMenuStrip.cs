@@ -219,13 +219,14 @@ namespace AntdUI
                 Radius = (int)(config.Radius * Dpi);
 
                 var list = new List<InRect>(Items.Length);
+                ItemMaxWidth(Items, out bool has_checked, out bool has_icon, out bool has_subText, out bool has_subs);
+                if (has_subText) FontSub = config.SubTextFont is Font font ? font.GetFont(1F) : FontMe.GetFont(.8F);
                 int text_height = g.MeasureString(Config.NullText, FontMe).Height;
-
+                if (FontSub != null)
+                    text_height = Math.Max(text_height, g.MeasureString(Config.NullText, FontSub).Height);
                 int split = (int)Math.Round(1 * Dpi), gap = (int)(text_height * config.Gap), icon_size = (int)(text_height * config.IconRatio), icon_gap = (int)(text_height * config.IconGap);
                 int check_size = (int)(text_height * config.CheckRatio), gap_y = (int)(text_height * config.PaddRatio[1]), gap_x = (int)(text_height * config.PaddRatio[0]), gap2 = gap * 2, gap_x2 = gap_x * 2, gap_y2 = gap_y * 2;
                 int item_height = text_height + gap_y2, icon_xy = (item_height - icon_size) / 2, check_xy = (item_height - check_size) / 2;
-
-                ItemMaxWidth(Items, out bool has_checked, out bool has_icon, out bool has_subText, out bool has_subs);
 
                 #region 计算最大宽度
 
@@ -235,8 +236,9 @@ namespace AntdUI
                     if (it is ContextMenuStripItem item)
                     {
                         list.Add(new InRect(item));
-                        var size = g.MeasureText(item.Text + item.SubText, FontMe);
-                        int tmp2 = size.Width;
+                        int tmp2 = g.MeasureText(item.Text, FontMe).Width;
+                        if (FontSub != null && has_subText)
+                            tmp2 += g.MeasureText(item.SubText, FontSub).Width + text_height; // add gap for subtext
                         if (has_checked) tmp2 += check_size + icon_gap;
                         if (has_icon) tmp2 += icon_size + icon_gap;
                         if (item.Sub != null && item.Sub.Length > 0) tmp2 += icon_size + icon_gap;
@@ -251,7 +253,6 @@ namespace AntdUI
                     }
                     else if (it is ContextMenuStripItemDivider divider) list.Add(new InRect(divider).SetContinue());
                 }
-                if (has_subText) FontSub = FontMe.GetFont(.8F);
 
                 #endregion
 
