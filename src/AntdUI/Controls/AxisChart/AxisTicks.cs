@@ -126,6 +126,11 @@ namespace AntdUI
 
         private static AxisTicks CreateLog(AxisOption axis, double min, double max, float pixelLength, float minSpacing)
         {
+            // 对数轴必须落在正数域；min 若是 0（缩放时下溢）会让 Log10 得到 -∞，
+            // 转 int 后变 int.MinValue，刻度循环会跑几十亿次把界面卡死，这里先兜住。
+            if (!(min > 0) || !(max > 0) || double.IsInfinity(min) || double.IsInfinity(max))
+                return AxisTicks.Empty;
+
             // 1) 手工刻度优先
             if (axis.Ticks != null && axis.Ticks.Length > 0)
                 return new AxisTicks(Filter(axis.Ticks, min, max), BuildLogMinor(min, max));
@@ -147,12 +152,17 @@ namespace AntdUI
             // 3) 兜底：十进制数量级 + （跨度小时）2、5 倍数
             double logMin = Math.Log10(min);
             double logMax = Math.Log10(max);
+            if (double.IsNaN(logMin) || double.IsNaN(logMax)) return AxisTicks.Empty;
+
+            int startExp = ClampExponent(Math.Floor(logMin));
+            int endExp = ClampExponent(Math.Ceiling(logMax));
             bool dense = logMax - logMin <= 1.6;
 
             var major = new List<double>();
-            for (int exp = (int)Math.Floor(logMin); exp <= (int)Math.Ceiling(logMax); exp++)
+            for (int exp = startExp; exp <= endExp && major.Count < 1000; exp++)
             {
                 double decade = Math.Pow(10, exp);
+                if (double.IsInfinity(decade) || decade <= 0) break;
                 if (dense)
                 {
                     for (int m = 1; m <= 9; m++)
@@ -176,16 +186,35 @@ namespace AntdUI
             return new AxisTicks(major.ToArray(), BuildLogMinor(min, max));
         }
 
+        /// <summary>十倍程指数允许的范围（10^±300 仍在 double 表示范围内）。</summary>
+        private const int MaxExponent = 300;
+
+        /// <summary>先把指数夹到可表示范围再转 int，避免 (int)(-∞) = int.MinValue 造成的天文数字循环。</summary>
+        private static int ClampExponent(double value)
+        {
+            if (double.IsNaN(value)) return 0;
+            if (value > MaxExponent) return MaxExponent;
+            if (value < -MaxExponent) return -MaxExponent;
+            return (int)value;
+        }
+
         /// <summary>对数轴次刻度：每个十倍程内的 2~9。</summary>
         private static double[] BuildLogMinor(double min, double max)
         {
             var minor = new List<double>();
+            if (!(min > 0) || !(max > 0)) return minor.ToArray();
+
             double logMin = Math.Log10(min);
             double logMax = Math.Log10(max);
+            if (double.IsNaN(logMin) || double.IsNaN(logMax)) return minor.ToArray();
 
-            for (int exp = (int)Math.Floor(logMin) - 1; exp <= (int)Math.Ceiling(logMax); exp++)
+            int startExp = ClampExponent(Math.Floor(logMin) - 1);
+            int endExp = ClampExponent(Math.Ceiling(logMax));
+
+            for (int exp = startExp; exp <= endExp && minor.Count < 2000; exp++)
             {
                 double decade = Math.Pow(10, exp);
+                if (double.IsInfinity(decade) || decade <= 0) break;
                 for (int m = 2; m <= 9; m++)
                 {
                     double v = decade * m;

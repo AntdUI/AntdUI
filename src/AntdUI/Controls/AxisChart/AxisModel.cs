@@ -45,8 +45,14 @@ namespace AntdUI
         /// <summary>是否显示图例（默认关，工程图多用注释直接标在线上）。</summary>
         public bool ShowLegend { get; set; }
 
+        /// <summary>图例所在的角（默认右上）。</summary>
+        public AxisCorner LegendCorner { get; set; } = AxisCorner.TopRight;
+
         /// <summary>鼠标跟随十字线。</summary>
         public bool ShowCrosshair { get; set; }
+
+        /// <summary>鼠标读数框的位置（默认跟随鼠标）。</summary>
+        public AxisReadoutPosition ReadoutPosition { get; set; } = AxisReadoutPosition.Follow;
 
         /// <summary>没有数据时的提示文字。</summary>
         public string EmptyText { get; set; }

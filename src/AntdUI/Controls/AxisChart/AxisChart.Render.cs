@@ -124,7 +124,7 @@ namespace AntdUI
             {
                 foreach (double value in probeTicks.Major)
                 {
-                    Size size = Measure(g, Model.YAxis.Format(value), yLabelFont);
+                    Size size = Measure(g, Model.YAxis.Format(value, yRange.Min, yRange.Max), yLabelFont);
                     if (size.Width > yLabelWidth) yLabelWidth = size.Width;
                 }
                 if (yLabelWidth > 0) yLabelWidth += S(6);
@@ -355,7 +355,7 @@ namespace AntdUI
                         float px = geo.XToPixelSafe(value);
                         if (px < area.Left - 2 || px > area.Right + 2) continue;
 
-                        string text = Model.XAxis.Format(value);
+                        string text = Model.XAxis.Format(value, geo.XMin, geo.XMax);
                         Size size = Measure(g, text, xFont);
                         boxes.Add(new RectangleF(px - size.Width / 2f, y, size.Width, size.Height));
                         texts.Add(text);
@@ -383,7 +383,7 @@ namespace AntdUI
                         float py = geo.YToPixelSafe(value);
                         if (py < area.Top - 2 || py > area.Bottom + 2) continue;
 
-                        string text = Model.YAxis.Format(value);
+                        string text = Model.YAxis.Format(value, geo.YMin, geo.YMax);
                         Size size = Measure(g, text, yFont);
                         boxes.Add(new RectangleF(x - size.Width, py - size.Height / 2f, size.Width, size.Height));
                         texts.Add(text);
@@ -516,9 +516,16 @@ namespace AntdUI
             SmoothingMode oldMode = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
+            // 注释是画在绘图区里的文字，和折线一样必须裁剪：
+            // 旋转后的文字会溢出锚点，锚点出视野时还会被 XToPixelSafe 夹到视野外 3 个跨度，
+            // 不裁剪就会压住坐标轴标签、图例，甚至画到控件外面。
+            Region oldClip = g.Clip;
+            g.SetClip(geo.PlotArea, CombineMode.Intersect);
+
             foreach (AxisAnnotation annotation in Model.Annotations)
             {
                 if (!annotation.Visible || string.IsNullOrEmpty(annotation.Text)) continue;
+                if (!InView(geo, annotation)) continue;
 
                 Font font = annotation.Font ?? Theme.AnnotationFont;
                 Color color = annotation.Color ?? Theme.TextColor;
@@ -552,7 +559,21 @@ namespace AntdUI
                 g.Restore(state);
             }
 
+            g.Clip = oldClip;
             g.SmoothingMode = oldMode;
+        }
+
+        /// <summary>锚点是否落在当前视野内（含极小的相对容差，避免落在边界的注释被误判）。</summary>
+        private static bool InView(AxisGeometry geo, AxisAnnotation annotation)
+        {
+            double spanX = Math.Abs(geo.XMax - geo.XMin);
+            double spanY = Math.Abs(geo.YMax - geo.YMin);
+            double tolX = spanX * 1e-6;
+            double tolY = spanY * 1e-6;
+
+            if (double.IsNaN(annotation.X) || annotation.X < geo.XMin - tolX || annotation.X > geo.XMax + tolX) return false;
+            if (double.IsNaN(annotation.Y) || annotation.Y < geo.YMin - tolY || annotation.Y > geo.YMax + tolY) return false;
+            return true;
         }
 
         private static RectangleF AlignRect(ContentAlignment alignment, Size size)
@@ -582,6 +603,8 @@ namespace AntdUI
 
         private void DrawSelection(Canvas g, AxisGeometry geo)
         {
+            selectionBox = RectangleF.Empty;
+
             AxisSelection sel = Model.Selection;
             if (!sel.Visible) return;
 
@@ -616,12 +639,24 @@ namespace AntdUI
                 string text = string.Format(sel.LabelFormat,
                     Model.XAxis.Format(sel.X),
                     Model.YAxis.Format(sel.Y));
-                DrawChip(g, text, new PointF(px, py),
+                selectionBox = DrawChip(g, text, new PointF(px, py),
                     new SizeF(S(sel.LabelOffset.X), S(sel.LabelOffset.Y)), area);
             }
 
             g.SmoothingMode = oldMode;
         }
+
+        /// <summary>选择点读数框占用的矩形，鼠标读数框绘制时用来避让。</summary>
+        private RectangleF selectionBox = RectangleF.Empty;
+
+        /// <summary>图例占用的矩形，读数框绘制时用来避让。每次绘制由 DrawLegend 刷新。</summary>
+        private RectangleF legendBox = RectangleF.Empty;
+
+        /// <summary>图例各角的尝试顺序（固定，保证同一张图每次绘制的避让结果一致）。</summary>
+        private static readonly AxisCorner[] CornerOrder =
+        {
+            AxisCorner.TopRight, AxisCorner.TopLeft, AxisCorner.BottomRight, AxisCorner.BottomLeft
+        };
 
         private void DrawCrosshair(Canvas g, AxisGeometry geo, bool forExport)
         {
@@ -638,15 +673,118 @@ namespace AntdUI
                 g.DrawLine(pen, geo.PlotArea.Left, mouse.Y, geo.PlotArea.Right, mouse.Y);
             }
 
-            string text = Model.XAxis.Format(geo.PixelToX(mouse.X)) + "  ,  " + Model.YAxis.Format(geo.PixelToY(mouse.Y));
-            DrawChipAt(g, text, new RectangleF(geo.PlotArea.Right - S(8), geo.PlotArea.Top + S(8), 0, 0),
-                ContentAlignment.TopRight, geo.PlotArea);
+            string text = Model.XAxis.Format(geo.PixelToX(mouse.X), geo.XMin, geo.XMax) + "  ,  " +
+                          Model.YAxis.Format(geo.PixelToY(mouse.Y), geo.YMin, geo.YMax);
+            DrawReadout(g, text, geo.PlotArea, mouse);
 
             g.SmoothingMode = oldMode;
         }
 
+        /// <summary>读数框：跟随鼠标（默认）或固定在某个角，并且不会压住图例。</summary>
+        private void DrawReadout(Canvas g, string text, RectangleF area, Point anchor)
+        {
+            Font font = Theme.TickFont;
+            Size size = Measure(g, text, font);
+            var chip = new SizeF(size.Width + S(14), size.Height + S(8));
+
+            RectangleF box = Model.ReadoutPosition == AxisReadoutPosition.Follow
+                ? PlaceFollow(area, chip, anchor)
+                : PlaceCorner(area, chip, ToCorner(Model.ReadoutPosition), true);
+
+            DrawChipBox(g, text, box, font, size);
+        }
+
+        private static AxisCorner ToCorner(AxisReadoutPosition position)
+        {
+            switch (position)
+            {
+                case AxisReadoutPosition.TopLeft: return AxisCorner.TopLeft;
+                case AxisReadoutPosition.BottomLeft: return AxisCorner.BottomLeft;
+                case AxisReadoutPosition.BottomRight: return AxisCorner.BottomRight;
+                default: return AxisCorner.TopRight;
+            }
+        }
+
+        /// <summary>跟随鼠标：优先右下方，贴边就往另一侧翻，压到图例就换一个象限。</summary>
+        private RectangleF PlaceFollow(RectangleF area, SizeF size, Point anchor)
+        {
+            float gap = S(14);
+            PointF[] offsets =
+            {
+                new PointF(gap, gap),
+                new PointF(-gap - size.Width, gap),
+                new PointF(gap, -gap - size.Height),
+                new PointF(-gap - size.Width, -gap - size.Height)
+            };
+
+            RectangleF fallback = RectangleF.Empty;
+            foreach (PointF offset in offsets)
+            {
+                var box = new RectangleF(anchor.X + offset.X, anchor.Y + offset.Y, size.Width, size.Height);
+                if (fallback.IsEmpty) fallback = box;
+                if (!FitsIn(box, area, S(4)) || HitsOccupied(box)) continue;
+                return box;
+            }
+            return ClampToPlot(fallback, area);
+        }
+
+        /// <summary>把一个尺寸的框放到绘图区的某个角。</summary>
+        private RectangleF PlaceCorner(RectangleF area, SizeF size, AxisCorner corner)
+        {
+            float pad = S(8);
+            float x = corner == AxisCorner.TopLeft || corner == AxisCorner.BottomLeft
+                ? area.Left + pad
+                : area.Right - pad - size.Width;
+            float y = corner == AxisCorner.TopLeft || corner == AxisCorner.TopRight
+                ? area.Top + pad
+                : area.Bottom - pad - size.Height;
+            return ClampToPlot(new RectangleF(x, y, size.Width, size.Height), area);
+        }
+
+        /// <summary>放到指定角；<paramref name="avoidLegend"/> 为 true 时被图例占用的角会依次让给其他角。</summary>
+        private RectangleF PlaceCorner(RectangleF area, SizeF size, AxisCorner corner, bool avoidLegend)
+        {
+            RectangleF box = PlaceCorner(area, size, corner);
+            if (!avoidLegend || !HitsOccupied(box)) return box;
+
+            foreach (AxisCorner other in CornerOrder)
+            {
+                if (other == corner) continue;
+                RectangleF alt = PlaceCorner(area, size, other);
+                if (!HitsOccupied(alt)) return alt;
+            }
+            return box;
+        }
+
+        /// <summary>与图例或选择点读数框相撞。</summary>
+        private bool HitsOccupied(RectangleF box)
+        {
+            if (!legendBox.IsEmpty && legendBox.IntersectsWith(box)) return true;
+            return !selectionBox.IsEmpty && selectionBox.IntersectsWith(box);
+        }
+
+        private static bool FitsIn(RectangleF box, RectangleF area, float pad)
+        {
+            return box.Left >= area.Left + pad && box.Top >= area.Top + pad
+                && box.Right <= area.Right - pad && box.Bottom <= area.Bottom - pad;
+        }
+
+        /// <summary>把框夹回绘图区内（绘图区比框还小时贴左上）。</summary>
+        private RectangleF ClampToPlot(RectangleF box, RectangleF area)
+        {
+            float pad = S(4);
+            float x = box.Width + pad * 2 <= area.Width
+                ? Math.Min(Math.Max(box.X, area.Left + pad), area.Right - pad - box.Width)
+                : area.Left + pad;
+            float y = box.Height + pad * 2 <= area.Height
+                ? Math.Min(Math.Max(box.Y, area.Top + pad), area.Bottom - pad - box.Height)
+                : area.Top + pad;
+            return new RectangleF(x, y, box.Width, box.Height);
+        }
+
         private void DrawLegend(Canvas g, AxisGeometry geo)
         {
+            legendBox = RectangleF.Empty;
             if (!Model.ShowLegend) return;
 
             var items = new List<AxisSeries>();
@@ -668,7 +806,8 @@ namespace AntdUI
             float width = S(10) + sampleWidth + S(6) + maxTextWidth + S(10);
             float height = S(8) + rowHeight * items.Count;
 
-            var box = new RectangleF(geo.PlotArea.Right - width - S(8), geo.PlotArea.Top + S(8), width, height);
+            RectangleF box = PlaceCorner(geo.PlotArea, new SizeF(width, height), Model.LegendCorner);
+            legendBox = box;
 
             SmoothingMode oldMode = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -747,8 +886,8 @@ namespace AntdUI
 
         #region 小工具
 
-        /// <summary>画一个读数小卡片（相对于某个点）。</summary>
-        private void DrawChip(Canvas g, string text, PointF anchor, SizeF offset, RectangleF limit)
+        /// <summary>画一个读数小卡片（相对于某个点），返回它实际占用的矩形。</summary>
+        private RectangleF DrawChip(Canvas g, string text, PointF anchor, SizeF offset, RectangleF limit)
         {
             Font font = Theme.TickFont;
             Size size = Measure(g, text, font);
@@ -764,35 +903,9 @@ namespace AntdUI
             if (top + height > limit.Bottom - S(4)) top = anchor.Y - Math.Abs(offset.Height) - height;
             if (top < limit.Top + S(4)) top = anchor.Y + Math.Abs(offset.Height);
 
-            DrawChipBox(g, text, new RectangleF(x, top, width, height), font, size);
-        }
-
-        private void DrawChipAt(Canvas g, string text, RectangleF anchor, ContentAlignment alignment, RectangleF limit)
-        {
-            Font font = Theme.TickFont;
-            Size size = Measure(g, text, font);
-            float width = size.Width + S(14);
-            float height = size.Height + S(8);
-
-            float x = anchor.X;
-            float y = anchor.Y;
-
-            switch (alignment)
-            {
-                case ContentAlignment.TopRight:
-                    x = anchor.X - width;
-                    break;
-                case ContentAlignment.TopLeft:
-                    break;
-                default:
-                    x = anchor.X - width / 2;
-                    break;
-            }
-
-            if (x < limit.Left + S(4)) x = limit.Left + S(4);
-            if (x + width > limit.Right - S(4)) x = limit.Right - S(4) - width;
-
-            DrawChipBox(g, text, new RectangleF(x, y, width, height), font, size);
+            var box = new RectangleF(x, top, width, height);
+            DrawChipBox(g, text, box, font, size);
+            return box;
         }
 
         private void DrawChipBox(Canvas g, string text, RectangleF box, Font font, Size textSize)

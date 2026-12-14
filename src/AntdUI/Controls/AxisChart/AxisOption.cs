@@ -128,13 +128,49 @@ namespace AntdUI
         /// <summary>把数据值格式化成刻度文字。</summary>
         public string Format(double value)
         {
+            return FormatCore(value, double.NaN, double.NaN);
+        }
+
+        /// <summary>
+        /// 按轴当前视野范围格式化刻度文字。同一根轴内统一采用一种记数法，
+        /// 避免「160000」和「1E+6」混排（缩放后量级跨度大时尤其明显）。
+        /// </summary>
+        internal string Format(double value, double rangeMin, double rangeMax)
+        {
+            return FormatCore(value, rangeMin, rangeMax);
+        }
+
+        private string FormatCore(double value, double rangeMin, double rangeMax)
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value)) return string.Empty;
             if (Formatter != null) return Formatter(value);
 
-            if (KiloSuffix && Math.Abs(value) >= 1000)
+            if (KiloSuffix && Math.Abs(value) >= 1000 && !UseScientific(value, rangeMin, rangeMax))
                 return TrimNegativeZero((value / 1000.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)) + "k";
+
+            if (UseScientific(value, rangeMin, rangeMax))
+                return value.ToString("0.###E+0", System.Globalization.CultureInfo.InvariantCulture);
 
             string format = string.IsNullOrEmpty(NumberFormat) ? "0.###" : NumberFormat;
             return TrimNegativeZero(value.ToString(format, System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>
+        /// 是否改用科学记数。给了范围时按整根轴判断（量级跨度大就统一用科学记数），
+        /// 没给范围时退回按单个值判断。
+        /// </summary>
+        private static bool UseScientific(double value, double rangeMin, double rangeMax)
+        {
+            double magnitude = Math.Abs(value);
+            if (magnitude == 0) return false;
+
+            if (double.IsNaN(rangeMin) || double.IsNaN(rangeMax))
+                return magnitude >= 1e6 || magnitude < 1e-4;
+
+            double axisMagnitude = Math.Max(Math.Abs(rangeMin), Math.Abs(rangeMax));
+            if (axisMagnitude >= 1e6) return true;
+            if (rangeMin > 0 && rangeMin < 1e-4) return true;
+            return false;
         }
 
         /// <summary>把 -0 / -0.0 / -0.00 这类负零显示改成 0（刻度计算会产生 -1E-16 这种值）。</summary>

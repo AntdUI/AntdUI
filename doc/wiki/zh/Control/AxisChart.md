@@ -33,9 +33,38 @@ AxisChart 坐标图 📈
 ||||
 **ShowCrosshair** | 鼠标跟随十字线 | bool | true |
 **ShowLegend** | 显示图例（工程图多用注释直接标在线上） | bool | false |
+**LegendCorner** | 图例停靠的角 | [AxisCorner](#axiscorner-枚举) | TopRight |
+**ReadoutPosition** | 鼠标读数框位置：跟随鼠标或固定在某个角 | [AxisReadoutPosition](#axisreadoutposition-枚举) | Follow |
 **ShowGrid** | 显示网格线（同时作用于 X / Y 轴） | bool | true |
 **ShowMinorGrid** | 显示次网格线（对数坐标下细分刻度） | bool | true |
 **EmptyText** | 没有数据时的提示文字 | string`?` | 暂无数据 |
+
+#### 图例与读数框位置
+
+图例默认在右上角，鼠标读数框默认跟随鼠标（放在光标右下方，贴边时自动翻到另一侧），因此两者默认不会叠在一起。
+
+```csharp
+chart.ShowLegend = true;
+chart.LegendCorner = AxisCorner.BottomLeft;              // 图例挪到左下
+chart.ReadoutPosition = AxisReadoutPosition.TopRight;    // 读数框固定在右上（不跟随鼠标）
+```
+
+绘制顺序是「选点 → 图例 → 鼠标读数」，所以读数框会自动让位：与图例或选点读数框重叠时，跟随模式换一个象限，固定模式依次试其余三个角。数据点、注释、选点位置都不受影响。
+
+#### 缩放边界
+
+缩放始终在坐标轴的变换空间里做（对数轴按十倍程等比缩放），因此任意位置的读数比例保持不变，放大后刻度仍是 R5 / R10 里的值（例如放大到 40~63 只会出现 40、50、63）。
+
+为避免缩到无意义的尺度，范围做了钳制：
+
+轴类型 | 视野跨度 | 数值边界 |
+:--|:--|:--|
+对数 | 0.15 ~ 12 个十倍程（约 1.41 倍 ~ 1T 倍） | 1e-12 ~ 1e300 |
+线性 | 不限制最小跨度，仅防溢出 | ±1e300 |
+
+滚轮滚到边界后视图停住，不会继续外扩。同一根轴内刻度文字统一采用一种记数法：量级超过 1e6 或含 1e-4 以下的值时，整根轴改用科学记数（`1.25E+6`），不会出现「160000」和「1E+6」混排。
+
+标注同理：注释按数据坐标定位，锚点滚出视野后自动隐藏；所有注释绘制都裁剪在绘图区内，旋转文字不会被画到坐标轴标签上。
 
 ### 方法
 
@@ -239,6 +268,29 @@ AxisChart 坐标图 📈
 **Circle** | 圆形 |
 **Square** | 方形 |
 **Diamond** | 菱形 |
+
+### AxisCorner
+
+绘图区的四个角，用于图例停靠（`LegendCorner`）。
+
+值 | 描述 |
+:--|:--|
+**TopLeft** | 左上 |
+**TopRight** | 右上（默认） |
+**BottomLeft** | 左下 |
+**BottomRight** | 右下 |
+
+### AxisReadoutPosition
+
+鼠标读数框的位置（`ReadoutPosition`）。
+
+值 | 描述 |
+:--|:--|
+**Follow** | 跟随鼠标，放在光标右下方，贴边时自动翻到另一侧（默认） |
+**TopLeft** | 固定左上 |
+**TopRight** | 固定右上 |
+**BottomLeft** | 固定左下 |
+**BottomRight** | 固定右下 |
 
 ### 示例
 

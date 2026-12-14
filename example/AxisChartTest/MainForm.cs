@@ -31,6 +31,7 @@ namespace AxisChartTest
         readonly AntdUI.Checkbox checkGrid;
         readonly AntdUI.Checkbox checkMinorGrid;
         readonly AntdUI.Checkbox checkZoom;
+        readonly AntdUI.Checkbox checkLegend;
         readonly AntdUI.Label labelRead;
 
         bool loading;
@@ -121,6 +122,16 @@ namespace AxisChartTest
             };
             checkZoom.CheckedChanged += (s, e) => chart.EnableZoom = e.Value;
 
+            checkLegend = new AntdUI.Checkbox
+            {
+                Text = "图例左下",
+                BackColor = Color.Transparent,
+                Location = new Point(782, 14),
+                Size = new Size(104, 28)
+            };
+            checkLegend.CheckedChanged += (s, e) =>
+                chart.LegendCorner = e.Value ? AxisCorner.BottomLeft : AxisCorner.TopRight;
+
             var buttonReset = new AntdUI.Button
             {
                 Text = "复位视图",
@@ -143,6 +154,7 @@ namespace AxisChartTest
             toolbar.Controls.Add(checkGrid);
             toolbar.Controls.Add(checkMinorGrid);
             toolbar.Controls.Add(checkZoom);
+            toolbar.Controls.Add(checkLegend);
             toolbar.Controls.Add(buttonReset);
             toolbar.Controls.Add(buttonExport);
 
@@ -152,7 +164,7 @@ namespace AxisChartTest
                 Height = 62,
                 ShowButton = true,
                 Text = "AxisChart 坐标图演示",
-                SubText = "数值坐标轴 · 线性 / 对数 · 优先数系刻度 · 旋转注释 · 选择十字线"
+                SubText = "数值坐标轴 · 线性 / 对数 · 优先数系刻度 · 旋转注释 · 选择十字线 · 图例/读数框避让"
             };
 
             Controls.Add(chart);

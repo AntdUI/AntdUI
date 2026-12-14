@@ -265,6 +265,32 @@ namespace AntdUI
             }
         }
 
+        /// <summary>图例停靠在绘图区的哪个角。默认右上。</summary>
+        [Category("外观"), DefaultValue(AxisCorner.TopRight), Description("图例停靠的角。与鼠标读数框冲突时读数框会自动让位。")]
+        public AxisCorner LegendCorner
+        {
+            get => Model.LegendCorner;
+            set
+            {
+                if (Model.LegendCorner == value) return;
+                Model.LegendCorner = value;
+                Invalidate();
+            }
+        }
+
+        /// <summary>鼠标读数框的位置。默认跟随鼠标；设为某个角则固定显示，靠近图例时自动避让。</summary>
+        [Category("外观"), DefaultValue(AxisReadoutPosition.Follow), Description("鼠标读数框位置：跟随鼠标，或固定到绘图区某个角。")]
+        public AxisReadoutPosition ReadoutPosition
+        {
+            get => Model.ReadoutPosition;
+            set
+            {
+                if (Model.ReadoutPosition == value) return;
+                Model.ReadoutPosition = value;
+                Invalidate();
+            }
+        }
+
         /// <summary>是否显示网格线（同时作用于 X / Y 轴）。</summary>
         [Category("外观"), DefaultValue(true)]
         public bool ShowGrid
@@ -563,6 +589,90 @@ namespace AntdUI
             OnPointPicked(new AxisPickEventArgs(x, y, series, index));
         }
 
+        /// <summary>对数轴允许的最小视野跨度（以十倍程计，0.15 约等于 1.41 倍）。</summary>
+        private const double MinLogDecades = 0.15;
+
+        /// <summary>对数轴允许的最大视野跨度（以十倍程计）。</summary>
+        private const double MaxLogDecades = 12;
+
+        /// <summary>
+        /// 把变换域（对数轴为 log10/log2 值）的范围钳到安全区间。
+        /// 对数轴必须限制跨度与上下界：<c>Inverse</c> 是 <c>Pow(10, t)</c>，
+        /// 往外套得太远会下溢成 0，刻度生成拿到 0 后取对数得到 -∞，
+        /// 转 int 变 int.MinValue，循环次数直接爆掉（界面卡死）。
+        /// </summary>
+        /// <returns>范围有效则返回 true。</returns>
+        private static bool ClampTransformRange(AxisScale scale, ref double t0, ref double t1)
+        {
+            if (double.IsNaN(t0) || double.IsNaN(t1)) return false;
+            if (double.IsInfinity(t0) || double.IsInfinity(t1)) return false;
+            if (t0 > t1)
+            {
+                double swap = t0;
+                t0 = t1;
+                t1 = swap;
+            }
+
+            if (AxisScaleUtil.IsLog(scale))
+            {
+                double perDecade = scale == AxisScale.Log2 ? 3.3219280948873626 : 1.0;
+                double minSpan = MinLogDecades * perDecade;
+                double maxSpan = MaxLogDecades * perDecade;
+                double floor = AxisScaleUtil.Transform(scale, AxisScaleUtil.MinPositive);
+                double ceiling = AxisScaleUtil.Transform(scale, 1e300);
+
+                double span = t1 - t0;
+                if (span < minSpan)
+                {
+                    double mid = (t0 + t1) * 0.5;
+                    t0 = mid - minSpan * 0.5;
+                    t1 = mid + minSpan * 0.5;
+                }
+                else if (span > maxSpan)
+                {
+                    double mid = (t0 + t1) * 0.5;
+                    t0 = mid - maxSpan * 0.5;
+                    t1 = mid + maxSpan * 0.5;
+                }
+
+                if (t0 < floor)
+                {
+                    t1 += floor - t0;
+                    t0 = floor;
+                }
+                if (t1 > ceiling)
+                {
+                    t0 -= t1 - ceiling;
+                    t1 = ceiling;
+                }
+                if (t0 < floor) t0 = floor;
+                if (t1 > ceiling) t1 = ceiling;
+
+                return t1 - t0 > 1e-9;
+            }
+
+            const double Limit = 1e300;
+            if (t0 < -Limit) t0 = -Limit;
+            if (t1 > Limit) t1 = Limit;
+            return t1 - t0 > 1e-12;
+        }
+
+        /// <summary>应用一次变换域范围（钳制后写回视图）。</summary>
+        private static bool ApplyTransformRange(AxisScale scale, double t0, double t1, out AxisRange range)
+        {
+            range = null!;
+            if (!ClampTransformRange(scale, ref t0, ref t1)) return false;
+
+            double min = AxisScaleUtil.Inverse(scale, t0);
+            double max = AxisScaleUtil.Inverse(scale, t1);
+            if (double.IsNaN(min) || double.IsNaN(max)) return false;
+            if (double.IsInfinity(min) || double.IsInfinity(max)) return false;
+            if (min >= max) return false;
+
+            range = new AxisRange(min, max);
+            return true;
+        }
+
         private void DoPan(AxisGeometry geo, Point location)
         {
             if (dragX == null || dragY == null) return;
@@ -582,8 +692,12 @@ namespace AntdUI
             double y0 = AxisScaleUtil.Transform(geo.YScale, dragY.Min) + shiftY;
             double y1 = AxisScaleUtil.Transform(geo.YScale, dragY.Max) + shiftY;
 
-            viewX = new AxisRange(AxisScaleUtil.Inverse(geo.XScale, x0), AxisScaleUtil.Inverse(geo.XScale, x1));
-            viewY = new AxisRange(AxisScaleUtil.Inverse(geo.YScale, y0), AxisScaleUtil.Inverse(geo.YScale, y1));
+            AxisRange panX, panY;
+            if (!ApplyTransformRange(geo.XScale, x0, x1, out panX)) panX = dragX;
+            if (!ApplyTransformRange(geo.YScale, y0, y1, out panY)) panY = dragY;
+
+            viewX = panX;
+            viewY = panY;
 
             Cursor = Cursors.SizeAll;
             InvalidateAll();
@@ -596,10 +710,9 @@ namespace AntdUI
                 double anchor = AxisScaleUtil.Transform(geo.XScale, geo.PixelToX(location.X));
                 double t0 = AxisScaleUtil.Transform(geo.XScale, geo.XMin);
                 double t1 = AxisScaleUtil.Transform(geo.XScale, geo.XMax);
-                double n0 = anchor + (t0 - anchor) * factor;
-                double n1 = anchor + (t1 - anchor) * factor;
-                if (Math.Abs(n1 - n0) > 1e-12)
-                    viewX = new AxisRange(AxisScaleUtil.Inverse(geo.XScale, n0), AxisScaleUtil.Inverse(geo.XScale, n1));
+                AxisRange range;
+                if (ApplyTransformRange(geo.XScale, anchor + (t0 - anchor) * factor, anchor + (t1 - anchor) * factor, out range))
+                    viewX = range;
             }
 
             if (zoomY)
@@ -607,10 +720,9 @@ namespace AntdUI
                 double anchor = AxisScaleUtil.Transform(geo.YScale, geo.PixelToY(location.Y));
                 double t0 = AxisScaleUtil.Transform(geo.YScale, geo.YMin);
                 double t1 = AxisScaleUtil.Transform(geo.YScale, geo.YMax);
-                double n0 = anchor + (t0 - anchor) * factor;
-                double n1 = anchor + (t1 - anchor) * factor;
-                if (Math.Abs(n1 - n0) > 1e-12)
-                    viewY = new AxisRange(AxisScaleUtil.Inverse(geo.YScale, n0), AxisScaleUtil.Inverse(geo.YScale, n1));
+                AxisRange range;
+                if (ApplyTransformRange(geo.YScale, anchor + (t0 - anchor) * factor, anchor + (t1 - anchor) * factor, out range))
+                    viewY = range;
             }
 
             InvalidateAll();

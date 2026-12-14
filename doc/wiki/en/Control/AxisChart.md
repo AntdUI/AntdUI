@@ -33,9 +33,38 @@ Name | Description | Type | Default Value |
 ||||
 **ShowCrosshair** | Crosshair following the mouse | bool | true |
 **ShowLegend** | Show legend (engineering charts usually label lines directly) | bool | false |
+**LegendCorner** | Corner where the legend docks | [AxisCorner](#axiscorner) | TopRight |
+**ReadoutPosition** | Mouse readout position: follow the cursor or pin to a corner | [AxisReadoutPosition](#axisreadoutposition) | Follow |
 **ShowGrid** | Show grid lines (applies to both X and Y axis) | bool | true |
 **ShowMinorGrid** | Show minor grid lines (subdivisions on log axes) | bool | true |
 **EmptyText** | Text shown when there is no data | string`?` | 暂无数据 |
+
+#### Legend and readout placement
+
+The legend docks to the top-right corner by default, and the mouse readout follows the cursor (placed to its lower right, flipping to the other side near an edge), so the two never overlap by default.
+
+```csharp
+chart.ShowLegend = true;
+chart.LegendCorner = AxisCorner.BottomLeft;              // legend to the bottom-left
+chart.ReadoutPosition = AxisReadoutPosition.TopRight;    // readout pinned to top-right (no follow)
+```
+
+Drawing order is selection → legend → mouse readout, and the readout always yields: when it would cover the legend or the selection label, follow mode picks another quadrant and pinned mode tries the remaining corners. Data, annotations and the selection point are unaffected.
+
+#### Zoom limits
+
+Zooming always happens in the axis transform space, so a log axis scales in equal decades and any reading keeps its ratio. After zooming in, ticks are still R5 / R10 values — zooming into 40~63 only yields 40, 50 and 63.
+
+Ranges are clamped so you cannot scroll into a meaningless view:
+
+Axis | Visible span | Value bounds |
+:--|:--|:--|
+Log | 0.15 ~ 12 decades (about 1.41x ~ 1T) | 1e-12 ~ 1e300 |
+Linear | No minimum span, overflow guarded | ±1e300 |
+
+Once a limit is reached the view stops instead of expanding further. Tick labels on one axis share a single notation: when the range reaches 1e6 or includes values below 1e-4, the whole axis switches to scientific notation (`1.25E+6`), so `160000` never sits next to `1E+6`.
+
+Annotations behave the same way: they are anchored to data coordinates, are hidden once their anchor scrolls out of view, and all annotation drawing is clipped to the plot area so rotated text can never spill onto the axis labels.
 
 ### Methods
 
@@ -239,6 +268,29 @@ Value | Description |
 **Circle** | Circle |
 **Square** | Square |
 **Diamond** | Diamond |
+
+### AxisCorner
+
+The four corners of the plot area, used by `LegendCorner`.
+
+Value | Description |
+:--|:--|
+**TopLeft** | Top-left |
+**TopRight** | Top-right (default) |
+**BottomLeft** | Bottom-left |
+**BottomRight** | Bottom-right |
+
+### AxisReadoutPosition
+
+Position of the mouse readout box (`ReadoutPosition`).
+
+Value | Description |
+:--|:--|
+**Follow** | Follow the cursor, placed to its lower right and flipping near edges (default) |
+**TopLeft** | Pinned top-left |
+**TopRight** | Pinned top-right |
+**BottomLeft** | Pinned bottom-left |
+**BottomRight** | Pinned bottom-right |
 
 ### Example
 
