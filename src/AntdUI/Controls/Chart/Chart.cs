@@ -161,6 +161,78 @@ namespace AntdUI
         [Description("雷达图显示数值"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(false)]
         public bool ShowRadarValues { get; set; }
 
+        bool showDataLabels = false;
+        /// <summary>
+        /// 显示数据点数值标签
+        /// </summary>
+        [Description("显示数据点数值标签"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(false)]
+        public bool ShowDataLabels
+        {
+            get => showDataLabels;
+            set
+            {
+                if (showDataLabels == value) return;
+                showDataLabels = value;
+                Invalidate();
+                OnPropertyChanged(nameof(ShowDataLabels));
+            }
+        }
+
+        string? dataLabelFormat;
+        /// <summary>
+        /// 数据点数值标签格式
+        /// </summary>
+        [Description("数据点数值标签格式"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
+        public string? DataLabelFormat
+        {
+            get => dataLabelFormat;
+            set
+            {
+                if (dataLabelFormat == value) return;
+                dataLabelFormat = value;
+                Invalidate();
+                OnPropertyChanged(nameof(DataLabelFormat));
+            }
+        }
+
+        Color? dataLabelColor;
+        /// <summary>
+        /// 数据点数值标签颜色
+        /// </summary>
+        [Description("数据点数值标签颜色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
+        public Color? DataLabelColor
+        {
+            get => dataLabelColor;
+            set
+            {
+                if (dataLabelColor == value) return;
+                dataLabelColor = value;
+                Invalidate();
+                OnPropertyChanged(nameof(DataLabelColor));
+            }
+        }
+
+        Font? dataLabelFont;
+        /// <summary>
+        /// 数据点数值标签字体
+        /// </summary>
+        [Description("数据点数值标签字体"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
+        public Font? DataLabelFont
+        {
+            get => dataLabelFont;
+            set
+            {
+                if (dataLabelFont == value) return;
+                dataLabelFont = value;
+                Invalidate();
+                OnPropertyChanged(nameof(DataLabelFont));
+            }
+        }
+
         /// <summary>
         /// 启用动画
         /// </summary>
@@ -1138,6 +1210,57 @@ namespace AntdUI
             }
         }
 
+        private string FormatDataLabel(double value, string? datasetFormat)
+        {
+            var format = !string.IsNullOrEmpty(dataLabelFormat) ? dataLabelFormat : datasetFormat;
+            return string.IsNullOrEmpty(format) ? value.ToString("0.##") : value.ToString(format);
+        }
+
+        private Color GetDataLabelColor(Color? backgroundForContrast = null)
+        {
+            if (dataLabelColor.HasValue) return dataLabelColor.Value;
+            if (backgroundForContrast.HasValue)
+            {
+                var bg = backgroundForContrast.Value;
+                double luminance = 0.299 * bg.R + 0.587 * bg.G + 0.114 * bg.B;
+                return luminance > 150 ? Color.Black : Color.White;
+            }
+            return Style.Get(Colour.Text, nameof(Chart), Name);
+        }
+
+        private void DrawDataPointLabel(Canvas g, string text, float centerX, float centerY, Color? backgroundForContrast = null)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            var labelFont = dataLabelFont ?? Font;
+            var size = g.MeasureString(text, labelFont);
+            int margin = Math.Max(2, GetScaledValue(2));
+            float drawX = centerX - size.Width / 2f;
+            float drawY = centerY - size.Height / 2f;
+
+            if (Width > size.Width + margin * 2)
+            {
+                drawX = Math.Max(margin, Math.Min(Width - size.Width - margin, drawX));
+            }
+            if (Height > size.Height + margin * 2)
+            {
+                drawY = Math.Max(margin, Math.Min(Height - size.Height - margin, drawY));
+            }
+
+            using (var textBrush = new SolidBrush(GetDataLabelColor(backgroundForContrast)))
+            {
+                g.String(text, labelFont, textBrush, drawX, drawY);
+            }
+        }
+
+        private void DrawDataPointLabelAbove(Canvas g, string text, float anchorX, float anchorTopY)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            var labelFont = dataLabelFont ?? Font;
+            var size = g.MeasureString(text, labelFont);
+            int gap = Math.Max(2, GetScaledValue(4));
+            DrawDataPointLabel(g, text, anchorX, anchorTopY - gap - size.Height / 2f);
+        }
+
         private void DrawChartData(Canvas g, Rectangle chartRect)
         {
             switch (ChartType)
@@ -1552,8 +1675,9 @@ namespace AntdUI
 
             foreach (var dataset in Datasets.Where(d => d.Visible && d.DataPoints.Count > 1))
             {
-                var points = new List<Point>();
-                foreach (var dataPoint in dataset.DataPoints.Where(p => p.Visible))
+                var visiblePoints = dataset.DataPoints.Where(p => p.Visible).ToList();
+                var points = new List<Point>(visiblePoints.Count);
+                foreach (var dataPoint in visiblePoints)
                 {
                     var x = chartRect.X + (float)((dataPoint.X - GetMinX()) / xRange * chartRect.Width);
                     var y = chartRect.Bottom - (float)((dataPoint.Y - GetMinY()) / yRange * chartRect.Height * AnimationProgress);
@@ -1576,12 +1700,20 @@ namespace AntdUI
 
                 // 绘制数据点
                 var pointColor = dataset.FillColor.HasValue ? dataset.FillColor.Value : lineColor;
+                int tSize = GetScaledValue(ChartConstants.DefaultPointSize), tSize2 = tSize * 2;
                 using (var brush = new SolidBrush(pointColor))
                 {
-                    int tSize = GetScaledValue(ChartConstants.DefaultPointSize), tSize2 = tSize * 2;
                     foreach (var point in points)
                     {
                         g.FillEllipse(brush, new Rectangle(point.X - tSize, point.Y - tSize, tSize2, tSize2));
+                    }
+                }
+
+                if (showDataLabels)
+                {
+                    for (int i = 0; i < points.Count; i++)
+                    {
+                        DrawDataPointLabelAbove(g, FormatDataLabel(visiblePoints[i].Y, dataset.YFormat), points[i].X, points[i].Y - tSize);
                     }
                 }
             }
@@ -1616,20 +1748,29 @@ namespace AntdUI
                     {
                         var dataPoint = visiblePoints[pointIndex];
                         var barHeight = (float)((dataPoint.Y - my) / yRange * chartRect.Height * AnimationProgress);
+                        float slotX = chartRect.X + pointIndex * slotWidth;
+                        float x = slotX + (slotWidth - groupWidth) / 2 + datasetIndex * barWidth;
+                        x = Math.Max(chartRect.Left, Math.Min(chartRect.Right - barWidth, x));
                         if (barHeight > 0)
                         {
-                            float slotX = chartRect.X + pointIndex * slotWidth;
-                            float x = slotX + (slotWidth - groupWidth) / 2 + datasetIndex * barWidth;
                             float y = chartRect.Bottom - barHeight;
 
                             // 边界检查，确保柱形图在图表区域内
-                            x = Math.Max(chartRect.Left, Math.Min(chartRect.Right - barWidth, x));
                             y = Math.Max(chartRect.Top, Math.Min(chartRect.Bottom, y));
                             barHeight = Math.Min(barHeight, chartRect.Bottom - y);
 
                             var barRect = new RectangleF(x, y, barWidth, barHeight);
                             g.Fill(brush, barRect);
                             g.Draw(pen, barRect);
+
+                            if (showDataLabels)
+                            {
+                                DrawDataPointLabelAbove(g, FormatDataLabel(dataPoint.Y, dataset.YFormat), x + barWidth / 2f, y);
+                            }
+                        }
+                        else if (showDataLabels)
+                        {
+                            DrawDataPointLabelAbove(g, FormatDataLabel(dataPoint.Y, dataset.YFormat), x + barWidth / 2f, chartRect.Bottom);
                         }
                     }
                 }
@@ -1645,8 +1786,9 @@ namespace AntdUI
 
             foreach (var dataset in Datasets.Where(d => d.Visible && d.DataPoints.Count > 1))
             {
-                var points = new List<Point>();
-                foreach (var dataPoint in dataset.DataPoints.Where(p => p.Visible))
+                var visiblePoints = dataset.DataPoints.Where(p => p.Visible).ToList();
+                var points = new List<Point>(visiblePoints.Count + 2);
+                foreach (var dataPoint in visiblePoints)
                 {
                     var x = chartRect.X + (float)((dataPoint.X - GetMinX()) / xRange * chartRect.Width);
                     var y = chartRect.Bottom - (float)((dataPoint.Y - GetMinY()) / yRange * chartRect.Height * AnimationProgress);
@@ -1672,6 +1814,14 @@ namespace AntdUI
                 {
                     g.DrawLines(pen, points.Take(points.Count - 2).ToArray());
                 }
+
+                if (showDataLabels)
+                {
+                    for (int i = 0; i < visiblePoints.Count; i++)
+                    {
+                        DrawDataPointLabelAbove(g, FormatDataLabel(visiblePoints[i].Y, dataset.YFormat), points[i].X, points[i].Y);
+                    }
+                }
             }
         }
 
@@ -1684,6 +1834,7 @@ namespace AntdUI
 
             var totalValue = 0.0;
             var visiblePoints = new List<ChartDataPoint>();
+            var pointFormats = new List<string?>();
 
             // 收集所有可见的数据点
             foreach (var dataset in Datasets.Where(d => d.Visible))
@@ -1691,6 +1842,7 @@ namespace AntdUI
                 foreach (var point in dataset.DataPoints.Where(p => p.Visible))
                 {
                     visiblePoints.Add(point);
+                    pointFormats.Add(dataset.YFormat);
                     totalValue += Math.Abs(point.Y);
                 }
             }
@@ -1743,6 +1895,13 @@ namespace AntdUI
                     var valueY = drawCenterY + (int)(valueRadius * Math.Sin(labelAngle * Math.PI / 180));
                     DrawValueLabel(g, GetPointValueText(point), valueX, valueY);
                 }
+                else if (showDataLabels)
+                {
+                    var valueRadius = radius + (int)(14 * Dpi);
+                    var valueX = drawCenterX + (float)(valueRadius * Math.Cos(labelAngle * Math.PI / 180));
+                    var valueY = drawCenterY + (float)(valueRadius * Math.Sin(labelAngle * Math.PI / 180));
+                    DrawDataPointLabel(g, FormatDataLabel(point.Y, pointFormats[i]), valueX, valueY);
+                }
 
                 startAngle += sweepAngle;
             }
@@ -1758,6 +1917,7 @@ namespace AntdUI
 
             var totalValue = 0.0;
             var visiblePoints = new List<ChartDataPoint>();
+            var pointFormats = new List<string?>();
 
             // 收集所有可见的数据点
             foreach (var dataset in Datasets.Where(d => d.Visible))
@@ -1765,6 +1925,7 @@ namespace AntdUI
                 foreach (var point in dataset.DataPoints.Where(p => p.Visible))
                 {
                     visiblePoints.Add(point);
+                    pointFormats.Add(dataset.YFormat);
                     totalValue += Math.Abs(point.Y);
                 }
             }
@@ -1829,6 +1990,13 @@ namespace AntdUI
                     var valueY = drawCenterY + (int)(valueRadius * Math.Sin(labelAngle * Math.PI / 180));
                     DrawValueLabel(g, GetPointValueText(point), valueX, valueY);
                 }
+                else if (showDataLabels)
+                {
+                    var valueRadius = outerRadius + (int)(14 * Dpi);
+                    var valueX = drawCenterX + (float)(valueRadius * Math.Cos(labelAngle * Math.PI / 180));
+                    var valueY = drawCenterY + (float)(valueRadius * Math.Sin(labelAngle * Math.PI / 180));
+                    DrawDataPointLabel(g, FormatDataLabel(point.Y, pointFormats[i]), valueX, valueY);
+                }
 
                 startAngle += sweepAngle;
             }
@@ -1858,6 +2026,11 @@ namespace AntdUI
                         var rect = new RectangleF(x - pointSize / 2, y - pointSize / 2, pointSize, pointSize);
                         g.FillEllipse(brush, rect);
                         g.DrawEllipse(pen, rect);
+
+                        if (showDataLabels)
+                        {
+                            DrawDataPointLabelAbove(g, FormatDataLabel(dataPoint.Y, dataset.YFormat), x, y - pointSize / 2f);
+                        }
                     }
                 }
             }
@@ -1890,6 +2063,11 @@ namespace AntdUI
                         var rect = new RectangleF(x - radius, y - radius, radius * 2, radius * 2);
                         g.FillEllipse(brush, rect);
                         g.DrawEllipse(pen, rect);
+
+                        if (showDataLabels)
+                        {
+                            DrawDataPointLabelAbove(g, FormatDataLabel(dataPoint.Y, dataset.YFormat), x, y - radius);
+                        }
                     }
                 }
             }
@@ -1995,6 +2173,10 @@ namespace AntdUI
                             var text = dataPoints[i].Y.ToString("F2");
                             DrawValueLabel(g, text, point.X, point.Y - (int)(12 * Dpi));
                         }
+                        else if (showDataLabels && i < dataPoints.Count)
+                        {
+                            DrawDataPointLabelAbove(g, FormatDataLabel(dataPoints[i].Y, dataset.YFormat), point.X, point.Y - tSize);
+                        }
                     }
                 }
             }
@@ -2008,6 +2190,7 @@ namespace AntdUI
             var maxRadius = Math.Min(chartRect.Width, chartRect.Height) / 2 - 40; // 增加边距避免重叠
 
             var visiblePoints = new List<ChartDataPoint>();
+            var pointFormats = new List<string?>();
 
             // 收集所有可见的数据点
             foreach (var dataset in Datasets.Where(d => d.Visible))
@@ -2015,6 +2198,7 @@ namespace AntdUI
                 foreach (var point in dataset.DataPoints.Where(p => p.Visible))
                 {
                     visiblePoints.Add(point);
+                    pointFormats.Add(dataset.YFormat);
                 }
             }
 
@@ -2083,6 +2267,13 @@ namespace AntdUI
                     var valueY = drawCenterY + (int)(valueRadius * Math.Sin(labelAngle * Math.PI / 180));
                     DrawValueLabel(g, GetPointValueText(point), valueX, valueY);
                 }
+                else if (showDataLabels)
+                {
+                    var valueRadius = radius + (int)(14 * Dpi);
+                    var valueX = drawCenterX + (float)(valueRadius * Math.Cos(labelAngle * Math.PI / 180));
+                    var valueY = drawCenterY + (float)(valueRadius * Math.Sin(labelAngle * Math.PI / 180));
+                    DrawDataPointLabel(g, FormatDataLabel(point.Y, pointFormats[i]), valueX, valueY);
+                }
 
                 startAngle += sweepAngle;
             }
@@ -2097,8 +2288,9 @@ namespace AntdUI
 
             foreach (var dataset in Datasets.Where(d => d.Visible && d.DataPoints.Count > 2))
             {
-                var points = new List<PointF>();
-                foreach (var dataPoint in dataset.DataPoints.Where(p => p.Visible))
+                var visiblePoints = dataset.DataPoints.Where(p => p.Visible).ToList();
+                var points = new List<PointF>(visiblePoints.Count);
+                foreach (var dataPoint in visiblePoints)
                 {
                     var x = chartRect.X + (float)((dataPoint.X - GetMinX()) / xRange * chartRect.Width);
                     var y = chartRect.Bottom - (float)((dataPoint.Y - GetMinY()) / yRange * chartRect.Height);
@@ -2116,12 +2308,20 @@ namespace AntdUI
 
                 // 绘制数据点
                 var pointColor = dataset.FillColor.HasValue ? dataset.FillColor.Value : lineColor;
+                int tSize = (int)(3 * Dpi), tSize2 = tSize * 2;
                 using (var brush = new SolidBrush(pointColor))
                 {
-                    int tSize = (int)(3 * Dpi), tSize2 = tSize * 2;
                     foreach (var point in points)
                     {
                         g.FillEllipse(brush, new RectangleF(point.X - tSize, point.Y - tSize, tSize2, tSize2));
+                    }
+                }
+
+                if (showDataLabels)
+                {
+                    for (int i = 0; i < points.Count; i++)
+                    {
+                        DrawDataPointLabelAbove(g, FormatDataLabel(visiblePoints[i].Y, dataset.YFormat), points[i].X, points[i].Y - tSize);
                     }
                 }
             }
@@ -2147,8 +2347,9 @@ namespace AntdUI
 
             foreach (var dataset in Datasets.Where(d => d.Visible && d.DataPoints.Count > 2))
             {
-                var points = new List<PointF>();
-                foreach (var dataPoint in dataset.DataPoints.Where(p => p.Visible))
+                var visiblePoints = dataset.DataPoints.Where(p => p.Visible).ToList();
+                var points = new List<PointF>(visiblePoints.Count + 2);
+                foreach (var dataPoint in visiblePoints)
                 {
                     var x = chartRect.X + (float)((dataPoint.X - GetMinX()) / xRange * chartRect.Width);
                     var y = chartRect.Bottom - (float)((dataPoint.Y - GetMinY()) / yRange * chartRect.Height);
@@ -2180,6 +2381,14 @@ namespace AntdUI
                 {
                     path.AddCurve(points.Take(points.Count - 2).ToArray(), 0.5f);
                     g.Draw(pen, path);
+                }
+
+                if (showDataLabels)
+                {
+                    for (int i = 0; i < visiblePoints.Count; i++)
+                    {
+                        DrawDataPointLabelAbove(g, FormatDataLabel(visiblePoints[i].Y, dataset.YFormat), points[i].X, points[i].Y);
+                    }
                 }
             }
         }
@@ -2221,6 +2430,27 @@ namespace AntdUI
                         var barRect = new RectangleF(x, y, barWidth, barHeight);
                         g.Fill(brush, barRect);
                         g.Draw(pen, barRect);
+
+                        if (showDataLabels)
+                        {
+                            var labelText = FormatDataLabel(dataPoint.X, dataset.XFormat);
+                            var labelFont = dataLabelFont ?? Font;
+                            var labelSize = g.MeasureString(labelText, labelFont);
+                            int gap = Math.Max(2, GetScaledValue(4));
+                            float outsideRight = x + barWidth + gap + labelSize.Width;
+                            if (outsideRight <= Width - gap)
+                            {
+                                DrawDataPointLabel(g, labelText, x + barWidth + gap + labelSize.Width / 2f, y + barHeight / 2f);
+                            }
+                            else if (barWidth >= labelSize.Width + gap * 2)
+                            {
+                                DrawDataPointLabel(g, labelText, x + barWidth - gap - labelSize.Width / 2f, y + barHeight / 2f, barColor);
+                            }
+                            else
+                            {
+                                DrawDataPointLabel(g, labelText, x + barWidth + gap + labelSize.Width / 2f, y + barHeight / 2f);
+                            }
+                        }
                     }
                 }
             }
@@ -2266,6 +2496,16 @@ namespace AntdUI
                             var barRect = new RectangleF(x, y, barWidth, barHeight);
                             g.Fill(brush, barRect);
                             g.Draw(pen, barRect);
+                        }
+
+                        if (showDataLabels && barHeight > 0)
+                        {
+                            var labelText = FormatDataLabel(dataPoint.Y, dataset.YFormat);
+                            var labelSize = g.MeasureString(labelText, dataLabelFont ?? Font);
+                            if (barHeight >= labelSize.Height)
+                            {
+                                DrawDataPointLabel(g, labelText, x + barWidth / 2f, y + barHeight / 2f, barColor);
+                            }
                         }
 
                         currentY = y;
@@ -2315,6 +2555,16 @@ namespace AntdUI
                             g.Draw(pen, barRect);
                         }
 
+                        if (showDataLabels && barWidth > 0)
+                        {
+                            var labelText = FormatDataLabel(dataPoint.X, dataset.XFormat);
+                            var labelSize = g.MeasureString(labelText, dataLabelFont ?? Font);
+                            if (barWidth >= labelSize.Width && barHeight >= labelSize.Height)
+                            {
+                                DrawDataPointLabel(g, labelText, x + barWidth / 2f, y + barHeight / 2f, barColor);
+                            }
+                        }
+
                         currentX += barWidth;
                     }
                 }
@@ -2330,8 +2580,9 @@ namespace AntdUI
 
             foreach (var dataset in Datasets.Where(d => d.Visible && d.DataPoints.Count > 1))
             {
-                var points = new List<Point>();
-                foreach (var dataPoint in dataset.DataPoints.Where(p => p.Visible))
+                var visiblePoints = dataset.DataPoints.Where(p => p.Visible).ToList();
+                var points = new List<Point>(visiblePoints.Count);
+                foreach (var dataPoint in visiblePoints)
                 {
                     var x = chartRect.X + (float)((dataPoint.X - GetMinX()) / xRange * chartRect.Width);
                     var y = chartRect.Bottom - (float)((dataPoint.Y - GetMinY()) / yRange * chartRect.Height);
@@ -2358,12 +2609,20 @@ namespace AntdUI
 
                 // 绘制数据点
                 var pointColor = dataset.FillColor.HasValue ? dataset.FillColor.Value : lineColor;
+                int tSize = (int)(3 * Dpi), tSize2 = tSize * 2;
                 using (var brush = new SolidBrush(pointColor))
                 {
-                    int tSize = (int)(3 * Dpi), tSize2 = tSize * 2;
                     foreach (var point in points)
                     {
                         g.FillEllipse(brush, new Rectangle(point.X - tSize, point.Y - tSize, tSize2, tSize2));
+                    }
+                }
+
+                if (showDataLabels)
+                {
+                    for (int i = 0; i < points.Count; i++)
+                    {
+                        DrawDataPointLabelAbove(g, FormatDataLabel(visiblePoints[i].Y, dataset.YFormat), points[i].X, points[i].Y - tSize);
                     }
                 }
             }
@@ -2378,8 +2637,9 @@ namespace AntdUI
 
             foreach (var dataset in Datasets.Where(d => d.Visible && d.DataPoints.Count > 1))
             {
-                var points = new List<Point>();
-                foreach (var dataPoint in dataset.DataPoints.Where(p => p.Visible))
+                var visiblePoints = dataset.DataPoints.Where(p => p.Visible).ToList();
+                var points = new List<Point>(visiblePoints.Count);
+                foreach (var dataPoint in visiblePoints)
                 {
                     var x = chartRect.X + (float)((dataPoint.X - GetMinX()) / xRange * chartRect.Width);
                     var y = chartRect.Bottom - (float)((dataPoint.Y - GetMinY()) / yRange * chartRect.Height);
@@ -2416,6 +2676,14 @@ namespace AntdUI
                 using (var pen = new Pen(borderColor, dataset.BorderWidth * Dpi))
                 {
                     g.DrawLines(pen, steppedPoints.Take(steppedPoints.Count - 2).ToArray());
+                }
+
+                if (showDataLabels)
+                {
+                    for (int i = 0; i < visiblePoints.Count; i++)
+                    {
+                        DrawDataPointLabelAbove(g, FormatDataLabel(visiblePoints[i].Y, dataset.YFormat), points[i].X, points[i].Y);
+                    }
                 }
             }
         }
