@@ -536,7 +536,7 @@ namespace AntdUI
                     else if (it.Tag is ContextMenuStripItemDivider item_divider) g.Fill(brushSplit, it.Rect);
                 }
                 g.Restore(state);
-                ScrollBar.Paint(g);
+                ScrollBar.Paint(g, config.ColorScheme);
             }
         }
         void PrintBg(Canvas g, InRect it, ContextMenuStripItem item)

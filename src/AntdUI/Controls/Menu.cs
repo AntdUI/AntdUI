@@ -1217,7 +1217,7 @@ namespace AntdUI
                 }
                 g.Svg("EllipsisOutlined", rect_r_ico, color_fore);
             }
-            ScrollBar.Paint(g);
+            ScrollBar.Paint(g, ColorScheme);
             base.OnDraw(e);
         }
 

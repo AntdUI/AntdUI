@@ -78,6 +78,19 @@ namespace AntdUI
             }
         }
 
+        bool designDebug = true;
+        [Browsable(true), Description("设计器调试"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(true)]
+        public bool DesignDebug
+        {
+            get => designDebug;
+            set
+            {
+                if (designDebug == value) return;
+                designDebug = value;
+                Invalidate();
+            }
+        }
+
         #endregion
 
         #region Index 排序
@@ -471,7 +484,7 @@ namespace AntdUI
             base.OnDraw(e);
             if (PaintBack(e.Canvas))
             {
-                if (!string.IsNullOrEmpty(Span))
+                if (designDebug && !string.IsNullOrEmpty(Span))
                 {
                     var rects = ConvertToRects(DisplayRectangle, Span);
                     using (var fore = new SolidBrush(Style.Db.Text))
