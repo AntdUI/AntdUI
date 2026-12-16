@@ -11,4 +11,11 @@ namespace AntdUI
         Outlined,
         Underlined
     }
+
+    public enum TVariantTag
+    {
+        Filled,
+        Solid,
+        Outlined
+    }
 }

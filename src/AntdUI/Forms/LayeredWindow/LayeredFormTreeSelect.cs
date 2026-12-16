@@ -47,7 +47,7 @@ namespace AntdUI
             ColorScheme = control.ColorScheme;
             SetTopMost(control.Parent, Handle);
             SetDpi(control);
-            ScrollBar = new ScrollBar(this, control.ColorScheme);
+            ScrollBar = new ScrollBar(this);
             DPadding = control.DropDownPadding;
             MaxCount = Math.Max(0, control.MaxCount);
             MaxHeight = Math.Max(0, control.DropDownMaxHeight);

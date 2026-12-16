@@ -59,7 +59,7 @@ namespace AntdUI
             else EnabledX = true;
             Init(control);
         }
-        public ScrollBar(ILayeredForm control, TAMode colorScheme)
+        public ScrollBar(ILayeredForm control)
         {
             Dpi = control.Dpi;
             Back = false;

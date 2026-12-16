@@ -50,7 +50,7 @@ namespace AntdUI
             IconGap = control.DropIconGap;
             Radius = (int)(radius * Dpi);
             SubLayeredLevel.InitLevel(control);
-            ScrollBar = new ScrollBar(this, ColorScheme);
+            ScrollBar = new ScrollBar(this);
             var point = control.PointToScreen(Point.Empty);
             Items = LoadLayout(items, point);
             var screen = Screen.FromPoint(point).WorkingArea;
@@ -122,7 +122,7 @@ namespace AntdUI
             Radius = radius;
             SubLayeredLevel.SetLevel(control, select_x);
             parent.Disposed += (a, b) => Dispose();
-            ScrollBar = new ScrollBar(this, ColorScheme);
+            ScrollBar = new ScrollBar(this);
             Items = LoadLayout(items, control.PointToScreen(Point.Empty));
 
             CLocationSub(parent, rect);

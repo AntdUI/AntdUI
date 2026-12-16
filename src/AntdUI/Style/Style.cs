@@ -205,7 +205,7 @@ namespace AntdUI
                     case Colour.DefaultColor: return rgba(255, 255, 255, 0.85F);
                     case Colour.DefaultBorder: return "#424242".ToColor();
 
-                    case Colour.TagDefaultBg: return "#1D1D1D".ToColor();
+                    case Colour.TagDefaultBg: return rgba(255, 255, 255, 0.08F);
                     case Colour.TagDefaultColor: return rgba(255, 255, 255, 0.85F);
 
                     case Colour.TextBase: return Color.White;
@@ -286,7 +286,7 @@ namespace AntdUI
                     case Colour.DefaultColor: return rgba(0, 0, 0, 0.88F);
                     case Colour.DefaultBorder: return "#D9D9D9".ToColor();
 
-                    case Colour.TagDefaultBg: return "#FAFAFA".ToColor();
+                    case Colour.TagDefaultBg: return rgba(0, 0, 0, 0.04F);
                     case Colour.TagDefaultColor: return rgba(0, 0, 0, 0.88F);
 
                     case Colour.TextBase: return Color.Black;

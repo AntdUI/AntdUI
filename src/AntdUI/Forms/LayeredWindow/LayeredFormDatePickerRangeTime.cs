@@ -51,14 +51,14 @@ namespace AntdUI
 
             if (_control.Presets.Count > 0)
             {
-                ScrollButtons = new ScrollBar(this, control.ColorScheme);
+                ScrollButtons = new ScrollBar(this);
                 int count = _control.Presets.Count;
                 left_buttons = new List<CalendarButton>(count);
                 for (int i = 0; i < count; i++) left_buttons.Add(new CalendarButton(i, _control.Presets[i]!));
             }
-            ScrollH = new ScrollBar(this, control.ColorScheme);
-            ScrollM = new ScrollBar(this, control.ColorScheme);
-            ScrollS = new ScrollBar(this, control.ColorScheme);
+            ScrollH = new ScrollBar(this);
+            ScrollM = new ScrollBar(this);
+            ScrollS = new ScrollBar(this);
 
             #region 国际化
 

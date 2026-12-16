@@ -34,7 +34,7 @@ namespace AntdUI
             ColorScheme = control.ColorScheme;
             SetTopMost(control.Parent, Handle);
             SetDpi(control);
-            ScrollBar = new ScrollBar(this, control.ColorScheme);
+            ScrollBar = new ScrollBar(this);
             selectedValue = control.SelectedValue;
             ClickEnd = control.ClickEnd;
             CloseIcon = control.CloseIcon;
@@ -66,7 +66,7 @@ namespace AntdUI
             SetDpi(control);
             SetTopMost(control.Parent, Handle);
             if (control.Trigger == Trigger.Hover) CloseMode = CloseMode.Leave;
-            ScrollBar = new ScrollBar(this, control.ColorScheme);
+            ScrollBar = new ScrollBar(this);
             selectedValue = control.SelectedValue;
             ClickEnd = control.ClickEnd;
             MaxCount = control.MaxCount;
@@ -98,7 +98,7 @@ namespace AntdUI
             CloseMode = CloseMode.Leave;
             SetTopMost(control.Parent, Handle);
             SetDpi(control);
-            ScrollBar = new ScrollBar(this, control.ColorScheme);
+            ScrollBar = new ScrollBar(this);
             MaxCount = 7;
             DPadding = new Size(12, 5);
             selectedValue = sValue;
@@ -143,7 +143,7 @@ namespace AntdUI
             CloseMode = CloseMode.Leave;
             SetTopMost(control.Parent, Handle);
             SetDpi(control);
-            ScrollBar = new ScrollBar(this, control.ColorScheme);
+            ScrollBar = new ScrollBar(this);
             selectedValue = cell.DropDownValue;
             ClickEnd = cell.DropDownClickEnd;
             MaxCount = cell.DropDownMaxCount;
@@ -181,7 +181,7 @@ namespace AntdUI
             lay = parent;
             SetTopMost(control.Parent, Handle);
             SetDpi(control);
-            ScrollBar = new ScrollBar(this, control.ColorScheme);
+            ScrollBar = new ScrollBar(this);
             selectedValue = control.SelectedValue;
             ClickEnd = parent.ClickEnd;
             CloseIcon = parent.CloseIcon;
@@ -213,7 +213,7 @@ namespace AntdUI
             lay = parent;
             SetTopMost(control.Parent, Handle);
             SetDpi(control);
-            ScrollBar = new ScrollBar(this, control.ColorScheme);
+            ScrollBar = new ScrollBar(this);
             selectedValue = control.SelectedValue;
             ClickEnd = parent.ClickEnd;
             CloseIcon = parent.CloseIcon;
@@ -245,7 +245,7 @@ namespace AntdUI
             Tag = cell;
             SetTopMost(control.Parent, Handle);
             SetDpi(control);
-            ScrollBar = new ScrollBar(this, control.ColorScheme);
+            ScrollBar = new ScrollBar(this);
             selectedValue = cell.DropDownValue;
             ClickEnd = parent.ClickEnd;
             CloseIcon = parent.CloseIcon;

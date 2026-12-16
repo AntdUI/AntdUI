@@ -29,7 +29,7 @@ namespace AntdUI
             SetDpi(config.Target);
             config.Target.SetFont(config.Font, this);
             rectsContent = LoadLayout(config.Items);
-            ScrollBar = new ScrollBar(this, TAMode.Auto);
+            ScrollBar = new ScrollBar(this);
             SubLayeredLevel.InitLevel(configId);
             switch (config.Align)
             {
@@ -77,7 +77,7 @@ namespace AntdUI
             SetTopMost(config.Target, Handle, _config.TopMost);
             SetDpi(config.Target);
             rectsContent = LoadLayout(subs);
-            ScrollBar = new ScrollBar(this, TAMode.Auto);
+            ScrollBar = new ScrollBar(this);
             SubLayeredLevel.SetLevel(configId, select_x);
             ParentRect = parent.TargetRect;
             IsLeftAligned = parent.IsLeftAligned;

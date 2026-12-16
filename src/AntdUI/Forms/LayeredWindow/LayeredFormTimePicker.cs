@@ -31,9 +31,9 @@ namespace AntdUI
             action = _action;
             SelDate = date;
 
-            ScrollH = new ScrollBar(this, control.ColorScheme);
-            ScrollM = new ScrollBar(this, control.ColorScheme);
-            ScrollS = new ScrollBar(this, control.ColorScheme);
+            ScrollH = new ScrollBar(this);
+            ScrollM = new ScrollBar(this);
+            ScrollS = new ScrollBar(this);
             hover_button = new ITaskOpacity(name, this);
             hover_buttonok = new ITaskOpacity(name, this);
 

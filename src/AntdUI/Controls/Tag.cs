@@ -110,7 +110,7 @@ namespace AntdUI
 
         #region 边框
 
-        internal float borderWidth = 1;
+        internal float borderWidth = 1F;
         /// <summary>
         /// 边框宽度
         /// </summary>
@@ -160,6 +160,41 @@ namespace AntdUI
                 type = value;
                 Invalidate();
                 OnPropertyChanged(nameof(Type));
+            }
+        }
+
+        Color? color;
+        /// <summary>
+        /// 颜色
+        /// </summary>
+        [Description("颜色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        public Color? Color
+        {
+            get => color;
+            set
+            {
+                if (color == value) return;
+                color = value;
+                Invalidate();
+                OnPropertyChanged(nameof(Color));
+            }
+        }
+
+        TVariantTag variant = TVariantTag.Filled;
+        /// <summary>
+        /// 形态
+        /// </summary>
+        [Description("形态"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TVariantTag.Filled)]
+        public TVariantTag Variant
+        {
+            get => variant;
+            set
+            {
+                if (variant == value) return;
+                variant = value;
+                Invalidate();
+                OnPropertyChanged(nameof(Variant));
             }
         }
 
@@ -264,6 +299,56 @@ namespace AntdUI
                 OnPropertyChanged(nameof(CloseIcon));
             }
         }
+
+        #region 可选
+
+        bool checkable = false;
+        /// <summary>
+        /// 是否可选中
+        /// </summary>
+        [Description("是否可选中"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
+        public bool Checkable
+        {
+            get => checkable;
+            set
+            {
+                if (checkable == value) return;
+                checkable = value;
+                if (checkable)
+                {
+                    SetStyle(ControlStyles.Selectable, true);
+                    UpdateStyles();
+                }
+                Invalidate();
+                OnPropertyChanged(nameof(Checkable));
+            }
+        }
+
+        bool _checked = false;
+        /// <summary>
+        /// 选中状态
+        /// </summary>
+        [Description("选中状态"), Category(nameof(CategoryAttribute.Data)), DefaultValue(false)]
+        public bool Checked
+        {
+            get => _checked;
+            set
+            {
+                if (_checked == value) return;
+                _checked = value;
+                Invalidate();
+                OnCheckedChanged(value);
+                OnPropertyChanged(nameof(Checked));
+            }
+        }
+
+        /// <summary>
+        /// 点击时自动改变选中状态
+        /// </summary>
+        [Description("点击时自动改变选中状态"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(true)]
+        public bool AutoCheck { get; set; } = true;
+
+        #endregion
 
         #region 文本
 
@@ -408,6 +493,14 @@ namespace AntdUI
 
         protected virtual bool OnCloseChanged() => CloseChanged?.Invoke(this, EventArgs.Empty) ?? true;
 
+        /// <summary>
+        /// Checked 属性值更改时发生
+        /// </summary>
+        [Description("Checked 属性值更改时发生"), Category(nameof(CategoryAttribute.Behavior))]
+        public event BoolEventHandler? CheckedChanged;
+
+        protected virtual void OnCheckedChanged(bool e) => CheckedChanged?.Invoke(this, new BoolEventArgs(e));
+
         #endregion
 
         #region 渲染
@@ -420,49 +513,21 @@ namespace AntdUI
             float _radius = GetRadius(rect_read);
             if (backImage != null) g.Image(rect_read, backImage, backFit, _radius, shape);
             Color _fore, _back, _bor;
-            switch (type)
+            bool showBorder;
+            if (checkable)
             {
-                case TTypeMini.Default:
-                    _back = Colour.TagDefaultBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _fore = Colour.TagDefaultColor.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _bor = Colour.DefaultBorder.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    break;
-                case TTypeMini.Error:
-                    _back = Colour.ErrorBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _fore = Colour.Error.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _bor = Colour.ErrorBorder.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    break;
-                case TTypeMini.Success:
-                    _back = Colour.SuccessBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _fore = Colour.Success.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _bor = Colour.SuccessBorder.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    break;
-                case TTypeMini.Info:
-                    _back = Colour.InfoBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _fore = Colour.Info.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _bor = Colour.InfoBorder.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    break;
-                case TTypeMini.Warn:
-                    _back = Colour.WarningBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _fore = Colour.Warning.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _bor = Colour.WarningBorder.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    break;
-                case TTypeMini.Primary:
-                default:
-                    _back = Colour.PrimaryBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _fore = Colour.Primary.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    _bor = Colour.Primary.Get(ColorScheme, nameof(AntdUI.Tag), Name);
-                    break;
+                GetCheckableColors(out _fore, out _back);
+                _bor = System.Drawing.Color.Transparent;
+                showBorder = false;
             }
-            if (fore.HasValue) _fore = fore.Value;
-            if (back.HasValue) _back = back.Value;
+            else GetColors(out _fore, out _back, out _bor, out showBorder);
             using (var path = ((RectangleF)rect_read).RoundPath(_radius, shape))
             {
                 #region 绘制背景
 
-                g.Fill(_back, path);
+                if (_back.A > 0) g.Fill(_back, path);
 
-                if (borderWidth > 0) g.DrawBorder(_bor, borderWidth * Dpi, path);
+                if (showBorder && borderWidth > 0) g.DrawBorder(_bor, borderWidth * Dpi, path);
 
                 #endregion
 
@@ -472,6 +537,126 @@ namespace AntdUI
         }
 
         #region 渲染帮助
+
+        void GetColors(out Color _fore, out Color _back, out Color _bor, out bool showBorder)
+        {
+            if (color.HasValue)
+            {
+                var c = color.Value;
+                if (variant == TVariantTag.Solid)
+                {
+                    _back = c;
+                    _bor = c;
+                    _fore = c.ColorMode() ? System.Drawing.Color.Black : System.Drawing.Color.White;
+                }
+                else
+                {
+                    var hsl = c.ToHSL();
+                    hsl.l = .95F;
+                    _back = hsl.HSLToColor();
+                    _fore = c;
+                    _bor = c;
+                }
+                showBorder = variant == TVariantTag.Outlined;
+            }
+            else
+            {
+                Color strong, border;
+                switch (type)
+                {
+                    case TTypeMini.Error:
+                        _back = Colour.ErrorBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        strong = Colour.Error.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        border = Colour.ErrorBorder.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        break;
+                    case TTypeMini.Success:
+                        _back = Colour.SuccessBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        strong = Colour.Success.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        border = Colour.SuccessBorder.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        break;
+                    case TTypeMini.Info:
+                        _back = Colour.InfoBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        strong = Colour.Info.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        border = Colour.InfoBorder.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        break;
+                    case TTypeMini.Warn:
+                        _back = Colour.WarningBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        strong = Colour.Warning.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        border = Colour.WarningBorder.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        break;
+                    case TTypeMini.Primary:
+                        _back = Colour.PrimaryBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        strong = Colour.Primary.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        border = Colour.PrimaryBorder.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        break;
+                    case TTypeMini.Default:
+                    default:
+                        _back = Colour.TagDefaultBg.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        strong = Colour.TagDefaultColor.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        border = Colour.DefaultBorder.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        break;
+                }
+                if (variant == TVariantTag.Solid)
+                {
+                    if (type == TTypeMini.Default)
+                    {
+                        _back = Colour.TextBase.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                        _fore = Colour.BgBase.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                    }
+                    else
+                    {
+                        _back = strong;
+                        _fore = GetSolidFore(type);
+                    }
+                    _bor = _back;
+                    showBorder = false;
+                }
+                else
+                {
+                    _fore = strong;
+                    _bor = border;
+                    showBorder = variant == TVariantTag.Outlined;
+                }
+            }
+            if (fore.HasValue) _fore = fore.Value;
+            if (back.HasValue) _back = back.Value;
+        }
+
+        Color GetSolidFore(TTypeMini type)
+        {
+            switch (type)
+            {
+                case TTypeMini.Error: return Colour.ErrorColor.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                case TTypeMini.Success: return Colour.SuccessColor.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                case TTypeMini.Info: return Colour.InfoColor.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                case TTypeMini.Warn: return Colour.WarningColor.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                case TTypeMini.Primary:
+                default: return Colour.PrimaryColor.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+            }
+        }
+
+        void GetCheckableColors(out Color _fore, out Color _back)
+        {
+            if (!Enabled)
+            {
+                _fore = Colour.TextQuaternary.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                _back = _checked ? Colour.FillTertiary.Get(ColorScheme, nameof(AntdUI.Tag), Name) : System.Drawing.Color.Transparent;
+            }
+            else if (_checked || down_checkable)
+            {
+                _fore = Colour.PrimaryColor.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                if (down_checkable) _back = Colour.PrimaryActive.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                else if (hover_checkable) _back = Colour.PrimaryHover.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                else _back = Colour.Primary.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+            }
+            else
+            {
+                _fore = hover_checkable ? Colour.Primary.Get(ColorScheme, nameof(AntdUI.Tag), Name) : Colour.TagDefaultColor.Get(ColorScheme, nameof(AntdUI.Tag), Name);
+                _back = hover_checkable ? Colour.FillSecondary.Get(ColorScheme, nameof(AntdUI.Tag), Name) : System.Drawing.Color.Transparent;
+            }
+            if (fore.HasValue) _fore = fore.Value;
+            if (back.HasValue) _back = back.Value;
+        }
 
         internal void PaintText(Canvas g, string? text, Color color, Rectangle rect_read)
         {
@@ -486,9 +671,7 @@ namespace AntdUI
                         int size = (int)(rect_read.Height * .4F);
                         var rect_arrow = new Rectangle(rect_read.X + (rect_read.Width - size) / 2, rect_read.Y + (rect_read.Height - size) / 2, size, size);
                         rect_close = rect_arrow;
-                        if (hover_close.Animation) g.Svg(SvgDb.IcoErrorGhost, rect_arrow, Helper.ToColor(hover_close.Value + Colour.TextQuaternary.Get(ColorScheme, nameof(AntdUI.Tag), Name).A, Colour.Text.Get(ColorScheme, nameof(AntdUI.Tag), Name)));
-                        else if (hover_close.Switch) g.Svg(SvgDb.IcoErrorGhost, rect_arrow, Colour.Text.Get(ColorScheme, nameof(AntdUI.Tag), Name));
-                        else g.Svg(SvgDb.IcoErrorGhost, rect_arrow, Colour.TextQuaternary.Get(ColorScheme, nameof(AntdUI.Tag), Name));
+                        g.Svg(SvgDb.IcoErrorGhost, rect_arrow, GetCloseColor(color));
                     }
                 }
             }
@@ -521,7 +704,7 @@ namespace AntdUI
                 }
                 rect_close = rectClose;
                 PaintTextAlign(rect_read, ref rect_text);
-                if (closeIcon) PaintClose(g, rectClose);
+                if (closeIcon) PaintClose(g, rectClose, color);
                 using (var brush = new SolidBrush(color))
                 {
                     g.DrawText(text, Font, brush, rect_text, sf);
@@ -529,11 +712,17 @@ namespace AntdUI
             }
         }
 
-        void PaintClose(Canvas g, Rectangle rect)
+        Color GetCloseColor(Color color)
         {
-            if (hover_close.Animation) g.PaintIconCore(rect, SvgDb.IcoErrorGhost, Helper.ToColor(hover_close.Value + Colour.TextQuaternary.Get(ColorScheme, nameof(AntdUI.Tag), Name).A, Colour.Text.Get(ColorScheme, nameof(AntdUI.Tag), Name)), .8F);
-            else if (hover_close.Switch) g.PaintIconCore(rect, SvgDb.IcoErrorGhost, Colour.Text.Get(ColorScheme, nameof(AntdUI.Tag), Name), .8F);
-            else g.PaintIconCore(rect, SvgDb.IcoErrorGhost, Colour.TextQuaternary.Get(ColorScheme, nameof(AntdUI.Tag), Name), .8F);
+            const int baseAlpha = 64;
+            if (hover_close.Animation) return Helper.ToColor(baseAlpha + hover_close.Value, color);
+            else if (hover_close.Switch) return color;
+            else return Helper.ToColor(baseAlpha, color);
+        }
+
+        void PaintClose(Canvas g, Rectangle rect, Color color)
+        {
+            g.PaintIconCore(rect, SvgDb.IcoErrorGhost, GetCloseColor(color), .8F);
         }
 
         void PaintTextAlign(Rectangle rect_read, ref Rectangle rect_text)
@@ -643,31 +832,92 @@ namespace AntdUI
         ITaskOpacity hover_close;
         public Tag()
         {
-            base.BackColor = Color.Transparent;
+            base.BackColor = System.Drawing.Color.Transparent;
             hover_close = new ITaskOpacity(nameof(AntdUI.Tag), this);
         }
 
         RectangleF rect_close;
+        bool hover_checkable = false, down_checkable = false;
+
         protected override void OnMouseClick(MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && closeIcon && rect_close.Contains(e.X, e.Y))
+            if (e.Button == MouseButtons.Left)
             {
-                if (OnCloseChanged()) Dispose();
-                return;
+                if (closeIcon && rect_close.Contains(e.X, e.Y))
+                {
+                    if (OnCloseChanged()) Dispose();
+                    return;
+                }
+                if (checkable && Enabled)
+                {
+                    if (AutoCheck) Checked = !_checked;
+                    else Invalidate();
+                }
             }
             base.OnMouseClick(e);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (checkable && Enabled && e.Button == MouseButtons.Left)
+            {
+                down_checkable = true;
+                Invalidate();
+            }
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            if (down_checkable)
+            {
+                down_checkable = false;
+                Invalidate();
+            }
+            base.OnMouseUp(e);
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            if (checkable)
+            {
+                hover_checkable = true;
+                Invalidate();
+            }
+            base.OnMouseEnter(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            if (checkable && (hover_checkable || down_checkable))
+            {
+                hover_checkable = down_checkable = false;
+                Invalidate();
+            }
+            if (closeIcon && hover_close.Switch) hover_close.Switch = false;
+            base.OnMouseLeave(e);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             if (closeIcon)
             {
-                hover_close.MaxValue = Colour.Text.Get(ColorScheme, nameof(AntdUI.Tag), Name).A - Colour.TextQuaternary.Get(ColorScheme, nameof(AntdUI.Tag), Name).A;
+                hover_close.MaxValue = 255 - 64;
                 hover_close.Switch = rect_close.Contains(e.X, e.Y);
-                SetCursor(hover_close.Switch);
+                SetCursor(hover_close.Switch || (checkable && Enabled));
             }
-            else SetCursor(false);
+            else SetCursor(checkable && Enabled);
             base.OnMouseMove(e);
+        }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            base.OnKeyUp(e);
+            if (checkable && Enabled && (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter))
+            {
+                if (AutoCheck) Checked = !_checked;
+                e.Handled = true;
+            }
         }
         #endregion
 

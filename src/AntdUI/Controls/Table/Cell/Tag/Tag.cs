@@ -111,6 +111,36 @@ namespace AntdUI
             }
         }
 
+        Color? color;
+        /// <summary>
+        /// 颜色
+        /// </summary>
+        public Color? Color
+        {
+            get => color;
+            set
+            {
+                if (color == value) return;
+                color = value;
+                OnPropertyChanged();
+            }
+        }
+
+        TVariantTag variant = TVariantTag.Filled;
+        /// <summary>
+        /// 形态
+        /// </summary>
+        public TVariantTag Variant
+        {
+            get => variant;
+            set
+            {
+                if (variant == value) return;
+                variant = value;
+                OnPropertyChanged();
+            }
+        }
+
         string? _text;
         /// <summary>
         /// 文本
@@ -170,6 +200,16 @@ namespace AntdUI
         public CellTag SetType(TTypeMini value = TTypeMini.Success)
         {
             _type = value;
+            return this;
+        }
+        public CellTag SetColor(Color? value)
+        {
+            color = value;
+            return this;
+        }
+        public CellTag SetVariant(TVariantTag value = TVariantTag.Filled)
+        {
+            variant = value;
             return this;
         }
         public CellTag SetGap(int? value)

@@ -31,7 +31,7 @@ namespace AntdUI
             ColorScheme = control.ColorScheme;
             SetTopMost(control.Parent, Handle);
             SetDpi(control);
-            ScrollBar = new ScrollBar(this, control.ColorScheme);
+            ScrollBar = new ScrollBar(this);
             selectedValue = new List<object>(control.SelectedValue.Length);
             selectedValue.AddRange(control.SelectedValue);
             DropNoMatchClose = control.DropDownEmptyClose;
@@ -82,7 +82,7 @@ namespace AntdUI
             ColorScheme = control.ColorScheme;
             SetTopMost(control.Parent, Handle);
             SetDpi(control);
-            ScrollBar = new ScrollBar(this, control.ColorScheme);
+            ScrollBar = new ScrollBar(this);
             selectedValue = new List<object>(control.SelectedValue.Length);
             selectedValue.AddRange(control.SelectedValue);
             DropNoMatchClose = control.DropDownEmptyClose;
