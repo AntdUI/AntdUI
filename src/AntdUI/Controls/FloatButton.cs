@@ -521,6 +521,11 @@ namespace AntdUI
                 }
             }
 
+            /// <summary>
+            /// 是否包含徽标
+            /// </summary>
+            public bool HasBadge => badge != null || badgeSvg != null;
+
             TAlign badgeAlign = TAlign.TR;
             /// <summary>
             /// 徽标方向
@@ -532,59 +537,128 @@ namespace AntdUI
                 {
                     if (badgeAlign == value) return;
                     badgeAlign = value;
-                    OnPropertyChanged(nameof(Badge));
+                    if (HasBadge) OnPropertyChanged(nameof(Badge));
                 }
             }
 
+            float badgeSize = .6F;
             /// <summary>
             /// 徽标大小
             /// </summary>
-            public float BadgeSize { get; set; } = .6F;
+            public float BadgeSize
+            {
+                get => badgeSize;
+                set
+                {
+                    if (badgeSize == value) return;
+                    badgeSize = value;
+                    if (HasBadge) OnPropertyChanged(nameof(Badge));
+                }
+            }
 
-            bool badgeMode = false;
+            bool? badgeMode;
             /// <summary>
             /// 徽标模式（镂空）
             /// </summary>
-            public bool BadgeMode
+            public bool? BadgeMode
             {
                 get => badgeMode;
                 set
                 {
                     if (badgeMode == value) return;
                     badgeMode = value;
-                    OnPropertyChanged(nameof(BadgeMode));
+                    if (HasBadge) OnPropertyChanged(nameof(Badge));
+                }
+            }
+
+            int badgeOffsetX, badgeOffsetY;
+            /// <summary>
+            /// 徽标偏移X
+            /// </summary>
+            public int BadgeOffsetX
+            {
+                get => badgeOffsetX;
+                set
+                {
+                    if (badgeOffsetX == value) return;
+                    badgeOffsetX = value;
+                    if (HasBadge) OnPropertyChanged(nameof(Badge));
                 }
             }
 
             /// <summary>
-            /// 徽标偏移X
-            /// </summary>
-            public int BadgeOffsetX { get; set; }
-
-            /// <summary>
             /// 徽标偏移Y
             /// </summary>
-            public int BadgeOffsetY { get; set; }
+            public int BadgeOffsetY
+            {
+                get => badgeOffsetY;
+                set
+                {
+                    if (badgeOffsetY == value) return;
+                    badgeOffsetY = value;
+                    if (HasBadge) OnPropertyChanged(nameof(Badge));
+                }
+            }
 
+            Color? badgeFore;
             /// <summary>
             /// 徽标前景颜色
             /// </summary>
-            public Color? BadgeFore { get; set; }
+            public Color? BadgeFore
+            {
+                get => badgeFore;
+                set
+                {
+                    if (badgeFore == value) return;
+                    badgeFore = value;
+                    if (HasBadge) OnPropertyChanged(nameof(Badge));
+                }
+            }
 
+            Color? badgeBack;
             /// <summary>
             /// 徽标背景颜色
             /// </summary>
-            public Color? BadgeBack { get; set; }
+            public Color? BadgeBack
+            {
+                get => badgeBack;
+                set
+                {
+                    if (badgeBack == value) return;
+                    badgeBack = value;
+                    if (HasBadge) OnPropertyChanged(nameof(Badge));
+                }
+            }
 
+            Color? badgeBorderColor;
             /// <summary>
             /// 徽标边框颜色
             /// </summary>
-            public Color? BadgeBorderColor { get; set; }
+            public Color? BadgeBorderColor
+            {
+                get => badgeBorderColor;
+                set
+                {
+                    if (badgeBorderColor == value) return;
+                    badgeBorderColor = value;
+                    if (HasBadge) OnPropertyChanged(nameof(Badge));
+                }
+            }
 
+            float? badgeBorderWidth;
             /// <summary>
             /// 徽标边框宽度
             /// </summary>
-            public float? BadgeBorderWidth { get; set; }
+            public float? BadgeBorderWidth
+            {
+                get => badgeBorderWidth;
+                set
+                {
+                    if (badgeBorderWidth == value) return;
+                    badgeBorderWidth = value;
+                    if (HasBadge) OnPropertyChanged(nameof(Badge));
+                }
+            }
 
             #region 内部
 
@@ -701,39 +775,44 @@ namespace AntdUI
             }
             public ConfigBtn SetBadgeOffset(int x, int y)
             {
-                BadgeOffsetX = x;
-                BadgeOffsetY = y;
+                badgeOffsetX = x;
+                badgeOffsetY = y;
                 return this;
             }
             public ConfigBtn SetBadgeSize(float value)
             {
-                BadgeSize = value;
+                badgeSize = value;
+                return this;
+            }
+            public ConfigBtn SetBadgeMode(bool? value = true)
+            {
+                badgeMode = value;
                 return this;
             }
             public ConfigBtn SetBadgeFore(Color? value)
             {
-                BadgeFore = value;
+                badgeFore = value;
                 return this;
             }
             public ConfigBtn SetBadgeBack(Color? value)
             {
-                BadgeBack = value;
+                badgeBack = value;
                 return this;
             }
             public ConfigBtn SetBadgeBorderColor(Color? value)
             {
-                BadgeBorderColor = value;
+                badgeBorderColor = value;
                 return this;
             }
             public ConfigBtn SetBadgeBorderWidth(float? value)
             {
-                BadgeBorderWidth = value;
+                badgeBorderWidth = value;
                 return this;
             }
             public ConfigBtn SetBadgeBorder(float value, Color color)
             {
-                BadgeBorderWidth = value;
-                BadgeBorderColor = color;
+                badgeBorderWidth = value;
+                badgeBorderColor = color;
                 return this;
             }
 

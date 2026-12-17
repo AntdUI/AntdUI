@@ -388,11 +388,6 @@ namespace AntdUI
         {
             Date = date;
         }
-        public DateBadge(string date, Color fill)
-        {
-            Date = date;
-            Fill = fill;
-        }
         public DateBadge(string date, string content)
         {
             Date = date;
@@ -400,7 +395,6 @@ namespace AntdUI
         }
         public DateBadge(string date, int count)
         {
-            Round = true;
             Date = date;
             if (count > 0)
             {
@@ -411,32 +405,29 @@ namespace AntdUI
                 else Content = count.ToString();
             }
         }
-        public DateBadge(string date, int count, Color fill) : this(date, count)
+        public DateBadge(string date, int count, Color back) : this(date, count)
         {
-            Fill = fill;
+            Back = back;
         }
-        public DateBadge(string date, string content, Color fill) : this(date, content)
+        public DateBadge(string date, string content, Color back) : this(date, content)
         {
-            Fill = fill;
+            Back = back;
         }
+
         /// <summary>
         /// 日期 yyyy-MM-dd
         /// </summary>
         public string Date { get; set; }
 
         /// <summary>
-        /// 徽标内容 空字符串是点
+        /// 徽标内容（空字符串是点）
         /// </summary>
         public string? Content { get; set; }
 
         /// <summary>
-        /// 填充颜色
+        /// 徽标SVG
         /// </summary>
-        public Color? Fill { get; set; }
-
-        public bool Round { get; set; }
-
-        public int Radius { get; set; } = 6;
+        public string? Svg { get; set; }
 
         /// <summary>
         /// 徽标方向
@@ -449,6 +440,27 @@ namespace AntdUI
         public float Size { get; set; } = .6F;
 
         /// <summary>
+        /// 徽标模式（镂空）
+        /// </summary>
+        public bool? Mode { get; set; }
+
+        /// <summary>
+        /// 徽标前景颜色
+        /// </summary>
+        public Color? Fore { get; set; }
+
+        /// <summary>
+        /// 填充颜色
+        /// </summary>
+        public Color? Back { get; set; }
+
+        /// <summary>
+        /// 填充颜色
+        /// </summary>
+        [Obsolete("use Back")]
+        public Color? Fill => Back;
+
+        /// <summary>
         /// 徽标偏移X
         /// </summary>
         public int OffsetX { get; set; } = 2;
@@ -457,5 +469,79 @@ namespace AntdUI
         /// 徽标偏移Y
         /// </summary>
         public int OffsetY { get; set; } = 2;
+
+        /// <summary>
+        /// 徽标边框颜色
+        /// </summary>
+        public Color? BorderColor { get; set; }
+
+        /// <summary>
+        /// 徽标边框宽度
+        /// </summary>
+        public float? BorderWidth { get; set; }
+
+        #region 设置
+
+        public DateBadge Set(string? value = " ", TAlign align = TAlign.TR)
+        {
+            Content = value;
+            Align = align;
+            return this;
+        }
+        public DateBadge SetSvg(string? value, TAlign align = TAlign.TR)
+        {
+            Svg = value;
+            Align = align;
+            return this;
+        }
+        public DateBadge SetAlign(TAlign value)
+        {
+            Align = value;
+            return this;
+        }
+        public DateBadge SetOffset(int x, int y)
+        {
+            OffsetX = x;
+            OffsetY = y;
+            return this;
+        }
+        public DateBadge SetSize(float value)
+        {
+            Size = value;
+            return this;
+        }
+        public DateBadge SetFore(Color? value)
+        {
+            Fore = value;
+            return this;
+        }
+        public DateBadge SetBack(Color? value)
+        {
+            Back = value;
+            return this;
+        }
+        public DateBadge SetMode(bool? value = true)
+        {
+            Mode = value;
+            return this;
+        }
+        public DateBadge SetBorderColor(Color? value)
+        {
+            BorderColor = value;
+            return this;
+        }
+        public DateBadge SetBorderWidth(float? value)
+        {
+            BorderWidth = value;
+            return this;
+        }
+        public DateBadge SetBorder(float value, Color color)
+        {
+            BorderWidth = value;
+            BorderColor = color;
+            return this;
+        }
+
+        #endregion
     }
 }

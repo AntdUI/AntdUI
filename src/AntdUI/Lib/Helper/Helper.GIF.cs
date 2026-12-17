@@ -63,7 +63,17 @@ namespace AntdUI
             {
                 var task = ITask.Run(() =>
                 {
-                    var delays = GIFDelays(image, count);
+                    int[] delays;
+                    try
+                    {
+                        // 与 Canvas.Image 绘制使用同一把 image 锁，避免 GDI+ 并发访问抛出 Object is currently in use elsewhere
+                        lock (image) { delays = GIFDelays(image, count); }
+                    }
+                    catch
+                    {
+                        tasks.TryRemove(image, out _);
+                        return;
+                    }
                     while (isRun(image))
                     {
                         for (int i = 0; i < count; i++)
@@ -72,7 +82,7 @@ namespace AntdUI
                             {
                                 try
                                 {
-                                    image.SelectActiveFrame(fd, i);
+                                    lock (image) { image.SelectActiveFrame(fd, i); }
                                 }
                                 catch (ArgumentException)
                                 {
@@ -86,7 +96,8 @@ namespace AntdUI
                             else
                             {
                                 tasks.TryRemove(image, out _);
-                                image.SelectActiveFrame(fd, 0);
+                                try { lock (image) { image.SelectActiveFrame(fd, 0); } }
+                                catch { }
                                 return;
                             }
                         }

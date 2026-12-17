@@ -390,14 +390,6 @@ namespace AntdUI
 
         #endregion
 
-        #region 隐藏
-
-        [Browsable(false)]
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public override string Text => base.Text;
-
-        #endregion
-
         #endregion
 
         #region 动画
@@ -542,7 +534,7 @@ namespace AntdUI
                     g.DrawBorder(borderColor ?? Colour.BorderColor.Get(ColorScheme, nameof(Panel), Name), borderWidth * Dpi, borderStyle, path);
                 }
             }
-            if (ShowText) g.String(Text, Font, ForeColor, rect.DeflateRect(_textPadding, Dpi), TextFormat);
+            if (showText) g.String(Text, Font, ForeColor, rect.DeflateRect(_textPadding, Dpi), TextFormat);
         }
 
         #region 渲染帮助

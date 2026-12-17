@@ -153,6 +153,24 @@ namespace AntdUI
             }
         }
 
+        bool playGIF = true;
+        /// <summary>
+        /// 播放GIF
+        /// </summary>
+        [Description("播放GIF"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(true)]
+        public bool PlayGIF
+        {
+            get => playGIF;
+            set
+            {
+                if (playGIF == value) return;
+                playGIF = value;
+                renderer.PlayGIF = value;
+                Invalidate();
+                OnPropertyChanged(nameof(PlayGIF));
+            }
+        }
+
         Padding _padding = new Padding(0);
         /// <summary>
         /// 内边距
@@ -366,7 +384,7 @@ namespace AntdUI
                         int w = rect.Width - reserve;
                         if (w <= 0) return;
                         renderer.Layout(g, w, pass == 0 ? full : true);
-                        ScrollBar.SetVrSize(renderer.ContentHeight, rect_t);
+                        ScrollBar.SetVrSize(renderer.ContentHeight + (rect_t.Height - rect.Height - rect.Y), rect_t);
                         int now = ScrollBar.ShowY ? ScrollBar.SIZE : 0;
                         if (now == reserve) break;
                         reserve = now;

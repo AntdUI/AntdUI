@@ -12,6 +12,8 @@ using System.Drawing.Drawing2D;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+
+
 #if NET6_0_OR_GREATER
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -1497,35 +1499,58 @@ namespace AntdUI
         #region 徽标
 
         public static void PaintBadge(this IControl control, Canvas g) => PaintBadge(control, control.Font, control.ClientRectangle, g, control.ColorScheme, control.Name);
-        public static void PaintBadge(this BadgeConfig badegConfig, Font Font, Rectangle Rect, Canvas g, TAMode colorScheme, string cname)
+        public static void PaintBadge(this BadgeConfig config, Font Font, Rectangle Rect, Canvas g, TAMode colorScheme, string cname) => PaintBadge(g, g.Dpi, Font, Rect, colorScheme, cname, config.Badge, config.BadgeSvg, config.BadgeAlign, config.BadgeSize, config.BadgeMode, config.BadgeFore, config.BadgeBack, config.BadgeBorderColor, config.BadgeBorderWidth, config.BadgeOffsetX, config.BadgeOffsetY);
+        public static void PaintBadge(this BadgeConfig config, BadgeConfig config2, Font Font, Rectangle Rect, Canvas g, TAMode colorScheme, string cname) => PaintBadge(g, g.Dpi, Font, Rect, colorScheme, cname, config.Badge, config.BadgeSvg, config.BadgeAlign, config.BadgeSize, config2.BadgeMode ?? config.BadgeMode, config2.BadgeFore ?? config.BadgeFore, config2.BadgeBack ?? config.BadgeBack, config2.BadgeBorderColor ?? config.BadgeBorderColor, config2.BadgeBorderWidth ?? config.BadgeBorderWidth, config.BadgeOffsetX, config.BadgeOffsetY);
+        public static void PaintBadge(this IControl control, DateBadge config, Rectangle rect, Canvas g) => PaintBadge(g, control.Dpi, control.Font, rect, control.ColorScheme, control.Name, config.Content, config.Svg, config.Align, config.Size, control.BadgeMode ?? config.Mode, control.BadgeFore ?? config.Fore, control.BadgeBack ?? config.Back, control.BadgeBorderColor ?? config.BorderColor, control.BadgeBorderWidth ?? config.BorderWidth, config.OffsetX, config.OffsetY);
+
+        /// <summary>
+        /// 绘制徽标
+        /// </summary>
+        /// <param name="g">画布</param>
+        /// <param name="Dpi">缩放</param>
+        /// <param name="Font">字体</param>
+        /// <param name="Rect">区域</param>
+        /// <param name="colorScheme">色彩模式</param>
+        /// <param name="Name">控件名称</param>
+        /// <param name="Content">徽标内容</param>
+        /// <param name="Svg">徽标SVG</param>
+        /// <param name="Align">徽标方向</param>
+        /// <param name="Size">徽标大小</param>
+        /// <param name="Mode">徽标模式（镂空）</param>
+        /// <param name="Fore">徽标前景颜色</param>
+        /// <param name="Back">徽标背景颜色</param>
+        /// <param name="BorderColor">徽标边框颜色</param>
+        /// <param name="BorderWidth">徽标边框宽度</param>
+        /// <param name="OffsetX">徽标偏移X</param>
+        /// <param name="OffsetY">徽标偏移Y</param>
+        public static void PaintBadge(Canvas g, float Dpi, Font Font, Rectangle Rect, TAMode colorScheme, string Name, string? Content, string? Svg, TAlign Align, float Size, bool? Mode, Color? Fore, Color? Back, Color? BorderColor, float? BorderWidth, int OffsetX, int OffsetY)
         {
-            if (badegConfig.BadgeSvg != null)
+            if (Svg != null)
             {
-                int hasx = (int)(badegConfig.BadgeOffsetX * g.Dpi), hasy = (int)(badegConfig.BadgeOffsetY * g.Dpi);
-                using (var font = Font.GetFont(badegConfig.BadgeSize))
+                int hasx = (int)(OffsetX * Dpi), hasy = (int)(OffsetY * Dpi);
+                using (var font = Font.GetFont(Size))
                 {
-                    var size_badge = g.MeasureString(Config.NullText, font).Height;
-                    var rect_badge = PaintBadge(Rect, badegConfig.BadgeAlign, hasx, hasy, size_badge, size_badge);
-                    g.Svg(badegConfig.BadgeSvg, rect_badge, badegConfig.BadgeBack ?? Colour.Error.Get(colorScheme, nameof(Badge), cname));
+                    var size = g.MeasureString(Config.NullText, font).Height;
+                    var rect_badge = PaintBadge(Rect, Align, hasx, hasy, size, size);
+                    g.Svg(Svg, rect_badge, Back ?? Colour.Error.Get(colorScheme, nameof(Badge), Name));
                 }
             }
-            else if (badegConfig.Badge != null)
+            else if (Content != null)
             {
-                Color color = badegConfig.BadgeBack ?? Colour.Error.Get(colorScheme, nameof(Badge), cname),
-                    borcolor = badegConfig.BadgeBorderColor ?? Colour.ErrorColor.Get(colorScheme, nameof(Badge), cname);
-                var rect = Rect;
-                float borsize = g.Dpi;
-                if (badegConfig.BadgeBorderWidth.HasValue) borsize = badegConfig.BadgeBorderWidth.Value * g.Dpi;
-                using (var font = Font.GetFont(badegConfig.BadgeSize))
+                float borsize = Dpi;
+                if (BorderWidth.HasValue) borsize = BorderWidth.Value * Dpi;
+                var color = Back ?? Colour.Error.Get(colorScheme, nameof(Badge), Name);
+                using (var font = Font.GetFont(Size))
                 {
-                    int hasx = (int)(badegConfig.BadgeOffsetX * g.Dpi), hasy = (int)(badegConfig.BadgeOffsetY * g.Dpi);
-                    if (string.IsNullOrWhiteSpace(badegConfig.Badge))
+                    int hasx = (int)(OffsetX * Dpi), hasy = (int)(OffsetY * Dpi);
+                    if (string.IsNullOrWhiteSpace(Content))
                     {
+                        var borcolor = BorderColor ?? Colour.ErrorColor.Get(colorScheme, nameof(Badge), Name);
                         var size = g.MeasureString(Config.NullText, font).Height / 2;
-                        var rect_badge = PaintBadge(rect, badegConfig.BadgeAlign, hasx, hasy, size, size);
+                        var rect_badge = PaintBadge(Rect, Align, hasx, hasy, size, size);
                         using (var brush = new SolidBrush(color))
                         {
-                            if (badegConfig.BadgeMode)
+                            if (Mode == true)
                             {
                                 float b2 = borsize * 2, rr = size * 0.2F, rr2 = rr * 2;
                                 g.FillEllipse(borcolor, new RectangleF(rect_badge.X - borsize, rect_badge.Y - borsize, rect_badge.Width + b2, rect_badge.Height + b2));
@@ -1544,67 +1569,42 @@ namespace AntdUI
                     }
                     else
                     {
-                        Color fore = badegConfig.BadgeFore ?? Colour.ErrorColor.Get(colorScheme, nameof(Badge), cname);
-                        var size = g.MeasureString(badegConfig.Badge, font).Size(g, 4, 2);
+                        var size = g.MeasureString(Content, font).Size(g, 4, 2);
                         int size_badge = (int)(size.Height * 1.2F);
                         if (size.Height > size.Width)
                         {
-                            var rect_badge = PaintBadge(rect, badegConfig.BadgeAlign, hasx, hasy, size_badge, size_badge);
-                            g.FillEllipse(color, rect_badge);
-                            if (borsize > 0) g.DrawEllipse(borcolor, borsize, rect_badge);
-                            g.String(badegConfig.Badge, font, fore, rect_badge, FormatFlags.Center | FormatFlags.NoWrap);
+                            var rect_badge = PaintBadge(Rect, Align, hasx, hasy, size_badge, size_badge);
+                            if (Mode == true)
+                            {
+                                if (borsize > 0) g.DrawEllipse(BorderColor ?? color, borsize, rect_badge);
+                                g.String(Content, font, Fore ?? Colour.Error.Get(colorScheme, nameof(Badge), Name), rect_badge, FormatFlags.Center | FormatFlags.NoWrap);
+                            }
+                            else
+                            {
+                                g.FillEllipse(color, rect_badge);
+                                if (borsize > 0) g.DrawEllipse(BorderColor ?? Colour.ErrorColor.Get(colorScheme, nameof(Badge), Name), borsize, rect_badge);
+                                g.String(Content, font, Fore ?? Colour.ErrorColor.Get(colorScheme, nameof(Badge), Name), rect_badge, FormatFlags.Center | FormatFlags.NoWrap);
+                            }
                         }
                         else
                         {
                             int w_badge = size.Width + (size_badge - size.Height);
-                            var rect_badge = PaintBadge(rect, badegConfig.BadgeAlign, hasx, hasy, w_badge, size_badge);
+                            var rect_badge = PaintBadge(Rect, Align, hasx, hasy, w_badge, size_badge);
                             using (var path = rect_badge.RoundPath(rect_badge.Height))
                             {
-                                g.Fill(color, path);
-                                if (borsize > 0) g.Draw(borcolor, borsize, path);
+                                if (Mode == true)
+                                {
+                                    if (borsize > 0) g.Draw(BorderColor ?? color, borsize, path);
+                                    g.String(Content, font, Fore ?? Colour.Error.Get(colorScheme, nameof(Badge), Name), rect_badge, FormatFlags.Center | FormatFlags.NoWrap);
+                                }
+                                else
+                                {
+                                    g.Fill(color, path);
+                                    if (borsize > 0) g.Draw(BorderColor ?? Colour.ErrorColor.Get(colorScheme, nameof(Badge), Name), borsize, path);
+                                    g.String(Content, font, Fore ?? Colour.ErrorColor.Get(colorScheme, nameof(Badge), Name), rect_badge, FormatFlags.Center | FormatFlags.NoWrap);
+                                }
                             }
-                            g.String(badegConfig.Badge, font, fore, rect_badge, FormatFlags.Center | FormatFlags.NoWrap);
                         }
-                    }
-                }
-            }
-        }
-
-        public static void PaintBadge(this IControl control, DateBadge badge, Rectangle rect, Canvas g)
-        {
-            var color = badge.Fill ?? control.BadgeBack ?? Colour.Error.Get(control.ColorScheme, nameof(Badge), control.Name);
-            float Dpi = control.Dpi, borsize = Dpi;
-            using (var font = control.Font.GetFont(badge.Size))
-            {
-                int hasx = (int)(badge.OffsetX * Dpi), hasy = (int)(badge.OffsetY * Dpi);
-                if (string.IsNullOrWhiteSpace(badge.Content))
-                {
-                    var size_badge = g.MeasureString(Config.NullText, font).Height / 2;
-                    var rect_badge = PaintBadge(rect, badge.Align, hasx, hasy, size_badge, size_badge);
-                    g.FillEllipse(color, rect_badge);
-                    g.DrawEllipse(Colour.ErrorColor.Get(control.ColorScheme, nameof(Badge), control.Name), borsize, rect_badge);
-                }
-                else
-                {
-                    var size = g.MeasureString(badge.Content, font).Size(g, 4, 2);
-                    int size_badge = (int)(size.Height * 1.2F);
-                    if (size.Height > size.Width)
-                    {
-                        var rect_badge = PaintBadge(rect, badge.Align, hasx, hasy, size_badge, size_badge);
-                        g.FillEllipse(color, rect_badge);
-                        g.DrawEllipse(Colour.ErrorColor.Get(control.ColorScheme, nameof(Badge), control.Name), borsize, rect_badge);
-                        g.String(badge.Content, font, Colour.ErrorColor.Get(control.ColorScheme, nameof(Badge), control.Name), rect_badge, FormatFlags.Center | FormatFlags.NoWrap);
-                    }
-                    else
-                    {
-                        int w_badge = size.Width + (size_badge - size.Height);
-                        var rect_badge = PaintBadge(rect, badge.Align, hasx, hasy, w_badge, size_badge);
-                        using (var path = rect_badge.RoundPath(rect_badge.Height))
-                        {
-                            g.Fill(color, path);
-                            g.Draw(Colour.ErrorColor.Get(control.ColorScheme, nameof(Badge), control.Name), borsize, path);
-                        }
-                        g.String(badge.Content, font, Colour.ErrorColor.Get(control.ColorScheme, nameof(Badge), control.Name), rect_badge, FormatFlags.Center | FormatFlags.NoWrap);
                     }
                 }
             }

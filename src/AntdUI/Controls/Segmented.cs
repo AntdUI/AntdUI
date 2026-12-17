@@ -1900,6 +1900,11 @@ namespace AntdUI
             }
         }
 
+        /// <summary>
+        /// 是否包含徽标
+        /// </summary>
+        public bool HasBadge => badge != null || badgeSvg != null;
+
         TAlign badgeAlign = TAlign.TR;
         /// <summary>
         /// 徽标方向
@@ -1912,51 +1917,71 @@ namespace AntdUI
             {
                 if (badgeAlign == value) return;
                 badgeAlign = value;
-                PARENT?.Invalidate();
+                if (HasBadge) PARENT?.Invalidate();
             }
         }
 
+        float badgeSize = .6F;
         /// <summary>
         /// 徽标大小
         /// </summary>
         [Description("徽标大小"), Category("徽标"), DefaultValue(.6F)]
-        public float BadgeSize { get; set; } = .6F;
+        public float BadgeSize
+        {
+            get => badgeSize;
+            set
+            {
+                if (badgeSize == value) return;
+                badgeSize = value;
+                if (HasBadge) PARENT?.Invalidate();
+            }
+        }
 
-        Color? badgefore;
+        Color? badgeFore;
         /// <summary>
         /// 徽标前景颜色
         /// </summary>
         [Description("徽标前景颜色"), Category("徽标"), DefaultValue(null)]
         public Color? BadgeFore
         {
-            get => badgefore;
+            get => badgeFore;
             set
             {
-                if (badgefore == value) return;
-                badgefore = value;
-                if (badge != null || badgeSvg != null) PARENT?.Invalidate();
+                if (badgeFore == value) return;
+                badgeFore = value;
+                if (HasBadge) PARENT?.Invalidate();
             }
         }
 
+        Color? badgeBack;
         /// <summary>
         /// 徽标背景颜色
         /// </summary>
         [Description("徽标背景颜色"), Category("徽标"), DefaultValue(null)]
-        public Color? BadgeBack { get; set; }
+        public Color? BadgeBack
+        {
+            get => badgeBack;
+            set
+            {
+                if (badgeBack == value) return;
+                badgeBack = value;
+                if (HasBadge) PARENT?.Invalidate();
+            }
+        }
 
-        bool badgeMode = false;
+        bool? badgeMode;
         /// <summary>
         /// 徽标模式（镂空）
         /// </summary>
-        [Description("徽标模式（镂空）"), Category("徽标"), DefaultValue(false)]
-        public bool BadgeMode
+        [Description("徽标模式（镂空）"), Category("徽标"), DefaultValue(null)]
+        public bool? BadgeMode
         {
             get => badgeMode;
             set
             {
                 if (badgeMode == value) return;
                 badgeMode = value;
-                PARENT?.Invalidate();
+                if (HasBadge) PARENT?.Invalidate();
             }
         }
 
@@ -1972,7 +1997,7 @@ namespace AntdUI
             {
                 if (badgeBorderColor == value) return;
                 badgeBorderColor = value;
-                if (badge != null || badgeSvg != null) PARENT?.Invalidate();
+                if (HasBadge) PARENT?.Invalidate();
             }
         }
 
@@ -1988,21 +2013,40 @@ namespace AntdUI
             {
                 if (badgeBorderWidth == value) return;
                 badgeBorderWidth = value;
-                if (badge != null || badgeSvg != null) PARENT?.Invalidate();
+                if (HasBadge) PARENT?.Invalidate();
             }
         }
 
+        int badgeOffsetX, badgeOffsetY;
         /// <summary>
         /// 徽标偏移X
         /// </summary>
         [Description("徽标偏移X"), Category("徽标"), DefaultValue(0)]
-        public int BadgeOffsetX { get; set; }
+        public int BadgeOffsetX
+        {
+            get => badgeOffsetX;
+            set
+            {
+                if (badgeOffsetX == value) return;
+                badgeOffsetX = value;
+                if (HasBadge) PARENT?.Invalidate();
+            }
+        }
 
         /// <summary>
         /// 徽标偏移Y
         /// </summary>
         [Description("徽标偏移Y"), Category("徽标"), DefaultValue(0)]
-        public int BadgeOffsetY { get; set; }
+        public int BadgeOffsetY
+        {
+            get => badgeOffsetY;
+            set
+            {
+                if (badgeOffsetY == value) return;
+                badgeOffsetY = value;
+                if (HasBadge) PARENT?.Invalidate();
+            }
+        }
 
         #endregion
 
@@ -2272,39 +2316,44 @@ namespace AntdUI
         }
         public SegmentedItem SetBadgeOffset(int x, int y)
         {
-            BadgeOffsetX = x;
-            BadgeOffsetY = y;
+            badgeOffsetX = x;
+            badgeOffsetY = y;
             return this;
         }
         public SegmentedItem SetBadgeSize(float value)
         {
-            BadgeSize = value;
+            badgeSize = value;
+            return this;
+        }
+        public SegmentedItem SetBadgeMode(bool? value = true)
+        {
+            badgeMode = value;
             return this;
         }
         public SegmentedItem SetBadgeFore(Color? value)
         {
-            BadgeFore = value;
+            badgeFore = value;
             return this;
         }
         public SegmentedItem SetBadgeBack(Color? value)
         {
-            BadgeBack = value;
+            badgeBack = value;
             return this;
         }
         public SegmentedItem SetBadgeBorderColor(Color? value)
         {
-            BadgeBorderColor = value;
+            badgeBorderColor = value;
             return this;
         }
         public SegmentedItem SetBadgeBorderWidth(float? value)
         {
-            BadgeBorderWidth = value;
+            badgeBorderWidth = value;
             return this;
         }
         public SegmentedItem SetBadgeBorder(float value, Color color)
         {
-            BadgeBorderWidth = value;
-            BadgeBorderColor = color;
+            badgeBorderWidth = value;
+            badgeBorderColor = color;
             return this;
         }
 

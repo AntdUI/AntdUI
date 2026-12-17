@@ -62,6 +62,8 @@ namespace AntdUI
         internal string? BasePath;
         /// <summary>超链接始终显示下划线</summary>
         internal bool LinkUnderline;
+        /// <summary>播放GIF</summary>
+        internal bool PlayGIF = true;
 
         /// <summary>
         /// 同步宿主环境（缩放 / 主题 / 名称），不影响排版

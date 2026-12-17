@@ -146,6 +146,7 @@ namespace AntdUI
             if (img != null)
             {
                 g.Image(img, rect);
+                if (PlayGIF && IsGifImage(frag.Src) && Helper.GIFCanPlay(img)) Helper.GIFPlay(img, value => PlayGIF && ReferenceEquals(value, img), Invalidate);
                 return;
             }
             // 占位

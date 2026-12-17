@@ -18,11 +18,13 @@ namespace AntdUI
         {
             public Image? Image;
             public bool Complete;
+            public bool IsGIF;
 
             public MDImageEntry SetOK(Image? value)
             {
                 Complete = true;
                 Image = value;
+                IsGIF = Helper.IsGIF(value);
                 return this;
             }
         }
@@ -81,10 +83,22 @@ namespace AntdUI
             return null;
         }
 
+        internal bool IsGifImage(string? url)
+        {
+            if (url == null) return false;
+            if (imageCache.TryGetValue(url, out var entry)) return entry.IsGIF;
+            return false;
+        }
+
         static void DisposeImage(Image? image)
         {
             if (image == null) return;
-            try { image.Dispose(); } catch { }
+            try
+            {
+                // 与绘制/GIF 播放帧切换同步，避免释放过程中另一线程仍在访问图像
+                lock (image) { image.Dispose(); }
+            }
+            catch { }
         }
 
         #endregion
@@ -209,7 +223,7 @@ namespace AntdUI
                     return;
                 }
                 var local = LoadLocalImage(ResolveUrl(url));
-                var localEntry = new MDImageEntry { Image = local, Complete = true };
+                var localEntry = new MDImageEntry { Image = local, Complete = true, IsGIF = Helper.IsGIF(local) };
                 imageCache[url] = localEntry;
                 if (local != null) InvalidateImageLayout();
             }

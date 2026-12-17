@@ -812,7 +812,7 @@ namespace AntdUI
                         PaintTextCore(g, rects, owner, page, brush_e);
                     }
                 }
-                page.PaintBadge(owner.Font, rects.Rect_Text, g, owner.ColorScheme, owner.Name);
+                page.PaintBadge(owner, owner.Font, rects.Rect, g, owner.ColorScheme, owner.Name);
             }
             void PaintTextCore(Canvas g, TabPageRect rects, Tabs owner, TabPage page, SolidBrush brush)
             {
