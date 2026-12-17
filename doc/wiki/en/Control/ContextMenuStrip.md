@@ -12,6 +12,7 @@ Name | Description | Type | Default Value |
 **TextMultiline** | Multiline text | bool | false |
 ||||
 **Font** | Font | Font |`null`|
+**SubTextFont** | Subtext font `null = 80% of the main font size` | Font`?` | `null` |
 ||||
 **IconGap** | Icon gap | float | 0.6 |
 **IconRatio** | Icon ratio | float | 1.14 |
@@ -33,6 +34,14 @@ Name | Description | Type | Default Value |
 **Control** | Belonging Control `Obsolete, use Target` | Form | `Required` |
 **Target** | Target | Target | `Required` |
 **TopMost** | Topped | bool |false|
+
+### Methods
+
+Name | Description | Return Value | Parameters |
+:--|:--|:--|:--|
+**open** | Open the context menu | Form`?` | Control control, Action\<IContextMenuStrip\> call `Click callback`, IContextMenuStripItem[] items `Menu content`, int sleep = 0 `Delay (ms)` |
+**open** | Open the context menu for a notify icon (topmost, top-left aligned) | Form`?` | Control control, NotifyIcon notifyIcon `Tray icon`, Action\<IContextMenuStrip\> call `Click callback`, IContextMenuStripItem[] items `Menu content`, int sleep = 0 `Delay (ms)` |
+**open** | Open the context menu with a custom configuration | Form`?` | Config config `Configuration` |
 
 ### Data
 

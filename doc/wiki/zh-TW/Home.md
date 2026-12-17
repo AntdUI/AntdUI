@@ -527,7 +527,7 @@
 
 
 
-### 其他 `6`
+### 其他 `7`
 
 #### ~~[WindowBar 視窗列](../zh/Control/WindowBar.md)~~
 
@@ -580,6 +580,12 @@
 > 
 > [![Markdown](../zh/Icon/Markdown.png)](../zh/Control/Markdown.md)
 
+
+#### [AxisChart 座標圖](../zh/Control/AxisChart.md)
+
+> 輕量座標圖（線性／對數座標、折線、註解、十字線）
+>
+> [![AxisChart](../zh/Icon/AxisChart.png)](../zh/Control/AxisChart.md)
 
 
 ## 🪟 視窗

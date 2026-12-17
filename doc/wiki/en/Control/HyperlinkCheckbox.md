@@ -15,6 +15,7 @@ Name | Description | Type | Default Value |
 **Text** | Text content, support `<a href="...">...</a>` syntax | string`?` | `null` |
 🌏 **LocalizationText** | International Text | string`?` | `null` |
 **TextAlign** | Text position | ContentAlignment | MiddleLeft |
+**TextMultiLine** | Multiple lines | bool | true |
 ||||
 **ForeColor** | Text color | Color`?` | `null` |
 ||||
@@ -53,6 +54,10 @@ Name | Description | Return Value | Parameters |
 ```csharp
 // Basic usage
 hyperlinkCheckbox1.Text = "I agree to the <a href='https://example.com/terms'>Terms of Service</a>";
+
+// Multi-line text (enabled by default, wraps to the control width, supports \r\n)
+hyperlinkCheckbox1.TextMultiLine = true;
+hyperlinkCheckbox1.Text = "I have read and agree to\r\n<a href='https://example.com/terms'>Terms of Service</a> and <a href='https://example.com/privacy'>Privacy Policy</a>";
 
 // Custom link style
 hyperlinkCheckbox1.NormalStyle.LinkColor = Color.Blue;

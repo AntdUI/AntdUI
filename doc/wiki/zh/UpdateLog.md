@@ -1,5 +1,25 @@
 [首页](Home.md)・[更新日志](UpdateLog.md)・[配置](Config.md)・[主题](Theme.md)
 
+### `2.5.0` 2026-12-17
+
+- ➕ Table SetSelected 方法增强（支持展开父级、滚动该行、闪烁时长）
+- ➕ Table 新增自定义 ExpandKey
+- ➕ Tag 新增 Variant/Checkable/Checked 属性
+- ➕ GridPanel 新增 DesignDebug
+- ➕ Markdown 适配 GIF 播放
+- ➕ 补全徽标镂空样式
+- ➕ Chart 新增 ShowDataLabels 直接显示点值 ([#196](https://github.com/AntdUI/AntdUI/pull/196))
+- ➕ HyperlinkLabel 支持自动换行和多行布局 ([#195](https://github.com/AntdUI/AntdUI/pull/195))
+- ➕ ContextMenuStrip 支持自定义 SubText 字体并改进文本间距 ([#194](https://github.com/AntdUI/AntdUI/pull/194))
+- ➕ 行列拖拽增加异步调用事件 Row/ColumnBeginDraggingAsync、Row/ColumnEndDraggingAsync ([!221](https://gitee.com/AntdUI/AntdUI/pulls/221))
+- ✍️ 修复 Table Expand 系列逻辑
+- ✍️ 修复 Table 表头背景、CellLink 文本属性
+- ✍️ 修复 Markdown 代码块存在 @ 死循环
+- ✍️ 修复 Markdown InnerPadding Bottom 边距
+- ✍️ Tabs 对齐公共徽标渲染、调整内部徽标区域
+- ✍️ HyperlinkCheckbox 同步适配 TextMultiLine
+- ✍️ 修复坐标系缩放并新增属性 ([!218](https://gitee.com/AntdUI/AntdUI/pulls/218))
+
 ### `2.4.24` 2026-12-11
 
 - ➕ 新增坐标系 AxisChart 控件
@@ -15,6 +35,8 @@
 - ✍️ TouchClickEnabled 修复多重触发
 
 ### `2.4.23` 2026-12-08
+
+> ⚠ 发布 Nuget 异常
 
 - ➕ 新增 TreeSelect
 - ➕ Battery 新增镂空电池

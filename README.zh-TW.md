@@ -125,7 +125,7 @@
 ➡️| **MsgList** 好友訊息清單 | ✅ | ❎ |
 ➡️| **ChatList** 氣泡聊天清單 | ✅ | ❎ |
 ||||
-⬇️| 其他 `9` | 動畫 | 停用 |
+⬇️| 其他 `10` | 動畫 | 停用 |
 ➡️| [**Battery** 電量](doc/wiki/zh/Control/Battery.md) | ✅ | ❎ |
 ➡️| [**Signal** 訊號強度](doc/wiki/zh/Control/Signal.md) | ✅ | ❎ |
 ➡️| [**Shield** 徽章](doc/wiki/zh/Control/Shield.md) | ❎ | ❎ |
@@ -135,6 +135,7 @@
 ➡️| **Ribbon** 工具列 | ✅ | ❎ |
 ➡️| **OutlookBar** 導覽列 | ✅ | ❎ |
 ➡️| [**Markdown** MD 渲染元件](doc/wiki/zh/Control/Markdown.md) | ✅ | ❎ |
+➡️| [**AxisChart** 座標圖](doc/wiki/zh/Control/AxisChart.md) | ❎ | ❎ |
 
 ### 🐿️ 贊助
 ![Payment](doc/pre/Payment.png)

@@ -34,9 +34,11 @@ Markdown 渲染控件 📝
 **AlertWarningIcon** | Warning 提示块图标（图标名称或 SVG 代码） | string`?` | "WarningOutlined" |
 ||||
 **AutoScroll** | 流式追加时自动滚动到底部 | bool | true |
+**PlayGIF** | 是否播放动态图（GIF） | bool | true |
 **Selectable** | 是否允许鼠标选中内容并复制 | bool | true |
 **SelectionColor** | 选中区域背景颜色 | Color`?` | `null` |
 ||||
+**InnerPadding** | 内容内边距 | Padding | 0, 0, 0, 0 |
 **Radius** | 圆角 | int | 6 |
 **TableBorder** | 表格边框颜色 | Color`?` | `null` |
 ||||

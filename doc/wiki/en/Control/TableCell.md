@@ -13,6 +13,7 @@
 Name | Description | Type | Default Value |
 :--|:--|:--|:--|
 **Text** | Text | string`?` ||
+🌏 **LocalizationText** | International Text | string`?` ||
 ||||
 **Font** | Font | Font`?` ||
 **Fore** | Font color | Color`?` ||
@@ -33,12 +34,14 @@ Name | Description | Type | Default Value |
 Name | Description | Type | Default Value |
 :--|:--|:--|:--|
 **Text** | Text | string`?` |
+🌏 **LocalizationText** | International Text | string`?` ||
 ||||
 **Fore** | Font color | Color`?` ||
 ||||
 **Fill** | Colour | Color`?` ||
 ||||
 **State** | State | [TState](Enum.md#tstate) | Default |
+**DotRatio** | Dot ratio | float | 0.4F |
 
 #### CellTag
 
@@ -47,13 +50,17 @@ Name | Description | Type | Default Value |
 Name | Description | Type | Default Value |
 :--|:--|:--|:--|
 **Text** | Text | string`?` ||
+🌏 **LocalizationText** | International Text | string`?` ||
 **Type** | Type | [TTypeMini](Enum.md#ttypemini) | Default |
 ||||
 **Fore** | Font color | Color`?` ||
+**Color** | Theme color | Color`?` ||
+**Variant** | Variant (filled/solid/outlined) | TVariantTag | Filled |
 ||||
 **Back** | Background color | Color`?` ||
 ||||
 **BorderWidth** | Border width | float |1F|
+**Gap** | Text-to-icon spacing | int`?` | `null` |
 
 #### CellImage
 
@@ -82,11 +89,15 @@ Name | Description | Type | Default Value |
 Name | Description | Type | Default Value |
 :--|:--|:--|:--|
 **Text** | Text | string`?` ||
+🌏 **LocalizationText** | International Text | string`?` ||
 **Type** | Type | [TTypeMini](Enum.md#ttypemini) | Default |
 ||||
 **Fore** | Font color | Color`?` ||
+**ForeHover** | Hover font color | Color`?` ||
+**ForeActive** | Active font color | Color`?` ||
 ||||
 **Back** | Background color | Color`?` ||
+**BackExtend** | Background gradient | string`?` ||
 **DefaultBack** | Default type background color | Color`?` ||
 **BackHover** | Hover background color | Color`?` ||
 **BackActive** | Activate background color | Color`?` ||
@@ -103,6 +114,14 @@ Name | Description | Type | Default Value |
 **Ghost** | Ghost attribute `Transparent button background` | bool | false |
 **IsLink** | Arrow Link Style | bool | false |
 **ShowArrow** | Display arrows | bool | false |
+**Gap** | Icon-to-text spacing | int`?` | `null` |
+||||
+**Loading** | Loading state | bool | false |
+**LoadingSpeedTime** | Loading speed (ms) | int | 1000 |
+**LoadingIcon** | Loading icon | Image`?` | `null` |
+**LoadingSvg** | Loading icon SVG | string`?` | `null` |
+**LoadingValue** | Loading progress | float | 0.3F |
+**LoadingRespondClick** | Respond to clicks while loading | bool | false |
 ||||
 **BorderWidth** | Border width | float |0F|
 **Radius** | Rounded corners | int |6|
@@ -117,7 +136,12 @@ Name | Description | Type | Default Value |
 :--|:--|:--|:--|
 **Id** | ID | string ||
 **Text** | Text | string`?` ||
+🌏 **LocalizationText** | International Text | string`?` ||
 **TextAlign** | Text position | ContentAlignment | MiddleCenter |
+||||
+**Fore** | Font color | Color`?` ||
+**ForeHover** | Hover font color | Color`?` ||
+**ForeActive** | Active font color | Color`?` ||
 ||||
 **Enabled** | Enable | bool |true|
 ||||
@@ -136,6 +160,7 @@ Name | Description | Type | Default Value |
 ||||
 **Radius** | Rounded corners | int |6|
 **Shape** | Shape | [TShape](Enum.md#tshape) | Default |
+**Size** | Custom size | Size`?` | `null` |
 
 #### CellDivider
 
@@ -186,10 +211,27 @@ Name | Description | Type | Default Value |
 :--|:--|:--|:--|
 **Text** | Text | string`?` ||
 🌏 **LocalizationText** | International Text | string`?` ||
+**CheckedText** | Text displayed when selected | string`?` | `null` |
+🌏 **LocalizationCheckedText** | International checked text | string`?` | `null` |
+**UnCheckedText** | Text displayed when unchecked | string`?` | `null` |
+🌏 **LocalizationUnCheckedText** | International unchecked text | string`?` | `null` |
+**TextOffset** | Text position | float | 0.86F |
 ||||
 **Fore** | Font color | Color`?` ||
+**Font** | Font | Font`?` ||
+||||
+**Fill** | Fill color | Color`?` ||
+**FillHover** | Hover fill color | Color`?` ||
 ||||
 **Checked** | Checked state | bool | false |
+**Loading** | Loading state | bool | false |
 **Enabled** | Enabled | bool | true |
 **AutoCheck** | Click to automatically change the selected status | bool | true |
-**CheckedText** | Text displayed when selected | string`?` | `null` |
+
+### Events
+
+> Shared by CellCheckbox / CellRadio / CellSwitch
+
+Name | Description | Return Value | Parameters
+:--|:--|:--|:--|
+**CheckedChanged** | Occurs when the Checked state changes | void | bool value `checked state` |

@@ -82,6 +82,7 @@ Name | Description | Type | Default Value |
 ||||
 **ClipboardCopy** | Copy rows | bool | true |
 **DefaultExpand** | Whether to expand by default `Tree` | bool | false |
+**ExpandKey** | Field name bound to the tree expansion state (static, `"__EXPAND__"`) | string | `__EXPAND__` |
 **EditInputStyle** | Edit mode input box style | [TEditInputStyle](Enum.md#teditinputstyle) | Default |
 **Empty** | Display empty style or not | bool | true |
 **EmptyHeader** | Is the header displayed when empty | bool | false |
@@ -125,7 +126,8 @@ Name | Description | Return Value | Parameters |
 **GetRowEnable** | Get row enable | bool | object record |
 **SetRowEnable** | Set row enable | void | int i, bool value, bool ui `Refresh UI` |
 **SetRowEnable** | Set row enable | void | object record, bool value, bool ui `Refresh UI` |
-**SetSelected** | Set selected row | void | object record, bool expand `Whether to expand` |
+**SetSelected** | Set selected row | void | int i `Row index`, bool expand `Whether to expand parents`, bool scroll `Whether to scroll to the row`, int? duration `Flash duration (ms)` |
+**SetSelected** | Set selected row | void | object record, bool expand `Whether to expand parents`, bool scroll `Whether to scroll to the row`, int? duration `Flash duration (ms)` |
 **SelectedIndexsReal** | Get selected real rows | int[] ||
 **SelectedsReal** | Get selected real row data | object[] ||
 **SelectedsTree** | Get selected real row data (adapts to tree expand/collapse) | object[] ||
@@ -179,8 +181,10 @@ Name | Description | Return Value | Parameters |
 **ColumnIndexChanged** | Occurs after a column is dragged to a new position | void | int indexSource `Source position`, int indexSourceReal `Real source index`, int indexTarget `Target position` |
 **ColumnWidthChanged** | Occurs after a column width is resized by mouse dragging | void | Column column `Current column`, int index `Column index`, int oldWidth `Width before resizing`, int width `Width after resizing` |
 **RowBeginDragging** | Occurs before a row is dragged to a new position (Cancel=true to cancel) | void | object record `Original record`, int indexOrigin `Source position`, bool cancel `Whether to cancel the drag` |
+**RowBeginDraggingAsync** | Occurs before a row is dragged to a new position (async, set e.Cancel in handler to cancel; multiple handlers supported) | Task | object record `Original record`, int indexOrigin `Source position`, bool cancel `Whether to cancel the drag` |
 **RowEndDragging** | Occurs after the new row order is applied | void | object record `Original record`, int indexOrigin `Source position`, int indexNew `New position` |
 **ColumnBeginDragging** | Occurs before a column is dragged to a new position (Cancel=true to cancel) | void | int indexOrigin `Source position`, Column column `Dragged column`, bool cancel `Whether to cancel the drag` |
+**ColumnBeginDraggingAsync** | Occurs before a column is dragged to a new position (async, set e.Cancel in handler to cancel; multiple handlers supported) | Task | int indexOrigin `Source position`, Column column `Dragged column`, bool cancel `Whether to cancel the drag` |
 **ColumnEndDragging** | Occurs after the new column order is applied | void | int indexOrigin `Source position`, int indexNew `New position`, Column column `Dragged column` |
 ||||
 **FilterPopupBegin** | Occurs before the filter popup opens | void | Column column `Filter column`, FilterOption? option `Filter option`, IList<object>? customSource `Custom data source of the column`, Font? font `Filter bar font`, int? height `Filter bar height`, bool cancel `Whether to cancel the popup` |

@@ -123,7 +123,7 @@ Ant Design for WinForms, reimagines desktop app aesthetics with modern frontend 
 ➡️| **MsgList** Friend message list | ✅ | ❎ |
 ➡️| **ChatList** Chat bubble list | ✅ | ❎ |
 ||||
-⬇️| Other `9` | Animation | Disable |
+⬇️| Other `10` | Animation | Disable |
 ➡️| [**Battery**](doc/wiki/en/Control/Battery.md) | ✅ | ❎ |
 ➡️| [**Signal**](doc/wiki/en/Control/Signal.md) | ✅ | ❎ |
 ➡️| [**Shield**](doc/wiki/en/Control/Shield.md) | ❎ | ❎ |
@@ -133,6 +133,7 @@ Ant Design for WinForms, reimagines desktop app aesthetics with modern frontend 
 ➡️| **Ribbon** | ✅ | ❎ |
 ➡️| **OutlookBar** | ✅ | ❎ |
 ➡️| [**Markdown**](doc/wiki/en/Control/Markdown.md) | ✅ | ❎ |
+➡️| [**AxisChart**](doc/wiki/en/Control/AxisChart.md) | ❎ | ❎ |
 
 ### 🐿️ Donation
 ![Payment](doc/pre/Payment.png)

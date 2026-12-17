@@ -529,7 +529,7 @@
 > [![Watermark](Icon/Watermark.png)](Control/Watermark.md)
 
 
-### Other `6`
+### Other `7`
 
 ### ~~[WindowBar](Control/WindowBar.md)~~
 
@@ -576,6 +576,13 @@
 > Markdown rendering control
 > 
 > [![Markdown](Icon/Markdown.png)](Control/Markdown.md)
+
+
+#### [AxisChart](Control/AxisChart.md)
+
+> Lightweight plotting control (linear/log axes, line series, annotations, crosshair)
+>
+> [![AxisChart](Icon/AxisChart.png)](Control/AxisChart.md)
 
 ---
 

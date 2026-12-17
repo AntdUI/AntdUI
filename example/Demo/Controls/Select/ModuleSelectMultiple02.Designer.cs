@@ -52,7 +52,7 @@ namespace Demo.Controls
             panel1.Margin = new Padding(0);
             panel1.Name = "panel1";
             panel1.Padding = new Padding(16, 12, 16, 12);
-            panel1.Size = new Size(539, 172);
+            panel1.Size = new Size(570, 210);
             panel1.TabIndex = 0;
             // 
             // s1
@@ -126,7 +126,7 @@ namespace Demo.Controls
             // 
             Controls.Add(panel1);
             Name = "ModuleSelectMultiple02";
-            Size = new Size(539, 172);
+            Size = new Size(570, 210);
             panel1.ResumeLayout(false);
             ResumeLayout(false);
         }

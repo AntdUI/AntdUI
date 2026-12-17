@@ -1,5 +1,25 @@
 [Home](Home.md)・[UpdateLog](UpdateLog.md)・[Config](Config.md)・[Theme](Theme.md)
 
+### `2.5.0` 2026-12-17
+
+- ➕ Table enhances SetSelected method (supports expanding parents, scrolling to the row, flash duration)
+- ➕ Table adds custom ExpandKey
+- ➕ Tag adds Variant/Checkable/Checked properties
+- ➕ GridPanel adds DesignDebug
+- ➕ Markdown supports GIF playback
+- ➕ Complete hollow style for badges
+- ➕ Chart adds ShowDataLabels to display point values directly ([#196](https://github.com/AntdUI/AntdUI/pull/196))
+- ➕ HyperlinkLabel supports automatic word wrapping and multiline layout ([#195](https://github.com/AntdUI/AntdUI/pull/195))
+- ➕ ContextMenuStrip supports custom SubText font and improves text spacing ([#194](https://github.com/AntdUI/AntdUI/pull/194))
+- ➕ Add async row/column drag events Row/ColumnBeginDraggingAsync and Row/ColumnEndDraggingAsync ([!221](https://gitee.com/AntdUI/AntdUI/pulls/221))
+- ✍️ Fix Table Expand series logic
+- ✍️ Fix Table header background and CellLink text properties
+- ✍️ Fix infinite loop caused by @ in Markdown code blocks
+- ✍️ Fix Markdown InnerPadding Bottom margin
+- ✍️ Tabs aligns common badge rendering and adjusts inner badge area
+- ✍️ HyperlinkCheckbox syncs TextMultiLine support
+- ✍️ Fix coordinate system scaling and add properties ([!218](https://gitee.com/AntdUI/AntdUI/pulls/218))
+
 ### `2.4.24` 2026-12-11
 
 - ➕ Add AxisChart control for coordinate system
@@ -15,6 +35,8 @@
 - ✍️ TouchClickEnabled fixes multiple triggers
 
 ### `2.4.23` 2026-12-08
+
+> ⚠ Publish Nuget exception
 
 - ➕ Add TreeSelect
 - ➕ Battery adds hollow battery

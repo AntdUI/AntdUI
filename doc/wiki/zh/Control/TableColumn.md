@@ -41,11 +41,14 @@
 **Render** | 插槽 | Func<object? `当前值`, object `行元数据`, int `行号`, object?>? | 返回格式化后数据 |
 **SortOrder** | 启用排序 | bool |false|
 **Style** | 列样式 | CellStyleInfo`?` ||
+**Tag** | 用户定义数据 | object`?` | `null` |
+**VisibleIndex** | 当前列的显示索引（只读） | int | -1 |
 
 ### 方法
 
 名称 | 描述 | 返回值 | 参数 |
 :--|:--|:--|:--|
+**GetDisplayText** | 按 DisplayFormat 格式化显示文本 | string`?` | object? value `原始值` |
 **SetWrap** | 设置单元格内子元素换行 | [Column](#column) | int count = 0 `0 关闭换行，>0 按数量换行，<0 按宽度自适应换行` |
 **SetWrapGapX** | 设置行内水平间距模式 | [Column](#column) | [TableWrapGap](#tablewrapgap) value |
 **SetWrapGapY** | 设置行间垂直间距模式 | [Column](#column) | [TableWrapGap](#tablewrapgap) value |

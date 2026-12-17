@@ -16,6 +16,7 @@ ContextMenuStrip 右键菜单
 **TextMultiline** | 多行文本 | bool | false |
 ||||
 **Font** | 字体 | Font |`null`|
+**SubTextFont** | 子文本字体 `null 时按主字体 80% 显示` | Font`?` | `null` |
 ||||
 **IconGap** | 图标间距 | float | 0.6 |
 **IconRatio** | 图标比例 | float | 1.14 |
@@ -37,6 +38,14 @@ ContextMenuStrip 右键菜单
 **Control** | 所属控件 `已过时，使用 Target` | Form | `必填` |
 **Target** | 所属目标 | Target | `必填` |
 **TopMost** | 是否置顶 | bool |false|
+
+### 方法
+
+名称 | 描述 | 返回值 | 参数 |
+:--|:--|:--|:--|
+**open** | 弹出右键菜单 | Form`?` | Control control `所属控件`, Action\<IContextMenuStrip\> call `点击回调`, IContextMenuStripItem[] items `菜单内容`, int sleep = 0 `延迟(ms)` |
+**open** | 为托盘图标弹出右键菜单（置顶、左上角对齐） | Form`?` | Control control `所属控件`, NotifyIcon notifyIcon `托盘图标`, Action\<IContextMenuStrip\> call `点击回调`, IContextMenuStripItem[] items `菜单内容`, int sleep = 0 `延迟(ms)` |
+**open** | 按自定义配置弹出右键菜单 | Form`?` | Config config `配置` |
 
 ### 数据
 

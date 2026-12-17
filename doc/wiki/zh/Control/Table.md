@@ -82,6 +82,7 @@
 ||||
 **ClipboardCopy** | 行复制 | bool | true |
 **DefaultExpand** | 默认是否展开 `树` | bool | false |
+**ExpandKey** | 树表格展开状态绑定的字段名（静态，`"__EXPAND__"`） | string | `__EXPAND__` |
 **EditInputStyle** | 编辑模式输入框样式 | [TEditInputStyle](Enum.md#teditinputstyle) | Default |
 **Empty** | 是否显示空样式 | bool | true |
 **EmptyHeader** | 空是否显示表头 | bool | false |
@@ -106,7 +107,8 @@
 **RowCount** | 行总数 | int ||
 **Refresh** | 刷新界面 | void ||
 **Refresh<T>** | 刷新界面（适用AntList<T>场景） | void | AntList<T>? list `数据列表` |
-**SetSelected** | 设置选中行 | void | object record `行数据`, bool expand `是否展开关联父级` |
+**SetSelected** | 设置选中行 | void | int i `行序号`, bool expand `是否展开关联父级`, bool scroll `是否滚动到该行`, int? duration `闪烁时长(ms)` |
+**SetSelected** | 设置选中行 | void | object record `行数据`, bool expand `是否展开关联父级`, bool scroll `是否滚动到该行`, int? duration `闪烁时长(ms)` |
 **GetRowEnable** | 获取行使能 | bool | int i `行` |
 **GetRowEnable** | 获取行使能 | bool | object record `行对象` |
 **SetRowEnable** | 设置行使能 | void | int i `行`, bool value `值`, bool ui `是否刷新ui` |
@@ -179,8 +181,10 @@
 **ColumnIndexChanged** | 列拖放到新位置后发生 | void | int indexSource `原位置`, int indexSourceReal `真实原位置索引`, int indexTarget `目标位置` |
 **ColumnWidthChanged** | 手动拖拽调整列宽后发生 | void | Column column `当前列`, int index `列序号`, int oldWidth `调整前宽度`, int width `调整后宽度` |
 **RowBeginDragging** | 行拖拽新位置前事件（Cancel=true 时取消） | void | object record `原始行数据`, int indexOrigin `初始位置`, bool cancel `是否取消拖放` |
+**RowBeginDraggingAsync** | 行拖拽新位置前事件（异步，处理器内设置 e.Cancel 取消；支持多处理器） | Task | object record `原始行数据`, int indexOrigin `初始位置`, bool cancel `是否取消拖放` |
 **RowEndDragging** | 行拖拽排序应用后发生 | void | object record `原始行数据`, int indexOrigin `初始位置`, int indexNew `新位置` |
 **ColumnBeginDragging** | 列拖拽新位置前事件（Cancel=true 时取消） | void | int indexOrigin `初始位置`, Column column `拖拽列`, bool cancel `是否取消拖放` |
+**ColumnBeginDraggingAsync** | 列拖拽新位置前事件（异步，处理器内设置 e.Cancel 取消；支持多处理器） | Task | int indexOrigin `初始位置`, Column column `拖拽列`, bool cancel `是否取消拖放` |
 **ColumnEndDragging** | 列拖拽排序应用后发生 | void | int indexOrigin `初始位置`, int indexNew `新位置`, Column column `拖拽列` |
 |||||
 **FilterPopupBegin** | 筛选窗口弹出前发生 | void | Column column `筛选列`, FilterOption? option `筛选选项`, IList<object>? customSource `当前列的自定义数据源`, Font? font `筛选栏字体`, int? height `筛选栏高度`, bool cancel `是否取消弹出` |

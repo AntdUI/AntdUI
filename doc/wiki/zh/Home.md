@@ -527,7 +527,7 @@
 
 
 
-### 其他 `6`
+### 其他 `7`
 
 #### ~~[WindowBar 窗口栏](Control/WindowBar.md)~~
 
@@ -580,6 +580,12 @@
 > 
 > [![Markdown](Icon/Markdown.png)](Control/Markdown.md)
 
+
+#### [AxisChart 坐标图](Control/AxisChart.md)
+
+> 轻量坐标图（线性/对数坐标、折线、注释、十字线）
+>
+> [![AxisChart](Icon/AxisChart.png)](Control/AxisChart.md)
 
 
 ## 🪟 窗口

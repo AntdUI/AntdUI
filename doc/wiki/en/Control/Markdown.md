@@ -34,9 +34,11 @@ Name | Description | Type | Default Value |
 **AlertWarningIcon** | Warning block icon (icon name or SVG code) | string`?` | "WarningOutlined" |
 ||||
 **AutoScroll** | Auto scroll to bottom when streaming appends | bool | true |
+**PlayGIF** | Whether to play animated images (GIF) | bool | true |
 **Selectable** | Whether to allow mouse selection and copy | bool | true |
 **SelectionColor** | Selection background color | Color`?` | `null` |
 ||||
+**InnerPadding** | Content inner padding | Padding | 0, 0, 0, 0 |
 **Radius** | Rounded corners | int | 6 |
 **TableBorder** | Table Border Color | Color`?` | `null` |
 ||||

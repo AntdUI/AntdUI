@@ -30,11 +30,7 @@ namespace Demo.Controls
                     new AntdUI.DateBadge(now.ToString("yyyy-MM-dd"),0),
                     new AntdUI.DateBadge(now.AddDays(-20).ToString("yyyy-MM-dd"),5),
                     new AntdUI.DateBadge(now.AddDays(-14).ToString("yyyy-MM-dd"), "休"),
-                    new AntdUI.DateBadge(now.AddDays(-7).ToString("yyyy-MM-dd"), "休")
-                    {
-                        //圆角支持,默认值是6
-                        Radius = 12
-                    },
+                    new AntdUI.DateBadge(now.AddDays(-7).ToString("yyyy-MM-dd"), "休"),
                     new AntdUI.DateBadge(now.AddDays(-6).ToString("yyyy-MM-dd"),998,Color.FromArgb(112, 237, 58)),
                 };
             };

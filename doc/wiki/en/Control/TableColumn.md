@@ -41,11 +41,14 @@ Name | Description | Type | Default Value |
 **Render** | SLOT | Func<object? `Current value`, object `Row metadata`, int `rowIndex`, object?>? | Return formatted data |
 **SortOrder** | Enable sorting | bool |false|
 **Style** | Column Style | CellStyleInfo`?` ||
+**Tag** | User-defined data | object`?` | `null` |
+**VisibleIndex** | Display index of the current column (read-only) | int | -1 |
 
 ### Methods
 
 Name | Description | Return Value | Parameters |
 :--|:--|:--|:--|
+**GetDisplayText** | Format display text using DisplayFormat | string`?` | object? value `Raw value` |
 **SetWrap** | Set cell child element wrapping | [Column](#column) | int count = 0 `0 disable, >0 wrap by count, <0 wrap by width` |
 **SetWrapGapX** | Set horizontal gap mode within row | [Column](#column) | [TableWrapGap](#tablewrapgap) value |
 **SetWrapGapY** | Set vertical gap mode between rows | [Column](#column) | [TableWrapGap](#tablewrapgap) value |

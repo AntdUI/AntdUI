@@ -13,6 +13,7 @@
 名称 | 描述 | 类型 | 默认值 |
 :--|:--|:--|:--|
 **Text** | 文本 | string`?` ||
+🌏 **LocalizationText** | 国际化文本 | string`?` ||
 ||||
 **Font** | 字体 | Font`?` ||
 **Fore** | 字体颜色 | Color`?` ||
@@ -33,12 +34,14 @@
 名称 | 描述 | 类型 | 默认值 |
 :--|:--|:--|:--|
 **Text** | 文本 | string`?` |
+🌏 **LocalizationText** | 国际化文本 | string`?` ||
 ||||
 **Fore** | 字体颜色 | Color`?` ||
 ||||
 **Fill** | 颜色 | Color`?` ||
 ||||
 **State** | 状态 | [TState](Enum.md#tstate) | Default |
+**DotRatio** | 点比例 | float | 0.4F |
 
 #### CellTag
 
@@ -47,13 +50,17 @@
 名称 | 描述 | 类型 | 默认值 |
 :--|:--|:--|:--|
 **Text** | 文本 | string`?` ||
+🌏 **LocalizationText** | 国际化文本 | string`?` ||
 **Type** | 类型 | [TTypeMini](Enum.md#ttypemini) | Default |
 ||||
 **Fore** | 字体颜色 | Color`?` ||
+**Color** | 主题色 | Color`?` ||
+**Variant** | 形态（填充/实心/描边） | TVariantTag | Filled |
 ||||
 **Back** | 背景颜色 | Color`?` ||
 ||||
 **BorderWidth** | 边框宽度 | float |1F|
+**Gap** | 文本与图标间距 | int`?` | `null` |
 
 #### CellImage
 
@@ -82,11 +89,15 @@
 名称 | 描述 | 类型 | 默认值 |
 :--|:--|:--|:--|
 **Text** | 文本 | string`?` ||
+🌏 **LocalizationText** | 国际化文本 | string`?` ||
 **Type** | 类型 | [TTypeMini](Enum.md#ttypemini) | Default |
 ||||
 **Fore** | 字体颜色 | Color`?` ||
+**ForeHover** | 悬停字体颜色 | Color`?` ||
+**ForeActive** | 激活字体颜色 | Color`?` ||
 ||||
 **Back** | 背景颜色 | Color`?` ||
+**BackExtend** | 背景渐变色 | string`?` ||
 **DefaultBack** | Default模式背景颜色 | Color`?` ||
 **BackHover** | 悬停背景颜色 | Color`?` ||
 **BackActive** | 激活背景颜色 | Color`?` ||
@@ -103,6 +114,14 @@
 **Ghost** | 幽灵属性 `使按钮背景透明` | bool |false |
 **IsLink** | 箭头链接样式 | bool |false |
 **ShowArrow** | 显示箭头 | bool |false |
+**Gap** | 图标与文字间距 | int`?` | `null` |
+||||
+**Loading** | 加载状态 | bool | false |
+**LoadingSpeedTime** | 加载速度（毫秒） | int | 1000 |
+**LoadingIcon** | 加载图标 | Image`?` | `null` |
+**LoadingSvg** | 加载图标 SVG | string`?` | `null` |
+**LoadingValue** | 加载进度 | float | 0.3F |
+**LoadingRespondClick** | 加载时响应点击 | bool | false |
 ||||
 **BorderWidth** | 边框宽度 | float |0F|
 **Radius** | 圆角 | int |6|
@@ -117,7 +136,12 @@
 :--|:--|:--|:--|
 **Id** | ID | string ||
 **Text** | 文本 | string`?` ||
+🌏 **LocalizationText** | 国际化文本 | string`?` ||
 **TextAlign** | 文本位置 | ContentAlignment | MiddleCenter |
+||||
+**Fore** | 字体颜色 | Color`?` ||
+**ForeHover** | 悬停字体颜色 | Color`?` ||
+**ForeActive** | 激活字体颜色 | Color`?` ||
 ||||
 **Enabled** | 启用 | bool |true|
 ||||
@@ -136,6 +160,7 @@
 ||||
 **Radius** | 圆角 | int |6|
 **Shape** | 形状 | [TShape](Enum.md#tshape) | Default |
+**Size** | 自定义大小 | Size`?` | `null` |
 
 #### CellDivider
 
@@ -186,10 +211,28 @@
 :--|:--|:--|:--|
 **Text** | 文本 | string`?` ||
 🌏 **LocalizationText** | 国际化文本 | string`?` ||
+**CheckedText** | 选中时显示的文本 | string`?` | `null` |
+🌏 **LocalizationCheckedText** | 国际化选中文本 | string`?` | `null` |
+**UnCheckedText** | 未选中时显示的文本 | string`?` | `null` |
+🌏 **LocalizationUnCheckedText** | 国际化未选中文本 | string`?` | `null` |
+**TextOffset** | 文本位置 | float | 0.86F |
 ||||
 **Fore** | 字体颜色 | Color`?` ||
+**Font** | 字体 | Font`?` ||
+||||
+**Fill** | 填充颜色 | Color`?` ||
+**FillHover** | 悬停填充颜色 | Color`?` ||
 ||||
 **Checked** | 选中状态 | bool | false |
+**Loading** | 加载状态 | bool | false |
 **Enabled** | 启用 | bool | true |
 **AutoCheck** | 点击时自动改变选中状态 | bool | true |
-**CheckedText** | 选中时显示的文本 | string`?` | `null` |
+
+
+### 事件
+
+> CellCheckbox / CellRadio / CellSwitch 共用
+
+名称 | 描述 | 返回值 | 参数 |
+:--|:--|:--|:--|
+**CheckedChanged** | Checked 状态更改时发生 | void | bool value `选中状态` |

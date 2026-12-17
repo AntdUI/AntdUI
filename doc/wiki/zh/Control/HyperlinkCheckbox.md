@@ -16,6 +16,7 @@ HyperlinkCheckbox 超链接多选框 👚
 **Text** | 文本内容，支持 `<a href="...">...</a>` 语法 | string`?` | `null` |
 🌏 **LocalizationText** | 国际化文本 | string`?` | `null` |
 **TextAlign** | 文本位置 | ContentAlignment | MiddleLeft |
+**TextMultiLine** | 是否多行 | bool | true |
 ||||
 **ForeColor** | 文字颜色 | Color`?` | `null` |
 ||||
@@ -54,6 +55,10 @@ HyperlinkCheckbox 超链接多选框 👚
 ```csharp
 // 基本使用
 hyperlinkCheckbox1.Text = "我同意 <a href='https://example.com/terms'>服务条款</a>";
+
+// 多行文本（默认开启，按宽度自动换行，支持 \r\n 手动换行）
+hyperlinkCheckbox1.TextMultiLine = true;
+hyperlinkCheckbox1.Text = "我已阅读并同意\r\n<a href='https://example.com/terms'>服务条款</a> 和 <a href='https://example.com/privacy'>隐私政策</a>";
 
 // 自定义链接样式
 hyperlinkCheckbox1.NormalStyle.LinkColor = Color.Blue;
