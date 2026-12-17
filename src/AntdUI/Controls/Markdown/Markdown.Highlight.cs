@@ -274,8 +274,8 @@ namespace AntdUI
                 }
                 if (char.IsLetter(c) || c == '_' || c == '@')
                 {
-                    int j = i;
-                    while (j < n && (char.IsLetterOrDigit(text[j]) || text[j] == '_')) j++;
+                    int j = i + 1;
+                    while (j < n && (char.IsLetterOrDigit(text[j]) || text[j] == '_' || text[j] == '@')) j++;
                     string word = text.Substring(i, j - i);
                     MDToken token = MDToken.Plain;
                     if (keywords != null && (keywords.Contains(word) || keywords.Contains(word.ToLowerInvariant()))) token = MDToken.Keyword;
