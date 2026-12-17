@@ -18,20 +18,12 @@ namespace AntdUI
 
             if (btn.Type == TTypeMini.Default)
             {
-                Color _fore = Colour.DefaultColor.Get(colorScheme, nameof(Button), cname), _color = Colour.Primary.Get(colorScheme, nameof(Button), cname), _back_hover, _back_active;
-                if (btn.BorderWidth > 0)
-                {
-                    _back_hover = Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname);
-                    _back_active = Colour.PrimaryActive.Get(colorScheme, nameof(Button), cname);
-                }
-                else
-                {
-                    _back_hover = Colour.FillSecondary.Get(colorScheme, nameof(Button), cname);
-                    _back_active = Colour.Fill.Get(colorScheme, nameof(Button), cname);
-                }
+                Helper.ButtonDefaultColorConfig(btn.BorderWidth, colorScheme, cname, out Color _fore, out Color _color, out Color _back_hover, out Color _back_active);
                 if (btn.Fore.HasValue) _fore = btn.Fore.Value;
                 if (btn.BackHover.HasValue) _back_hover = btn.BackHover.Value;
                 if (btn.BackActive.HasValue) _back_active = btn.BackActive.Value;
+                Color _fore_hover = btn.ForeHover ?? (btn.BorderWidth > 0 ? _back_hover : _fore),
+                    _fore_active = btn.ForeActive ?? (btn.BorderWidth > 0 ? _back_active : _fore);
 
                 using (var path = PathButton(rect_read, btn, _radius))
                 {
@@ -73,18 +65,18 @@ namespace AntdUI
                             if (btn.ExtraMouseDown)
                             {
                                 g.DrawBorder(_back_active, border, path);
-                                PaintButton(g, font, btn, _back_active, rect_read);
+                                PaintButton(g, font, btn, _fore_active, rect_read);
                             }
                             else if (btn.AnimationHover)
                             {
                                 var colorHover = Helper.ToColor(btn.AnimationHoverValue, _back_hover);
                                 g.DrawBorder(Colour.DefaultBorder.Get(colorScheme, nameof(Button), cname).BlendColors(colorHover), border, path);
-                                PaintButton(g, font, btn, _fore.BlendColors(colorHover), rect_read);
+                                PaintButton(g, font, btn, _fore_hover == _fore ? _fore : _fore.BlendColors(Helper.ToColor(btn.AnimationHoverValue, _fore_hover)), rect_read);
                             }
                             else if (btn.ExtraMouseHover)
                             {
                                 g.DrawBorder(_back_hover, border, path);
-                                PaintButton(g, font, btn, _back_hover, rect_read);
+                                PaintButton(g, font, btn, _fore_hover, rect_read);
                             }
                             else
                             {
@@ -94,10 +86,22 @@ namespace AntdUI
                         }
                         else
                         {
-                            if (btn.ExtraMouseDown) g.Fill(_back_active, path);
-                            else if (btn.AnimationHover) g.Fill(Helper.ToColor(btn.AnimationHoverValue, _back_hover), path);
-                            else if (btn.ExtraMouseHover) g.Fill(_back_hover, path);
-                            PaintButton(g, font, btn, _fore, rect_read);
+                            if (btn.ExtraMouseDown)
+                            {
+                                g.Fill(_back_active, path);
+                                PaintButton(g, font, btn, _fore_active, rect_read);
+                            }
+                            else if (btn.AnimationHover)
+                            {
+                                g.Fill(Helper.ToColor(btn.AnimationHoverValue, _back_hover), path);
+                                PaintButton(g, font, btn, _fore_hover == _fore ? _fore : _fore.BlendColors(Helper.ToColor(btn.AnimationHoverValue, _fore_hover)), rect_read);
+                            }
+                            else if (btn.ExtraMouseHover)
+                            {
+                                g.Fill(_back_hover, path);
+                                PaintButton(g, font, btn, _fore_hover, rect_read);
+                            }
+                            else PaintButton(g, font, btn, _fore, rect_read);
                         }
                     }
                     else
@@ -109,43 +113,9 @@ namespace AntdUI
             }
             else
             {
-                Color _fore, _back, _back_hover, _back_active;
-                switch (btn.Type)
-                {
-                    case TTypeMini.Error:
-                        _back = Colour.Error.Get(colorScheme, nameof(Button), cname);
-                        _fore = Colour.ErrorColor.Get(colorScheme, nameof(Button), cname);
-                        _back_hover = Colour.ErrorHover.Get(colorScheme, nameof(Button), cname);
-                        _back_active = Colour.ErrorActive.Get(colorScheme, nameof(Button), cname);
-                        break;
-                    case TTypeMini.Success:
-                        _back = Colour.Success.Get(colorScheme, nameof(Button), cname);
-                        _fore = Colour.SuccessColor.Get(colorScheme, nameof(Button), cname);
-                        _back_hover = Colour.SuccessHover.Get(colorScheme, nameof(Button), cname);
-                        _back_active = Colour.SuccessActive.Get(colorScheme, nameof(Button), cname);
-                        break;
-                    case TTypeMini.Info:
-                        _back = Colour.Info.Get(colorScheme, nameof(Button), cname);
-                        _fore = Colour.InfoColor.Get(colorScheme, nameof(Button), cname);
-                        _back_hover = Colour.InfoHover.Get(colorScheme, nameof(Button), cname);
-                        _back_active = Colour.InfoActive.Get(colorScheme, nameof(Button), cname);
-                        break;
-                    case TTypeMini.Warn:
-                        _back = Colour.Warning.Get(colorScheme, nameof(Button), cname);
-                        _fore = Colour.WarningColor.Get(colorScheme, nameof(Button), cname);
-                        _back_hover = Colour.WarningHover.Get(colorScheme, nameof(Button), cname);
-                        _back_active = Colour.WarningActive.Get(colorScheme, nameof(Button), cname);
-                        break;
-                    case TTypeMini.Primary:
-                    default:
-                        _back = Colour.Primary.Get(colorScheme, nameof(Button), cname);
-                        _fore = Colour.PrimaryColor.Get(colorScheme, nameof(Button), cname);
-                        _back_hover = Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname);
-                        _back_active = Colour.PrimaryActive.Get(colorScheme, nameof(Button), cname);
-                        break;
-                }
-
+                Helper.ButtonColorConfig(btn.Type, colorScheme, cname, out Color _fore, out Color _back, out Color _back_hover, out Color _back_active);
                 if (btn.Fore.HasValue) _fore = btn.Fore.Value;
+                Color _fore_hover = btn.ForeHover ?? _fore, _fore_active = btn.ForeActive ?? _fore;
                 if (btn.Back.HasValue) _back = btn.Back.Value;
                 if (btn.BackHover.HasValue) _back_hover = btn.BackHover.Value;
                 if (btn.BackActive.HasValue) _back_active = btn.BackActive.Value;
@@ -225,22 +195,39 @@ namespace AntdUI
 
                         #region 绘制背景
 
+                        Color _fore_draw;
                         if (enable && btn.Enabled)
                         {
                             using (var brush = btn.BackExtend.BrushEx(rect_read, _back))
                             {
                                 g.Fill(brush, path);
                             }
+                            if (btn.ExtraMouseDown)
+                            {
+                                g.Fill(_back_active, path);
+                                _fore_draw = _fore_active;
+                            }
+                            else if (btn.AnimationHover)
+                            {
+                                g.Fill(Helper.ToColor(btn.AnimationHoverValue, _back_hover), path);
+                                _fore_draw = _fore_hover == _fore ? _fore : _fore.BlendColors(Helper.ToColor(btn.AnimationHoverValue, _fore_hover));
+                            }
+                            else if (btn.ExtraMouseHover)
+                            {
+                                g.Fill(_back_hover, path);
+                                _fore_draw = _fore_hover;
+                            }
+                            else _fore_draw = _fore;
                         }
-                        else g.Fill(Colour.FillTertiary.Get(colorScheme, nameof(Button), cname), path);
-
-                        if (btn.ExtraMouseDown) g.Fill(_back_active, path);
-                        else if (btn.AnimationHover) g.Fill(Helper.ToColor(btn.AnimationHoverValue, _back_hover), path);
-                        else if (btn.ExtraMouseHover) g.Fill(_back_hover, path);
+                        else
+                        {
+                            g.Fill(Colour.FillTertiary.Get(colorScheme, nameof(Button), cname), path);
+                            _fore_draw = Colour.TextQuaternary.Get(colorScheme, nameof(Button), cname);
+                        }
 
                         #endregion
 
-                        PaintButton(g, font, btn, (enable && btn.Enabled) ? _fore : Colour.TextQuaternary.Get(colorScheme, nameof(Button), cname), rect_read);
+                        PaintButton(g, font, btn, _fore_draw, rect_read);
                     }
                 }
             }
@@ -450,10 +437,21 @@ namespace AntdUI
 
         internal static void PaintLink(Canvas g, Font font, Rectangle rect_read, CellLink link, bool enable, TAMode colorScheme, string cname)
         {
-            if (link.ExtraMouseDown) g.DrawText(link.Text, font, Colour.PrimaryActive.Get(colorScheme, nameof(Button), cname), rect_read, link.s_f);
-            else if (link.AnimationHover) g.DrawText(link.Text, font, Colour.Primary.Get(colorScheme, nameof(Button), cname).BlendColors(link.AnimationHoverValue, Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname)), rect_read, link.s_f);
-            else if (link.ExtraMouseHover) g.DrawText(link.Text, font, Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname), rect_read, link.s_f);
-            else g.DrawText(link.Text, font, ((enable && link.Enabled) ? Colour.Primary.Get(colorScheme, nameof(Button), cname) : Colour.TextQuaternary.Get(colorScheme, nameof(Button), cname)), rect_read, link.s_f);
+            Color fore = Colour.Primary.Get(colorScheme, nameof(Button), cname),
+                foreHover = Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname),
+                foreActive = Colour.PrimaryActive.Get(colorScheme, nameof(Button), cname);
+            if (link.Fore.HasValue)
+            {
+                fore = link.Fore.Value;
+                foreHover = fore;
+                foreActive = fore;
+            }
+            if (link.ForeHover.HasValue) foreHover = link.ForeHover.Value;
+            if (link.ForeActive.HasValue) foreActive = link.ForeActive.Value;
+            if (link.ExtraMouseDown) g.DrawText(link.Text, font, foreActive, rect_read, link.s_f);
+            else if (link.AnimationHover) g.DrawText(link.Text, font, fore.BlendColors(link.AnimationHoverValue, foreHover), rect_read, link.s_f);
+            else if (link.ExtraMouseHover) g.DrawText(link.Text, font, foreHover, rect_read, link.s_f);
+            else g.DrawText(link.Text, font, (enable && link.Enabled) ? fore : Colour.TextQuaternary.Get(colorScheme, nameof(Button), cname), rect_read, link.s_f);
         }
     }
 }

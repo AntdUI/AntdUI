@@ -401,6 +401,23 @@ namespace AntdUI
             fore = value;
             return this;
         }
+        public new CellButton SetFore(Color? value, Color? hover, Color? active)
+        {
+            fore = value;
+            ForeHover = hover;
+            ForeActive = active;
+            return this;
+        }
+        public new CellButton SetForeHover(Color? value)
+        {
+            ForeHover = value;
+            return this;
+        }
+        public new CellButton SetForeActive(Color? value)
+        {
+            ForeActive = value;
+            return this;
+        }
         public CellButton SetBack(Color? value)
         {
             back = value;

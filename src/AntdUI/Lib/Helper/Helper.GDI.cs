@@ -717,6 +717,103 @@ namespace AntdUI
             else return new SolidBrush(enabled_color);
         }
 
+        #region 按钮色彩
+
+        /// <summary>
+        /// 获取按钮悬停背景色
+        /// </summary>
+        public static Color ButtonColorType(TTypeMini type, float borderWidth, TAMode colorScheme, string cname, Color? backHover = null)
+        {
+            Color color;
+            switch (type)
+            {
+                case TTypeMini.Default:
+                    if (borderWidth > 0) color = Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname);
+                    else color = Colour.FillSecondary.Get(colorScheme, nameof(Button), cname);
+                    break;
+                case TTypeMini.Success:
+                    color = Colour.SuccessHover.Get(colorScheme, nameof(Button), cname);
+                    break;
+                case TTypeMini.Error:
+                    color = Colour.ErrorHover.Get(colorScheme, nameof(Button), cname);
+                    break;
+                case TTypeMini.Info:
+                    color = Colour.InfoHover.Get(colorScheme, nameof(Button), cname);
+                    break;
+                case TTypeMini.Warn:
+                    color = Colour.WarningHover.Get(colorScheme, nameof(Button), cname);
+                    break;
+                case TTypeMini.Primary:
+                default:
+                    color = Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname);
+                    break;
+            }
+            if (backHover.HasValue) color = backHover.Value;
+            return color;
+        }
+
+        /// <summary>
+        /// 获取 Default 类型按钮配色
+        /// </summary>
+        public static void ButtonDefaultColorConfig(float borderWidth, TAMode colorScheme, string cname, out Color fore, out Color color, out Color backHover, out Color backActive)
+        {
+            fore = Colour.DefaultColor.Get(colorScheme, nameof(Button), cname);
+            color = Colour.Primary.Get(colorScheme, nameof(Button), cname);
+            if (borderWidth > 0)
+            {
+                backHover = Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname);
+                backActive = Colour.PrimaryActive.Get(colorScheme, nameof(Button), cname);
+            }
+            else
+            {
+                backHover = Colour.FillSecondary.Get(colorScheme, nameof(Button), cname);
+                backActive = Colour.Fill.Get(colorScheme, nameof(Button), cname);
+            }
+        }
+
+        /// <summary>
+        /// 获取按钮配色
+        /// </summary>
+        public static void ButtonColorConfig(TTypeMini type, TAMode colorScheme, string cname, out Color fore, out Color back, out Color backHover, out Color backActive)
+        {
+            switch (type)
+            {
+                case TTypeMini.Error:
+                    back = Colour.Error.Get(colorScheme, nameof(Button), cname);
+                    fore = Colour.ErrorColor.Get(colorScheme, nameof(Button), cname);
+                    backHover = Colour.ErrorHover.Get(colorScheme, nameof(Button), cname);
+                    backActive = Colour.ErrorActive.Get(colorScheme, nameof(Button), cname);
+                    break;
+                case TTypeMini.Success:
+                    back = Colour.Success.Get(colorScheme, nameof(Button), cname);
+                    fore = Colour.SuccessColor.Get(colorScheme, nameof(Button), cname);
+                    backHover = Colour.SuccessHover.Get(colorScheme, nameof(Button), cname);
+                    backActive = Colour.SuccessActive.Get(colorScheme, nameof(Button), cname);
+                    break;
+                case TTypeMini.Info:
+                    back = Colour.Info.Get(colorScheme, nameof(Button), cname);
+                    fore = Colour.InfoColor.Get(colorScheme, nameof(Button), cname);
+                    backHover = Colour.InfoHover.Get(colorScheme, nameof(Button), cname);
+                    backActive = Colour.InfoActive.Get(colorScheme, nameof(Button), cname);
+                    break;
+                case TTypeMini.Warn:
+                    back = Colour.Warning.Get(colorScheme, nameof(Button), cname);
+                    fore = Colour.WarningColor.Get(colorScheme, nameof(Button), cname);
+                    backHover = Colour.WarningHover.Get(colorScheme, nameof(Button), cname);
+                    backActive = Colour.WarningActive.Get(colorScheme, nameof(Button), cname);
+                    break;
+                case TTypeMini.Primary:
+                default:
+                    back = Colour.Primary.Get(colorScheme, nameof(Button), cname);
+                    fore = Colour.PrimaryColor.Get(colorScheme, nameof(Button), cname);
+                    backHover = Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname);
+                    backActive = Colour.PrimaryActive.Get(colorScheme, nameof(Button), cname);
+                    break;
+            }
+        }
+
+        #endregion
+
         #region 圆角
 
         public static GraphicsPath RoundPath(this Rectangle rect, float radius) => RoundPathCore(rect, radius);

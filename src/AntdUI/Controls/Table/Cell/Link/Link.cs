@@ -104,6 +104,16 @@ namespace AntdUI
         }
 
         /// <summary>
+        /// 悬停文字颜色
+        /// </summary>
+        public Color? ForeHover { get; set; }
+
+        /// <summary>
+        /// 激活文字颜色
+        /// </summary>
+        public Color? ForeActive { get; set; }
+
+        /// <summary>
         /// 文本提示
         /// </summary>
         public string? Tooltip { get; set; }
@@ -137,6 +147,23 @@ namespace AntdUI
         public CellLink SetFore(Color? value)
         {
             fore = value;
+            return this;
+        }
+        public CellLink SetFore(Color? value, Color? hover, Color? active)
+        {
+            fore = value;
+            ForeHover = hover;
+            ForeActive = active;
+            return this;
+        }
+        public CellLink SetForeHover(Color? value)
+        {
+            ForeHover = value;
+            return this;
+        }
+        public CellLink SetForeActive(Color? value)
+        {
+            ForeActive = value;
             return this;
         }
         public CellLink SetTooltip(string? tooltip)

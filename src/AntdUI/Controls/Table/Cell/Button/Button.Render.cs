@@ -71,32 +71,7 @@ namespace AntdUI
                 _mouseHover = value;
                 if (Enabled)
                 {
-                    Color _back_hover;
-                    switch (Type)
-                    {
-                        case TTypeMini.Default:
-                            if (BorderWidth > 0) _back_hover = Colour.PrimaryHover.Get(PARENT.PARENT.ColorScheme, nameof(Button), PARENT.PARENT.Name);
-                            else _back_hover = Colour.FillSecondary.Get(PARENT.PARENT.ColorScheme, nameof(Button), PARENT.PARENT.Name);
-                            break;
-                        case TTypeMini.Success:
-                            _back_hover = Colour.SuccessHover.Get(PARENT.PARENT.ColorScheme, nameof(Button), PARENT.PARENT.Name);
-                            break;
-                        case TTypeMini.Error:
-                            _back_hover = Colour.ErrorHover.Get(PARENT.PARENT.ColorScheme, nameof(Button), PARENT.PARENT.Name);
-                            break;
-                        case TTypeMini.Info:
-                            _back_hover = Colour.InfoHover.Get(PARENT.PARENT.ColorScheme, nameof(Button), PARENT.PARENT.Name);
-                            break;
-                        case TTypeMini.Warn:
-                            _back_hover = Colour.WarningHover.Get(PARENT.PARENT.ColorScheme, nameof(Button), PARENT.PARENT.Name);
-                            break;
-                        case TTypeMini.Primary:
-                        default:
-                            _back_hover = Colour.PrimaryHover.Get(PARENT.PARENT.ColorScheme, nameof(Button), PARENT.PARENT.Name);
-                            break;
-                    }
-
-                    if (BackHover.HasValue) _back_hover = BackHover.Value;
+                    Color _back_hover = Helper.ButtonColorType(Type, BorderWidth, PARENT.PARENT.ColorScheme, PARENT.PARENT.Name, BackHover);
                     if (Config.HasAnimation(nameof(Table)))
                     {
                         if (IconHoverAnimation > 0 && HasIcon && (IconHoverSvg != null || IconHover != null))

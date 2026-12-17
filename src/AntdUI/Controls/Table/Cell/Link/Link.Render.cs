@@ -51,7 +51,22 @@ namespace AntdUI
             {
                 if (_mouseHover == value) return;
                 _mouseHover = value;
-                if (Enabled) OnPropertyChanged();
+                if (Enabled)
+                {
+                    if (Config.HasAnimation(nameof(Table)))
+                    {
+                        ThreadHover?.Dispose();
+                        AnimationHover = true;
+                        ThreadHover = new AnimationTask(new AnimationLinearConfig(PARENT.PARENT, i =>
+                        {
+                            AnimationHoverValue = i;
+                            OnPropertyChanged();
+                            return true;
+                        }, 10).SetValueColor(AnimationHoverValue, value, 20).SetEnd(() => AnimationHover = false));
+                    }
+                    else AnimationHoverValue = value ? 255 : 0;
+                    OnPropertyChanged();
+                }
             }
         }
 

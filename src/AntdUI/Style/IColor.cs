@@ -338,5 +338,15 @@ namespace AntdUI.Theme
         /// 开关手柄背景
         /// </summary>
         public Color SwitchHandleBg => Style.Get(Colour.SwitchHandleBg);
+
+        /// <summary>
+        /// 表格表头背景色
+        /// </summary>
+        public Color TableHeaderBg => Style.Get(Colour.TableHeaderBg);
+
+        /// <summary>
+        /// 表格表头文本色
+        /// </summary>
+        public Color TableHeaderColor => Style.Get(Colour.TableHeaderColor);
     }
 }

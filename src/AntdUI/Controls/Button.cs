@@ -1176,7 +1176,7 @@ namespace AntdUI
                 SetCursor(value && enabled && !loading);
                 if (enabled)
                 {
-                    int alpha = GetColorO().A;
+                    int alpha = GetColorType.A;
                     if (Config.HasAnimation(nameof(Button), Name))
                     {
                         if (IconHoverAnimation > 0 && ((toggle && HasToggleIcon && (ToggleIconHoverSvg != null || ToggleIconHover != null)) || (HasIcon && (IconHoverSvg != null || IconHover != null))))
@@ -1998,59 +1998,11 @@ namespace AntdUI
 
         #region 帮助
 
-        Color GetColorO()
-        {
-            if (toggle)
-            {
-                if (typeToggle.HasValue) return GetColorO(typeToggle.Value);
-                else return GetColorO(type);
-            }
-            return GetColorO(type);
-        }
-        Color GetColorO(TTypeMini type)
-        {
-            Color color;
-            switch (type)
-            {
-                case TTypeMini.Default:
-                    if (borderWidth > 0) color = Colour.PrimaryHover.Get(ColorScheme, nameof(Button), Name);
-                    else color = Colour.FillSecondary.Get(ColorScheme, nameof(Button), Name);
-                    break;
-                case TTypeMini.Success:
-                    color = Colour.SuccessHover.Get(ColorScheme, nameof(Button), Name);
-                    break;
-                case TTypeMini.Error:
-                    color = Colour.ErrorHover.Get(ColorScheme, nameof(Button), Name);
-                    break;
-                case TTypeMini.Info:
-                    color = Colour.InfoHover.Get(ColorScheme, nameof(Button), Name);
-                    break;
-                case TTypeMini.Warn:
-                    color = Colour.WarningHover.Get(ColorScheme, nameof(Button), Name);
-                    break;
-                case TTypeMini.Primary:
-                default:
-                    color = Colour.PrimaryHover.Get(ColorScheme, nameof(Button), Name);
-                    break;
-            }
-            if (BackHover.HasValue) color = BackHover.Value;
-            return color;
-        }
+        Color GetColorType => Helper.ButtonColorType(toggle && typeToggle.HasValue ? typeToggle.Value : type, borderWidth, ColorScheme, Name, BackHover);
 
         void GetDefaultColorConfig(out Color Fore, out Color Color, out Color backHover, out Color backActive)
         {
-            Fore = Colour.DefaultColor.Get(ColorScheme, nameof(Button), Name);
-            Color = Colour.Primary.Get(ColorScheme, nameof(Button), Name);
-            if (borderWidth > 0)
-            {
-                backHover = Colour.PrimaryHover.Get(ColorScheme, nameof(Button), Name);
-                backActive = Colour.PrimaryActive.Get(ColorScheme, nameof(Button), Name);
-            }
-            else
-            {
-                backHover = Colour.FillSecondary.Get(ColorScheme, nameof(Button), Name);
-                backActive = Colour.Fill.Get(ColorScheme, nameof(Button), Name);
-            }
+            Helper.ButtonDefaultColorConfig(borderWidth, ColorScheme, Name, out Fore, out Color, out backHover, out backActive);
             if (toggle)
             {
                 if (foreToggle.HasValue) Fore = foreToggle.Value;
@@ -2075,8 +2027,7 @@ namespace AntdUI
         {
             if (toggle)
             {
-                if (typeToggle.HasValue) GetColorConfig(typeToggle.Value, out Fore, out Back, out backHover, out backActive);
-                else GetColorConfig(type, out Fore, out Back, out backHover, out backActive);
+                Helper.ButtonColorConfig(typeToggle ?? type, ColorScheme, Name, out Fore, out Back, out backHover, out backActive);
 
                 if (foreToggle.HasValue) Fore = foreToggle.Value;
                 foreHover = foreActive = Fore;
@@ -2089,7 +2040,7 @@ namespace AntdUI
                 if (loading && LoadingValue > -1) Back = Color.FromArgb(165, Back);
                 return;
             }
-            GetColorConfig(type, out Fore, out Back, out backHover, out backActive);
+            Helper.ButtonColorConfig(type, ColorScheme, Name, out Fore, out Back, out backHover, out backActive);
             if (fore.HasValue) Fore = fore.Value;
             foreHover = foreActive = Fore;
             if (ForeHover.HasValue) foreHover = ForeHover.Value;
@@ -2100,44 +2051,6 @@ namespace AntdUI
             if (BackActive.HasValue) backActive = BackActive.Value;
             if (AnimationBlinkState && colorBlink.HasValue) Back = colorBlink.Value;
             if (loading && LoadingValue > -1) Back = Color.FromArgb(165, Back);
-        }
-
-        void GetColorConfig(TTypeMini type, out Color Fore, out Color Back, out Color backHover, out Color backActive)
-        {
-            switch (type)
-            {
-                case TTypeMini.Error:
-                    Back = Colour.Error.Get(ColorScheme, nameof(Button), Name);
-                    Fore = Colour.ErrorColor.Get(ColorScheme, nameof(Button), Name);
-                    backHover = Colour.ErrorHover.Get(ColorScheme, nameof(Button), Name);
-                    backActive = Colour.ErrorActive.Get(ColorScheme, nameof(Button), Name);
-                    break;
-                case TTypeMini.Success:
-                    Back = Colour.Success.Get(ColorScheme, nameof(Button), Name);
-                    Fore = Colour.SuccessColor.Get(ColorScheme, nameof(Button), Name);
-                    backHover = Colour.SuccessHover.Get(ColorScheme, nameof(Button), Name);
-                    backActive = Colour.SuccessActive.Get(ColorScheme, nameof(Button), Name);
-                    break;
-                case TTypeMini.Info:
-                    Back = Colour.Info.Get(ColorScheme, nameof(Button), Name);
-                    Fore = Colour.InfoColor.Get(ColorScheme, nameof(Button), Name);
-                    backHover = Colour.InfoHover.Get(ColorScheme, nameof(Button), Name);
-                    backActive = Colour.InfoActive.Get(ColorScheme, nameof(Button), Name);
-                    break;
-                case TTypeMini.Warn:
-                    Back = Colour.Warning.Get(ColorScheme, nameof(Button), Name);
-                    Fore = Colour.WarningColor.Get(ColorScheme, nameof(Button), Name);
-                    backHover = Colour.WarningHover.Get(ColorScheme, nameof(Button), Name);
-                    backActive = Colour.WarningActive.Get(ColorScheme, nameof(Button), Name);
-                    break;
-                case TTypeMini.Primary:
-                default:
-                    Back = Colour.Primary.Get(ColorScheme, nameof(Button), Name);
-                    Fore = Colour.PrimaryColor.Get(ColorScheme, nameof(Button), Name);
-                    backHover = Colour.PrimaryHover.Get(ColorScheme, nameof(Button), Name);
-                    backActive = Colour.PrimaryActive.Get(ColorScheme, nameof(Button), Name);
-                    break;
-            }
         }
 
         public override Rectangle ReadRectangle => ClientRectangle.PaddingRect(GetRealPadding()).ReadRect((waveSize + borderWidth / 2F) * Dpi, shape, joinMode, joinLeft, joinRight);

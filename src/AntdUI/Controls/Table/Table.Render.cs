@@ -4,7 +4,6 @@
 // GitHub: https://github.com/AntdUI/AntdUI
 // GitCode: https://gitcode.com/AntdUI/AntdUI
 
-using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -42,7 +41,7 @@ namespace AntdUI
             int sx = ScrollBar.ValueX, sy = ScrollBarRealY;
             using (var brush_fore = new SolidBrush(fore ?? Colour.Text.Get(ColorScheme, nameof(Table), Name)))
             using (var brush_foreEnable = new SolidBrush(fore ?? Colour.TextQuaternary.Get(ColorScheme, nameof(Table), Name)))
-            using (var brush_forecolumn = new SolidBrush(columnfore ?? fore ?? Colour.Text.Get(ColorScheme, nameof(Table), Name)))
+            using (var brush_forecolumn = new SolidBrush(columnfore ?? fore ?? Colour.TableHeaderColor.Get(ColorScheme, nameof(Table), Name)))
             {
                 StyleRow[] shows, summarys;
                 GraphicsPath? clipath = null;
@@ -300,7 +299,7 @@ namespace AntdUI
         void PaintTableBgHeader(Canvas g, RowTemplate row, float radius, int sx)
         {
             var save = g.Save();
-            using (var brush = new SolidBrush(columnback ?? Colour.TagDefaultBg.Get(ColorScheme, nameof(Table), Name)))
+            using (var brush = new SolidBrush(columnback ?? Colour.TableHeaderBg.Get(ColorScheme, nameof(Table), Name)))
             {
                 if (radius > 0)
                 {
