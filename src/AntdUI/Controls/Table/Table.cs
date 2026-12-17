@@ -928,6 +928,11 @@ namespace AntdUI
         [Browsable(false)]
         public ScrollBar ScrollBar;
 
+        /// <summary>
+        /// 展开key
+        /// </summary>
+        public static string ExpandKey = "__EXPAND__";
+
         #region 编辑模式
 
         TEditMode editmode = TEditMode.None;
@@ -1176,51 +1181,51 @@ namespace AntdUI
         /// <summary>
         /// 设置选中行
         /// </summary>
+        /// <param name="i">行</param>
+        /// <param name="expand">是否展开关联父级</param>
+        /// <param name="scroll">是否滚动到该行</param>
+        /// <param name="duration">闪烁时长（毫秒）</param>
+        public void SetSelected(int i, bool expand = false, bool scroll = false, int? duration = null)
+        {
+            var row = rows?.Real(i);
+            if (row == null) return;
+            SetSelected(row.RECORD, expand, scroll, duration);
+        }
+
+        /// <summary>
+        /// 设置选中行
+        /// </summary>
         /// <param name="record">行数据</param>
         /// <param name="expand">是否展开关联父级</param>
-        public void SetSelected(object record, bool expand = false)
+        /// <param name="scroll">是否滚动到该行</param>
+        /// <param name="duration">闪烁时长（毫秒）</param>
+        public void SetSelected(object record, bool expand = false, bool scroll = false, int? duration = null)
         {
-            if (rows == null) return;
-            for (int i = 0; i < rows.Length; i++)
+            if (expand) ExpandAllParent(record, true);
+            if (scroll) ScrollLine(record);
+            var row = rows?.Record(record);
+            if (row == null) return;
+            if (duration == null)
             {
-                var row = rows.Record(record);
-                if (row == null) return;
-                SelectedIndex = row.INDEX;
-                if (expand && !row.SHOW)
+                //SelectedIndex = row.INDEX;
+                if (selectedIndex.Length == 1 && selectedIndex[0] == row.INDEX) return;
+                selectedIndex = new int[1] { row.INDEX };
+                Invalidate();
+            }
+            else
+            {
+                flashIndex = row.INDEX;
+                Invalidate();
+                new AnimationTask(this, () =>
                 {
-                    ExpandUp(rows, i);
-                    if (LoadLayout()) Invalidate();
-                }
+                    flashIndex = null;
+                    Invalidate();
+                    return false;
+                }, 10, null, duration.Value);
             }
         }
 
-        void ExpandUp(RowList rows, int i)
-        {
-            var it = rows[i];
-            if (it == null) return;
-            var id = it.Depth - 1;
-            while (true)
-            {
-                if (i < 1) return;
-                i--;
-                it = rows[i];
-                if (it == null) return;
-                if (it.CanExpand)
-                {
-                    if (it.Depth == id)
-                    {
-                        if (it.RD != null)
-                        {
-                            it.RD.expand = true;
-                            it.RD.SetValue("__EXPAND__", true);
-                        }
-                        id = it.Depth - 1;
-                        if (id < 0) return;
-                    }
-                }
-            }
-        }
-
+        int? flashIndex;
 
         #endregion
 
@@ -1326,7 +1331,7 @@ namespace AntdUI
                 if (VirtualMode && _RowHeight.HasValue)
                 {
                     if (dataTmp == null) return 0;
-                    int i = dataTmp.FindRecord(record), len = dataTmp.rows.Length * _RowHeight.Value;
+                    int i = dataTmp.FindRecordIndex(record) ?? -1, len = dataTmp.rows.Length * _RowHeight.Value;
                     var prog = (_RowHeight.Value * i) * 1F / len;
                     int y = (int)Math.Round(len * prog);
                     return ScrollLine(y, y + _RowHeight.Value, RealRegionRow(rows.List), force);
@@ -1334,14 +1339,6 @@ namespace AntdUI
                 return 0;
             }
             return ScrollLine(row.INDEX, rows!, force);
-        }
-
-        /// <summary>
-        /// 内容滚动到最下面
-        /// </summary>
-        public void ScrollToEnd()
-        {
-            if (ScrollBar.ShowY) ScrollBar.Value = ScrollBar.Max;
         }
 
         int ScrollLine(int i, RowList rows, bool force = false)
@@ -1383,6 +1380,85 @@ namespace AntdUI
                 }
             }
             return 0;
+        }
+
+        Rectangle RealRegionScroll(RowTemplate[] rows)
+        {
+            if (VirtualMode && rows.Length > 0)
+            {
+                int top = rows[0].RECT.Bottom;
+                int height = rect_read.Bottom - top;
+                if (sFixedB != -1 && rect_fixed_B.HasValue) height -= rect_fixed_B.Value.Height;
+                return new Rectangle(rect_read.X, top, rect_read.Width, height);
+            }
+            return RealRegionRow(rows);
+        }
+
+        Rectangle? RecordRect(object record, RowTemplate? row)
+        {
+            if (rows == null || rows.Length == 0) return null;
+            int y, b;
+            if (row != null)
+            {
+                y = row.RECT.Y + virtualMode_Y;
+                b = row.RECT.Bottom + virtualMode_Y;
+            }
+            else if (VirtualMode && _RowHeight.HasValue && dataTmp != null)
+            {
+                int i = dataTmp.FindRecordIndex(record) ?? -1;
+                if (i < 0) return null;
+                y = rows.First.RECT.Bottom + i * _RowHeight.Value;
+                b = y + _RowHeight.Value;
+            }
+            else return null;
+            int x = 0, r = 0;
+            if (FocusedColumn != null)
+            {
+                foreach (var cel in rows.First.cells)
+                {
+                    if (cel.COLUMN == FocusedColumn)
+                    {
+                        x = cel.RECT.X;
+                        r = cel.RECT.Right;
+                        break;
+                    }
+                }
+            }
+            return new Rectangle(x, y, r - x, b - y);
+        }
+
+        /// <summary>
+        /// 滚动到指定矩形
+        /// </summary>
+        /// <param name="y">上边界</param>
+        /// <param name="b">下边界</param>
+        /// <param name="x">左边界</param>
+        /// <param name="r">右边界</param>
+        /// <param name="rect">可见区域</param>
+        /// <param name="force">是否强制滚动</param>
+        /// <returns>返回滚动量</returns>
+        public int ScrollRectangle(int y, int b, int x, int r, Rectangle rect, bool force = false)
+        {
+            int count = 0;
+            if (ScrollBar.ShowY && b > y)
+            {
+                int sy = ScrollBar.ValueY, visibleTop = sy + rect.Y, visibleBottom = visibleTop + rect.Height;
+                if (force || y < visibleTop || b > visibleBottom)
+                {
+                    ScrollBar.ValueY = y - rect.Y;
+                    count += sy - ScrollBar.ValueY;
+                }
+            }
+            if (ScrollBar.ShowX && r > x)
+            {
+                int sx = ScrollBar.ValueX, visibleLeft = sx + rect.X, visibleRight = visibleLeft + rect.Width;
+                if (force || x < visibleLeft || r > visibleRight)
+                {
+                    ScrollBar.ValueX = x - rect.X;
+                    count += sx - ScrollBar.ValueX;
+                }
+            }
+            return count;
         }
 
         /// <summary>
@@ -1488,6 +1564,14 @@ namespace AntdUI
                 }
             }
             return 0;
+        }
+
+        /// <summary>
+        /// 内容滚动到最下面
+        /// </summary>
+        public void ScrollToEnd()
+        {
+            if (ScrollBar.ShowY) ScrollBar.Value = ScrollBar.Max;
         }
 
         #endregion
@@ -1632,18 +1716,15 @@ namespace AntdUI
                 return;
             }
             if (dataTmp == null) return;
-            lock (dataTmp)
+            var rows = dataTmp.rows;
+            if (rows.Length == 0) return;
+            var list = new List<int>(rows.Length);
+            foreach (var it in data)
             {
-                var rows = dataTmp.rows;
-                if (rows.Length == 0) return;
-                var list = new List<int>(rows.Length);
-                foreach (var it in data)
-                {
-                    var index = GetRowIndex(it, rows);
-                    if (index.HasValue) list.Add(index.Value);
-                }
-                SortData = list.ToArray();
+                var index = dataTmp.FindRecordIndex(it);
+                if (index.HasValue) list.Add(index.Value);
             }
+            SortData = list.ToArray();
             if (LoadLayout()) Invalidate();
         }
 
@@ -1661,23 +1742,6 @@ namespace AntdUI
             LoadLayout();
             Invalidate();
             OnSortRows(col.INDEX);
-        }
-
-        int? GetRowIndex(object it, IRow[] rows)
-        {
-            for (int i = 0; i < rows.Length; i++)
-            {
-                if (rows[i].record == it) return i;
-            }
-            return null;
-        }
-        int? GetRowIndexReal(object record, IRow[] rows)
-        {
-            foreach (var it in rows)
-            {
-                if (it.record == record) return it.i;
-            }
-            return null;
         }
 
         /// <summary>
@@ -1840,12 +1904,14 @@ namespace AntdUI
             int count = 0;
             foreach (var it in dataTmp.RowsCache)
             {
-                if (it.expand == value) continue;
-                if (OnExpandChanged(it.record, value))
+                if (it.has_expand)
                 {
-                    it.expand = value;
-                    if (it.SetValue("__EXPAND__", value) && isMVVM) continue;
-                    count++;
+                    if (it.expand == value) continue;
+                    if (OnExpandChanged(it.record, value))
+                    {
+                        if (it.SetExpand(value) && isMVVM) continue;
+                        count++;
+                    }
                 }
             }
             if (count > 0)
@@ -1862,19 +1928,45 @@ namespace AntdUI
         public void Expand(object record, bool value = true)
         {
             if (dataTmp == null) return;
+            var row = dataTmp?.FindRecord(record);
+            if (row == null || !row.has_expand) return;
             if (OnExpandChanged(record, value))
             {
-                foreach (var it in dataTmp.RowsCache)
-                {
-                    if (it.record == record)
-                    {
-                        it.expand = value;
-                        if (it.SetValue("__EXPAND__", value) && isMVVM) return;
-                        if (LoadLayout()) Invalidate();
-                        return;
-                    }
-                }
+                if (row.SetExpand(value) && isMVVM) return;
+                if (LoadLayout()) Invalidate();
             }
+        }
+
+        /// <summary>
+        /// 展开全部父级
+        /// </summary>
+        /// <param name="record">行数据</param>
+        public void ExpandAllParent(object record, bool value)
+        {
+            if (dataTmp == null) return;
+            var record_tmp = record;
+            int count = 0;
+            while (true)
+            {
+                var row_tmp = dataTmp.FindRecord(record_tmp);
+                if (row_tmp == null)
+                {
+                    if (count > 0 && LoadLayout()) Invalidate();
+                    return;
+                }
+                if (row_tmp.has_expand && row_tmp.expand != value)
+                {
+                    count++;
+                    row_tmp.SetExpand(value);
+                }
+                if (row_tmp.fid == null)
+                {
+                    if (count > 0 && LoadLayout()) Invalidate();
+                    return;
+                }
+                record_tmp = row_tmp.fid;
+            }
+
         }
 
         #endregion

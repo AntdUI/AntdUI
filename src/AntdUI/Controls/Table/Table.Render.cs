@@ -570,7 +570,8 @@ namespace AntdUI
         {
             if (row.Type == RowType.None)
             {
-                if (selectedIndex.Contains(row.INDEX) || (row.Select && ShowCheckBg))
+                if (row.INDEX == flashIndex) g.Fill(rowSelectedBg ?? Colour.PrimaryBg.Get(ColorScheme, nameof(Table), Name), rect);
+                else if (selectedIndex.Contains(row.INDEX) || (row.Select && ShowCheckBg))
                 {
                     if (selectedIndex.Contains(row.INDEX) && row.Select) g.Fill(Colour.PrimaryBgHover.Get(ColorScheme, nameof(Table), Name), rect);
                     else g.Fill(rowSelectedBg ?? Colour.PrimaryBg.Get(ColorScheme, nameof(Table), Name), rect);

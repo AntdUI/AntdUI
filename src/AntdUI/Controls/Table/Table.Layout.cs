@@ -647,7 +647,7 @@ namespace AntdUI
                 else if (dir_obj.TryGetValue(row.fid, out var row_old))
                 {
                     row_old.can_expand = true;
-                    var expand_value = row_old!["__EXPAND__"];
+                    var expand_value = row_old![ExpandKey];
                     if (expand_value is bool exv) row_old.expand = exv;
                     else
                     {
@@ -1298,7 +1298,7 @@ namespace AntdUI
         void PropertyChanged(object data, string key)
         {
             if (rows == null || key == null) return;
-            if (key == "__EXPAND__")
+            if (key == ExpandKey)
             {
                 LoadLayout();
                 Invalidate();

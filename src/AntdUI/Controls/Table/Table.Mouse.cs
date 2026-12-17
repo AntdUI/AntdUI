@@ -119,7 +119,7 @@ namespace AntdUI
                                     else
                                     {
                                         db.cell.ROW.Expand = db.cell.ROW.RD.expand = value;
-                                        if (db.cell.ROW.RD.SetValue("__EXPAND__", value) && isMVVM) return;
+                                        if (db.cell.ROW.RD.SetExpand(value) && isMVVM) return;
                                     }
                                     if (LoadLayout()) Invalidate();
                                 }

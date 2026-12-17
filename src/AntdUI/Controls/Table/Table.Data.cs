@@ -412,7 +412,7 @@ namespace AntdUI
                 if (row == null) return;
                 if (eq)
                 {
-                    var tmp = GetRowIndex(row, dataTmp.rows);
+                    var tmp = dataTmp.FindRecordIndex(row);
                     if (tmp.HasValue) i = tmp.Value;
                 }
                 var cells = GetRow(row, dataTmp.columns.Length);
@@ -435,7 +435,7 @@ namespace AntdUI
         public int[]? SortDelList(object record)
         {
             if (dataTmp == null) return null;
-            var i = GetRowIndexReal(record, dataTmp.rows);
+            var i = dataTmp.FindRecordIndexReal(record);
             if (i.HasValue) DelSortData(dataTmp.rows, i.Value);
             return SortData;
         }
@@ -723,19 +723,32 @@ namespace AntdUI
                     return list;
                 }
             }
-            public int FindRecord(object record)
+            public IRow? FindRecord(object record)
             {
                 lock (_rowsCache)
                 {
                     var tmp = rowsFilter ?? _rowsCache;
-                    var list = new object[tmp.Length];
+                    foreach (var it in rows)
+                    {
+                        if (it.record == record) return it;
+                    }
+                }
+                return null;
+            }
+            public int? FindRecordIndex(object record)
+            {
+                lock (_rowsCache)
+                {
+                    var tmp = rowsFilter ?? _rowsCache;
                     for (int i = 0; i < tmp.Length; i++)
                     {
                         if (tmp[i].record == record) return i;
                     }
                 }
-                return -1;
+                return null;
             }
+            public int? FindRecordIndexReal(object record) => FindRecord(record)?.i;
+
             public object[] GetRecord(int[] sortData)
             {
                 lock (_rowsCache)
@@ -759,10 +772,10 @@ namespace AntdUI
                 if (list.Count > 0 && index > 0)
                 {
                     var tmp = list[index - 1];
-                    var row = FindRecord(tmp!);
-                    if (row == -1) return index;
-                    var records = new List<object?>(rows.Length) { rows[row].record };
-                    for (int i = row + 1; i < rows.Length; i++)
+                    var row = FindRecordIndex(tmp!);
+                    if (row == null) return index;
+                    var records = new List<object?>(rows.Length) { rows[row.Value].record };
+                    for (int i = row.Value + 1; i < rows.Length; i++)
                     {
                         var it = rows[i];
                         if (records.Contains(it.fid)) records.Add(it.record);
@@ -842,6 +855,7 @@ namespace AntdUI
             /// 是否包含子数据
             /// </summary>
             public bool has_expand { get; set; }
+
             /// <summary>
             /// 是否可以展开（默认）
             /// </summary>
@@ -916,6 +930,12 @@ namespace AntdUI
                     return true;
                 }
                 return false;
+            }
+
+            public bool SetExpand(bool value)
+            {
+                expand = value;
+                return SetValue(ExpandKey, value);
             }
         }
     }
