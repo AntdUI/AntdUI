@@ -726,7 +726,7 @@ namespace AntdUI
                 {
                     if (chinese)
                     {
-                        using (var font4 = Font.GetFontBold(.76F))
+                        using (var font4 = Font.GetFont(.76F))
                         {
                             using (var brush_fore_c = new SolidBrush(Colour.TextSecondary.Get(ColorScheme, nameof(Calendar), Name)))
                             {
@@ -752,7 +752,7 @@ namespace AntdUI
                 {
                     if (chinese)
                     {
-                        using (var font4 = Font.GetFontBold(.76F))
+                        using (var font4 = Font.GetFont(.76F))
                         {
                             using (var brush_fore_c = new SolidBrush(Colour.TextSecondary.Get(ColorScheme, nameof(Calendar), Name)))
                             {

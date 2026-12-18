@@ -479,6 +479,13 @@ namespace AntdUI
         }
 
         Size? sizeNormal;
+        
+#if NET6_0_OR_GREATER
+        /// <summary>
+        /// 这些系统版本在窗体从最小化还原时 SetBoundsCore 会导致窗体 Size 增大（Win8.1及以下、Win10 22H2及以下、WinServer 2022 21H2）
+        /// </summary>
+        static bool IsSetBoundsBugOS => OS.Version.Major < 10 || (OS.Version.Major == 10 && OS.Version.Build <= 20348);
+#endif
 
         #endregion
 
@@ -510,7 +517,7 @@ namespace AntdUI
 #if NET40 || NET46 || NET48
             if (!DesignMode && WindowState == FormWindowState.Normal && sizeNormal.HasValue) base.SetBoundsCore(x, y, sizeNormal.Value.Width, sizeNormal.Value.Height, BoundsSpecified.None);
 #else
-            if (OS.Win7OrLower && !DesignMode && WindowState == FormWindowState.Normal && sizeNormal.HasValue) base.SetBoundsCore(x, y, sizeNormal.Value.Width, sizeNormal.Value.Height, BoundsSpecified.None);
+            if (IsSetBoundsBugOS && !DesignMode && WindowState == FormWindowState.Normal && sizeNormal.HasValue) base.SetBoundsCore(x, y, sizeNormal.Value.Width, sizeNormal.Value.Height, BoundsSpecified.None);
 #endif
             else base.SetBoundsCore(x, y, width, height, specified);
         }

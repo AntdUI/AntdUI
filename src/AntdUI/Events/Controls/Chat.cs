@@ -83,6 +83,21 @@ namespace AntdUI
     }
 
     /// <summary>
+    /// MsgItem自定义按钮点击事件参数
+    /// </summary>
+    public class MsgItemButtonEventArgs : MsgItemClickEventArgs
+    {
+        public MsgItemButtonEventArgs(Chat.MsgItem item, Chat.MsgItemButton button, MouseEventArgs e) : base(item, e)
+        {
+            ItemButton = button;
+        }
+        /// <summary>
+        /// 按钮
+        /// </summary>
+        public Chat.MsgItemButton ItemButton { get; private set; }
+    }
+
+    /// <summary>
     /// 项目选中事件处理器
     /// </summary>
     public delegate void ItemSelectedEventHandler(object sender, MsgItemEventArgs e);
@@ -91,6 +106,11 @@ namespace AntdUI
     /// 项目点击事件处理器
     /// </summary>
     public delegate void ItemClickEventHandler(object sender, MsgItemClickEventArgs e);
+
+    /// <summary>
+    /// 自定义按钮点击事件处理器
+    /// </summary>
+    public delegate void MsgItemButtonEventHandler(object sender, MsgItemButtonEventArgs e);
 
     #endregion
 }
