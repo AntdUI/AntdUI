@@ -1113,7 +1113,7 @@ namespace AntdUI
             if (alpha == 0) return Color.Transparent;
             else
             {
-                if (baseColor.R == overlay.R && baseColor.G == overlay.G && baseColor.B == overlay.B)
+                if (baseColor.R == overlay.R && baseColor.G == overlay.G && baseColor.B == overlay.B && baseColor.R == baseColor.G && baseColor.G == baseColor.B)
                 {
                     int tmp = rgbbyte((overlay.R * overlayAlpha + baseColor.R * baseAlpha * (255 - overlayAlpha) / 255) / alpha);
                     return Color.FromArgb(alpha, tmp, tmp, tmp);

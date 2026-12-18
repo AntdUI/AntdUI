@@ -42,6 +42,7 @@ namespace AntdUI
             }
             mode = control.Mode;
             if (control.Trigger == Trigger.Hover) CloseMode = CloseMode.Leave;
+            else CloseMode = CloseMode.Click;
             color_alpha = Value = ValueDefault = control.Value;
             ValueNAlpha = Color.FromArgb(255, Value);
             var hsv = ValueNAlpha.ToHSV();
@@ -74,6 +75,7 @@ namespace AntdUI
                 SetFont(Font.GetFont(config.FontRatio));
             }
             mode = config.Mode;
+            CloseMode = CloseMode.Click;
             color_alpha = Value = ValueDefault = config.Value ?? Style.Db.Primary;
             ValueNAlpha = Color.FromArgb(255, Value);
             var hsv = ValueNAlpha.ToHSV();

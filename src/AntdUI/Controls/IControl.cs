@@ -446,30 +446,28 @@ namespace AntdUI
 
         #endregion
 
+#if !NET40
         #region 异步
 
         /// <summary>
         /// Spin 加载中
         /// </summary>
         /// <param name="action">需要等待的委托</param>
-        /// <param name="end">运行结束后的回调</param>
-        public Task Spin(Func<Spin.Config, Task> action, Action? end = null) => Spin(new Spin.Config(), action, end);
+        public async Task Spin(Func<Spin.Config, Task> action) => await Spin(new Spin.Config(), action);
 
         /// <summary>
         /// Spin 加载中
         /// </summary>
         /// <param name="text">加载文本</param>
         /// <param name="action">需要等待的委托</param>
-        /// <param name="end">运行结束后的回调</param>
-        public Task Spin(string text, Func<Spin.Config, Task> action, Action? end = null) => Spin(new Spin.Config(text), action, end);
+        public async Task Spin(string text, Func<Spin.Config, Task> action, Action? end = null) => await Spin(new Spin.Config(text), action);
 
         /// <summary>
         /// Spin 加载中
         /// </summary>
         /// <param name="action">需要等待的委托</param>
         /// <param name="token">取消令牌</param>
-        /// <param name="end">运行结束后的回调</param>
-        public Task Spin(Func<Spin.Config, Task> action, CancellationTokenSource? token, Action? end = null) => Spin(new Spin.Config().SetCancel(token), action, end);
+        public async Task Spin(Func<Spin.Config, Task> action, CancellationTokenSource? token) => await Spin(new Spin.Config().SetCancel(token), action);
 
         /// <summary>
         /// Spin 加载中
@@ -477,18 +475,56 @@ namespace AntdUI
         /// <param name="text">加载文本</param>
         /// <param name="action">需要等待的委托</param>
         /// <param name="token">取消令牌</param>
-        /// <param name="end">运行结束后的回调</param>
-        public Task Spin(string text, Func<Spin.Config, Task> action, CancellationTokenSource? token, Action? end = null) => Spin(new Spin.Config(text).SetCancel(token), action, end);
+        public async Task Spin(string text, Func<Spin.Config, Task> action, CancellationTokenSource? token) => await Spin(new Spin.Config(text).SetCancel(token), action);
 
         /// <summary>
         /// Spin 加载中
         /// </summary>
         /// <param name="config">自定义配置</param>
         /// <param name="action">需要等待的委托</param>
-        /// <param name="end">运行结束后的回调</param>
-        public Task Spin(Spin.Config config, Func<Spin.Config, Task> action, Action? end = null) => AntdUI.Spin.open(this, config, action, end);
+        public async Task Spin(Spin.Config config, Func<Spin.Config, Task> action) => await AntdUI.Spin.open(this, config, action);
 
         #endregion
+
+        #region 异步泛型
+
+        /// <summary>
+        /// Spin 加载中
+        /// </summary>
+        /// <param name="action">需要等待的委托</param>
+        public async Task<T> Spin<T>(Func<Spin.Config, Task<T>> action) => await Spin(new Spin.Config(), action);
+
+        /// <summary>
+        /// Spin 加载中
+        /// </summary>
+        /// <param name="text">加载文本</param>
+        /// <param name="action">需要等待的委托</param>
+        public async Task<T> Spin<T>(string text, Func<Spin.Config, Task<T>> action) => await Spin(new Spin.Config(text), action);
+
+        /// <summary>
+        /// Spin 加载中
+        /// </summary>
+        /// <param name="action">需要等待的委托</param>
+        /// <param name="token">取消令牌</param>
+        public async Task<T> Spin<T>(Func<Spin.Config, Task<T>> action, CancellationTokenSource? token) => await Spin(new Spin.Config().SetCancel(token), action);
+
+        /// <summary>
+        /// Spin 加载中
+        /// </summary>
+        /// <param name="text">加载文本</param>
+        /// <param name="action">需要等待的委托</param>
+        /// <param name="token">取消令牌</param>
+        public async Task<T> Spin<T>(string text, Func<Spin.Config, Task<T>> action, CancellationTokenSource? token) => await Spin(new Spin.Config(text).SetCancel(token), action);
+
+        /// <summary>
+        /// Spin 加载中
+        /// </summary>
+        /// <param name="config">自定义配置</param>
+        /// <param name="action">需要等待的委托</param>
+        public async Task<T> Spin<T>(Spin.Config config, Func<Spin.Config, Task<T>> action) => await AntdUI.Spin.open(this, config, action);
+
+        #endregion
+#endif
 
         #endregion
 

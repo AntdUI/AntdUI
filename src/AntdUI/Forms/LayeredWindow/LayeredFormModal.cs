@@ -402,6 +402,20 @@ namespace AntdUI
 
         protected override void OnFontChanged(EventArgs e) => Font = fontme;
 
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (config.OnClosing != null && !e.Cancel)
+            {
+                bool result = false;
+                try { result = config.OnClosing(config); }
+                catch
+                {
+                }
+                if (!result) e.Cancel = true;
+            }
+            base.OnFormClosing(e);
+        }
+
         /// <summary>
         /// 计算内容自适应宽度（返回物理像素，已包含内外边距与图标区域）
         /// </summary>

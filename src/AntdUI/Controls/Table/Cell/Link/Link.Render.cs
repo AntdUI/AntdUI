@@ -53,6 +53,7 @@ namespace AntdUI
                 _mouseHover = value;
                 if (Enabled)
                 {
+                    if (fore.HasValue && ForeHover == null) return;
                     if (Config.HasAnimation(nameof(Table)))
                     {
                         ThreadHover?.Dispose();

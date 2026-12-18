@@ -422,6 +422,7 @@ namespace AntdUI
             frm.Show(control);
             return frm;
         }
+
         static Task open_core(Control control, bool InvokeRequired, Form? parent, Config config, Action<Config> action, Action? end = null, Action<Exception>? error = null)
         {
             var frm = open_core(control, InvokeRequired, parent, config);
@@ -472,6 +473,7 @@ namespace AntdUI
 
         #endregion
 
+#if !NET40
         #region 异步
 
         /// <summary>
@@ -479,9 +481,7 @@ namespace AntdUI
         /// </summary>
         /// <param name="control">控件主体</param>
         /// <param name="action">需要等待的委托</param>
-        /// <param name="end">运行结束后的回调</param>
-        /// <param name="error">发生错误时的回调</param>
-        public static Task open(Control control, Func<Config, Task> action, Action? end = null, Action<Exception>? error = null) => open(control, new Config(), action, end, error);
+        public async static Task open(Control control, Func<Config, Task> action) => await open(control, new Config(), action);
 
         /// <summary>
         /// Spin 加载中
@@ -489,9 +489,7 @@ namespace AntdUI
         /// <param name="control">控件主体</param>
         /// <param name="text">加载文本</param>
         /// <param name="action">需要等待的委托</param>
-        /// <param name="end">运行结束后的回调</param>
-        /// <param name="error">发生错误时的回调</param>
-        public static Task open(Control control, string text, Func<Config, Task> action, Action? end = null, Action<Exception>? error = null) => open(control, new Config(text), action, end, error);
+        public async static Task open(Control control, string text, Func<Config, Task> action) => await open(control, new Config(text), action);
 
         /// <summary>
         /// Spin 加载中
@@ -499,9 +497,7 @@ namespace AntdUI
         /// <param name="control">控件主体</param>
         /// <param name="action">需要等待的委托</param>
         /// <param name="token">取消令牌</param>
-        /// <param name="end">运行结束后的回调</param>
-        /// <param name="error">发生错误时的回调</param>
-        public static Task open(Control control, Func<Config, Task> action, CancellationTokenSource? token, Action? end = null, Action<Exception>? error = null) => open(control, new Config().SetCancel(token), action, end, error);
+        public async static Task open(Control control, Func<Config, Task> action, CancellationTokenSource? token) => await open(control, new Config().SetCancel(token), action);
 
         /// <summary>
         /// Spin 加载中
@@ -510,9 +506,7 @@ namespace AntdUI
         /// <param name="text">加载文本</param>
         /// <param name="action">需要等待的委托</param>
         /// <param name="token">取消令牌</param>
-        /// <param name="end">运行结束后的回调</param>
-        /// <param name="error">发生错误时的回调</param>
-        public static Task open(Control control, string text, Func<Config, Task> action, CancellationTokenSource? token, Action? end = null, Action<Exception>? error = null) => open(control, new Config(text).SetCancel(token), action, end, error);
+        public async static Task open(Control control, string text, Func<Config, Task> action, CancellationTokenSource? token) => await open(control, new Config(text).SetCancel(token), action);
 
         /// <summary>
         /// Spin 加载中
@@ -520,9 +514,7 @@ namespace AntdUI
         /// <param name="control">控件主体</param>
         /// <param name="config">自定义配置</param>
         /// <param name="action">需要等待的委托</param>
-        /// <param name="end">运行结束后的回调</param>
-        /// <param name="error">发生错误时的回调</param>
-        public static Task open(Control control, Config config, Func<Config, Task> action, Action? end = null, Action<Exception>? error = null)
+        public async static Task open(Control control, Config config, Func<Config, Task> action)
         {
             var parent = control.FindPARENT();
             if (parent is LayeredFormAsynLoad model)
@@ -531,69 +523,121 @@ namespace AntdUI
                 {
                     var Event = new ManualResetEvent(false);
                     model.LoadCompleted += () => Event.SetWait();
-                    return ITask.Run(() =>
-                    {
-                        var r = Event.Wait(1000);
-                        Event.Dispose();
-                        if (r) return;
-                        open_core(control, true, parent, config, action, end, error)?.Wait();
-                    });
+                    var r = Event.Wait(1000);
+                    Event.Dispose();
+                    if (r) throw new Exception("Load error");
+                    await open_core(control, true, parent, config, action);
                 }
-                else return open_core(control, control.InvokeRequired, parent, config, action, end, error);
+                else await open_core(control, control.InvokeRequired, parent, config, action);
             }
-            return open_core(control, control.InvokeRequired, parent, config, action, end, error);
+            await open_core(control, control.InvokeRequired, parent, config, action);
         }
 
-        static Task open_core(Control control, bool InvokeRequired, Form? parent, Config config, Func<Config, Task> action, Action? end = null, Action<Exception>? error = null)
+        static async Task open_core(Control control, bool InvokeRequired, Form? parent, Config config, Func<Config, Task> action)
         {
             var frm = open_core(control, InvokeRequired, parent, config);
-            bool hasError = false;
-            return ITask.Run(() =>
+            try
             {
-                if (frm == null) return;
-                Exception? ex = null;
-                try
+                await action(config);
+            }
+            catch { throw; }
+            finally
+            {
+                if (!frm.IsDisposed)
                 {
-                    var task = action(config);
-                    if (task != null) task.Wait();
-                }
-                catch (Exception e)
-                {
-                    ex = e;
-                    hasError = true;
                     try
                     {
-                        error?.Invoke(e);
+                        frm.Invoke(() => frm.Dispose());
                     }
                     catch { }
-                    if (AntdUI.Config.ApplicationThreadException)
-                    {
-                        try { frm.BeginInvoke(() => ex.Throw()); }
-                        catch { }
-                    }
                 }
-                if (frm.IsDisposed) return;
-                try
-                {
-                    frm.Invoke(() => frm.Dispose());
-                }
-                catch { }
-                // 如果没有提供错误回调，则重新抛出异常
-                if (ex != null && error == null) throw ex;
-            }, () =>
-            {
-                if (end == null || hasError) return;
-                // 只有在没有错误且提供了完成回调时才执行
-                try
-                {
-                    end();
-                }
-                catch
-                { }
-            });
+            }
         }
 
         #endregion
+
+        #region 异步泛型
+
+        /// <summary>
+        /// Spin 加载中
+        /// </summary>
+        /// <param name="control">控件主体</param>
+        /// <param name="action">需要等待的委托</param>
+        public static async Task<T> open<T>(Control control, Func<Config, Task<T>> action) => await open(control, new Config(), action);
+
+        /// <summary>
+        /// Spin 加载中
+        /// </summary>
+        /// <param name="control">控件主体</param>
+        /// <param name="text">加载文本</param>
+        /// <param name="action">需要等待的委托</param>
+        public static async Task<T> open<T>(Control control, string text, Func<Config, Task<T>> action) => await open(control, new Config(text), action);
+
+        /// <summary>
+        /// Spin 加载中
+        /// </summary>
+        /// <param name="control">控件主体</param>
+        /// <param name="action">需要等待的委托</param>
+        /// <param name="token">取消令牌</param>
+        public static async Task<T> open<T>(Control control, Func<Config, Task<T>> action, CancellationTokenSource? token) => await open(control, new Config().SetCancel(token), action);
+
+        /// <summary>
+        /// Spin 加载中
+        /// </summary>
+        /// <param name="control">控件主体</param>
+        /// <param name="text">加载文本</param>
+        /// <param name="action">需要等待的委托</param>
+        /// <param name="token">取消令牌</param>
+        public static async Task<T> open<T>(Control control, string text, Func<Config, Task<T>> action, CancellationTokenSource? token) => await open(control, new Config(text).SetCancel(token), action);
+
+        /// <summary>
+        /// Spin 加载中
+        /// </summary>
+        /// <param name="control">控件主体</param>
+        /// <param name="config">自定义配置</param>
+        /// <param name="action">需要等待的委托</param>
+        public static async Task<T> open<T>(Control control, Config config, Func<Config, Task<T>> action)
+        {
+            var parent = control.FindPARENT();
+            if (parent is LayeredFormAsynLoad model)
+            {
+                if (model.IsLoad)
+                {
+                    var Event = new ManualResetEvent(false);
+                    model.LoadCompleted += () => Event.SetWait();
+                    var r = Event.Wait(1000);
+                    Event.Dispose();
+                    if (r) throw new Exception("Load error");
+                    return await open_core(control, true, parent, config, action);
+                }
+                else return await open_core(control, control.InvokeRequired, parent, config, action);
+            }
+            return await open_core(control, control.InvokeRequired, parent, config, action);
+        }
+
+        static async Task<T> open_core<T>(Control control, bool InvokeRequired, Form? parent, Config config, Func<Config, Task<T>> action)
+        {
+            var frm = open_core(control, InvokeRequired, parent, config);
+            try
+            {
+                return await action(config);
+            }
+            catch { throw; }
+            finally
+            {
+                if (!frm.IsDisposed)
+                {
+                    try
+                    {
+                        frm.Invoke(() => frm.Dispose());
+                    }
+                    catch { }
+                }
+            }
+        }
+
+        #endregion
+#endif
 
         #endregion
     }

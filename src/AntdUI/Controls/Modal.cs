@@ -633,6 +633,11 @@ namespace AntdUI
             public Func<Config, Task<bool>>? OnOkAsync { get; set; }
 
             /// <summary>
+            /// 关闭回调，返回 true 允许关闭，false 阻止关闭
+            /// </summary>
+            public Func<Config, bool>? OnClosing { get; set; }
+
+            /// <summary>
             /// 禁用按钮加载
             /// </summary>
             public bool LoadingDisable { get; set; }
@@ -887,6 +892,11 @@ namespace AntdUI
             public Config SetTag(object? value)
             {
                 Tag = value;
+                return this;
+            }
+            public Config SetOnClosing(Func<Config, bool>? value)
+            {
+                OnClosing = value;
                 return this;
             }
             public Config SetLoadingDisable(bool value = true)

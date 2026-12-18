@@ -22,7 +22,7 @@ namespace AntdUI
     [ToolboxItem(true)]
     [DefaultEvent("TransferChanged")]
     [Designer(typeof(IControlDesigner))]
-    public class Transfer : IControl
+    public class Transfer : IControl, IScrollBar
     {
         #region 属性
 
@@ -159,6 +159,38 @@ namespace AntdUI
         /// </summary>
         [Description("拖拽排序"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
         public bool DragSort { get; set; }
+
+        /// <summary>
+        /// Checkable 状态下节点选择完全受控（父子节点选中状态不再关联）
+        /// </summary>
+        [Description("Checkable 状态下节点选择完全受控（父子节点选中状态不再关联）"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(true)]
+        public bool CheckStrictly
+        {
+            get => checkStrictly;
+            set
+            {
+                if (checkStrictly == value) return;
+                checkStrictly = value;
+                LoadLayout(true);
+            }
+        }
+        bool checkStrictly = true;
+
+        bool virtualMode = false;
+        /// <summary>
+        /// 虚拟模式（大数据量时仅渲染可见行）
+        /// </summary>
+        [Description("虚拟模式"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
+        public bool VirtualMode
+        {
+            get => virtualMode;
+            set
+            {
+                if (virtualMode == value) return;
+                virtualMode = value;
+                LoadLayout(true);
+            }
+        }
 
         /// <summary>
         /// 列表框圆角
@@ -307,147 +339,361 @@ namespace AntdUI
         Rectangle rect_target, rect_target_com, rect_target_input, rect_targetTitle, rect_targetCheckbox, rect_targetCheckboxText, rect_toLeft;
         Point[]? rect_source_line, rect_target_line;
         Input? input_source, input_target;
-        internal void LoadLayout(bool print = true)
+        List<TransferItem>? sourceRows, targetRows, sourceWindow, targetWindow;
+        bool hasTree, layouting, layoutPending, layoutPendingScrollOnly;
+
+        public virtual void OnShowXChanged(bool value) { }
+        public virtual void OnShowYChanged(bool value) { }
+        public virtual void OnValueXChanged(int value) { }
+        public virtual void OnValueYChanged(int value)
+        {
+            if (virtualMode && IsHandleCreated) LoadLayout(true, true);
+        }
+
+        internal void LoadLayout(bool print = true, bool scrollOnly = false)
         {
             if (pause) return;
-            if (CanLayout())
+            if (layouting)
             {
-                var rect = DisplayRectangle;
-                int buttonWidth = (int)(80 * Dpi), buttonSize = (int)(36 * Dpi), buttonGap = (int)(10 * Dpi),
-                    buttonY = rect.Y + (rect.Height - (buttonSize * 2 + buttonGap)) / 2, buttonX = rect.X + (rect.Width - buttonSize) / 2,
-                    panelWidth = (rect.Width - buttonWidth) / 2;
-
-                // 列表区域
-                rect_source = new Rectangle(rect.X, rect.Y, panelWidth, rect.Height);
-                rect_target = new Rectangle(rect.Right - panelWidth, rect.Y, panelWidth, rect.Height);
-
-                // 操作按钮区域
-                rect_toRight = new Rectangle(buttonX, buttonY, buttonSize, buttonSize);
-                rect_toLeft = new Rectangle(buttonX, buttonY + buttonSize + buttonGap, buttonSize, buttonSize);
-
-                this.GDI(g =>
+                if (!layoutPending)
                 {
-                    int useY = rect.Y, txt_height = g.MeasureString(Config.NullText, Font).Height, check_size = (int)(txt_height * 0.8F), gap = (int)(txt_height * 0.4F), gap2 = gap * 2;
-                    int gapx = (int)(txt_height * 0.6F), gapx2 = gapx * 2;
-                    int head_height = txt_height * 2, item_height = (int)(txt_height * 1.6F);
+                    layoutPending = true;
+                    layoutPendingScrollOnly = scrollOnly;
+                }
+                else if (!scrollOnly) layoutPendingScrollOnly = false;
+                return;
+            }
+            layouting = true;
+            try
+            {
+                if (CanLayout())
+                {
+                    var rect = DisplayRectangle;
+                    int buttonWidth = (int)(80 * Dpi), buttonSize = (int)(36 * Dpi), buttonGap = (int)(10 * Dpi),
+                        buttonY = rect.Y + (rect.Height - (buttonSize * 2 + buttonGap)) / 2, buttonX = rect.X + (rect.Width - buttonSize) / 2,
+                        panelWidth = (rect.Width - buttonWidth) / 2;
 
-                    #region 头部
+                    // 列表区域
+                    rect_source = new Rectangle(rect.X, rect.Y, panelWidth, rect.Height);
+                    rect_target = new Rectangle(rect.Right - panelWidth, rect.Y, panelWidth, rect.Height);
 
-                    if (ShowSelectAll)
+                    // 操作按钮区域
+                    rect_toRight = new Rectangle(buttonX, buttonY, buttonSize, buttonSize);
+                    rect_toLeft = new Rectangle(buttonX, buttonY + buttonSize + buttonGap, buttonSize, buttonSize);
+
+                    this.GDI(g =>
                     {
-                        int yi = useY + (head_height - check_size) / 2;
-                        rect_sourceCheckbox = new Rectangle(rect_source.X + gapx, yi, check_size, check_size);
-                        rect_targetCheckbox = new Rectangle(rect_target.X + gapx, yi, check_size, check_size);
-                        int ux = gapx2 + check_size, ux2 = ux + gapx;
-                        rect_sourceCheckboxText = new Rectangle(rect_source.X + ux, useY, rect_source.Width - ux2, head_height);
-                        rect_targetCheckboxText = new Rectangle(rect_target.X + ux, useY, rect_target.Width - ux2, head_height);
+                        int useY = rect.Y, txt_height = g.MeasureString(Config.NullText, Font).Height, check_size = (int)(txt_height * 0.8F), gap = (int)(txt_height * 0.4F), gap2 = gap * 2;
+                        int gapx = (int)(txt_height * 0.6F), gapx2 = gapx * 2;
+                        int head_height = txt_height * 2, item_height = (int)(txt_height * 1.6F);
 
-                        rect_sourceTitle = new Rectangle(rect_source.X + ux, useY, rect_source.Width - ux2, head_height);
-                        rect_targetTitle = new Rectangle(rect_target.X + ux, useY, rect_target.Width - ux2, head_height);
-                    }
-                    else
-                    {
-                        rect_sourceTitle = new Rectangle(rect_source.X + gapx, useY, rect_source.Width - gapx2, head_height);
-                        rect_targetTitle = new Rectangle(rect_target.X + gapx, useY, rect_target.Width - gapx2, head_height);
-                    }
+                        #region 头部
 
-                    rect_source_line = new Point[] { new Point(rect_source.X, rect_sourceTitle.Bottom), new Point(rect_source.Right, rect_sourceTitle.Bottom) };
-                    rect_target_line = new Point[] { new Point(rect_target.X, rect_targetTitle.Bottom), new Point(rect_target.Right, rect_targetTitle.Bottom) };
-
-                    useY += head_height;
-
-                    #endregion
-
-                    #region 搜索栏
-
-                    if (showSearch)
-                    {
-                        int h = head_height;
-                        rect_source_input = new Rectangle(rect_source.X + gap, useY + gap, rect_source.Width - gap2, h);
-                        rect_target_input = new Rectangle(rect_target.X + gap, useY + gap, rect_target.Width - gap2, h);
-                        if (input_source == null)
+                        if (ShowSelectAll)
                         {
-                            input_source = new Input
+                            int yi = useY + (head_height - check_size) / 2;
+                            rect_sourceCheckbox = new Rectangle(rect_source.X + gapx, yi, check_size, check_size);
+                            rect_targetCheckbox = new Rectangle(rect_target.X + gapx, yi, check_size, check_size);
+                            int ux = gapx2 + check_size, ux2 = ux + gapx;
+                            rect_sourceCheckboxText = new Rectangle(rect_source.X + ux, useY, rect_source.Width - ux2, head_height);
+                            rect_targetCheckboxText = new Rectangle(rect_target.X + ux, useY, rect_target.Width - ux2, head_height);
+
+                            rect_sourceTitle = new Rectangle(rect_source.X + ux, useY, rect_source.Width - ux2, head_height);
+                            rect_targetTitle = new Rectangle(rect_target.X + ux, useY, rect_target.Width - ux2, head_height);
+                        }
+                        else
+                        {
+                            rect_sourceTitle = new Rectangle(rect_source.X + gapx, useY, rect_source.Width - gapx2, head_height);
+                            rect_targetTitle = new Rectangle(rect_target.X + gapx, useY, rect_target.Width - gapx2, head_height);
+                        }
+
+                        rect_source_line = new Point[] { new Point(rect_source.X, rect_sourceTitle.Bottom), new Point(rect_source.Right, rect_sourceTitle.Bottom) };
+                        rect_target_line = new Point[] { new Point(rect_target.X, rect_targetTitle.Bottom), new Point(rect_target.Right, rect_targetTitle.Bottom) };
+
+                        useY += head_height;
+
+                        #endregion
+
+                        #region 搜索栏
+
+                        if (showSearch)
+                        {
+                            int h = head_height;
+                            rect_source_input = new Rectangle(rect_source.X + gap, useY + gap, rect_source.Width - gap2, h);
+                            rect_target_input = new Rectangle(rect_target.X + gap, useY + gap, rect_target.Width - gap2, h);
+                            if (input_source == null)
                             {
-                                PrefixSvg = "SearchOutlined",
-                                LocalizationPlaceholderText = placeholderSourceLocalization,
-                                PlaceholderText = placeholderSource,
-                                Bounds = rect_source_input,
-                                Text = sourceSearchText
-                            };
-                            OnInputStyle(input_source, true);
-                            Controls.Add(input_source);
-                            input_source.TextChanged += input_source_TextChanged;
-                        }
-                        else input_source.Bounds = rect_source_input;
-                        if (input_target == null)
-                        {
-                            input_target = new Input
+                                input_source = new Input
+                                {
+                                    PrefixSvg = "SearchOutlined",
+                                    LocalizationPlaceholderText = placeholderSourceLocalization,
+                                    PlaceholderText = placeholderSource,
+                                    Bounds = rect_source_input,
+                                    Text = sourceSearchText
+                                };
+                                OnInputStyle(input_source, true);
+                                Controls.Add(input_source);
+                                input_source.TextChanged += input_source_TextChanged;
+                            }
+                            else input_source.Bounds = rect_source_input;
+                            if (input_target == null)
                             {
-                                PrefixSvg = "SearchOutlined",
-                                LocalizationPlaceholderText = placeholderTargetLocalization,
-                                PlaceholderText = placeholderTarget,
-                                Bounds = rect_target_input,
-                                Text = targetSearchText
-                            };
-                            OnInputStyle(input_target, false);
-                            Controls.Add(input_target);
-                            input_target.TextChanged += input_target_TextChanged;
+                                input_target = new Input
+                                {
+                                    PrefixSvg = "SearchOutlined",
+                                    LocalizationPlaceholderText = placeholderTargetLocalization,
+                                    PlaceholderText = placeholderTarget,
+                                    Bounds = rect_target_input,
+                                    Text = targetSearchText
+                                };
+                                OnInputStyle(input_target, false);
+                                Controls.Add(input_target);
+                                input_target.TextChanged += input_target_TextChanged;
+                            }
+                            else input_target.Bounds = rect_target_input;
+                            useY += h + gap2;
                         }
-                        else input_target.Bounds = rect_target_input;
-                        useY += h + gap2;
-                    }
-                    else
-                    {
-                        input_source?.Dispose();
-                        input_target?.Dispose();
-                        input_source = input_target = null;
-                    }
-
-                    #endregion
-
-                    int listHeight = rect_source.Height - useY + rect.Y, lh;
-                    if (ItemHeight.HasValue) lh = (int)(ItemHeight.Value * Dpi);
-                    else lh = item_height;
-
-                    rect_source_com = new Rectangle(rect_source.X, useY, rect_source.Width, listHeight);
-                    rect_target_com = new Rectangle(rect_target.X, useY, rect_target.Width, listHeight);
-
-                    if (items == null) return;
-                    List<TransferItem> sourceItems = new List<TransferItem>(items.Count), targetItems = new List<TransferItem>(items.Count);
-                    foreach (var it in items)
-                    {
-                        if (it.Visible)
+                        else
                         {
-                            if (it.IsTarget) targetItems.Add(it);
-                            else sourceItems.Add(it);
+                            input_source?.Dispose();
+                            input_target?.Dispose();
+                            input_source = input_target = null;
                         }
-                    }
 
-                    int y1 = CalculateLayout(g, sourceItems, rect_source_com, lh, gap, gap2, gapx, gapx2, check_size);
-                    int y2 = CalculateLayout(g, targetItems, rect_target_com, lh, gap, gap2, gapx, gapx2, check_size);
+                        #endregion
 
-                    ScrollBarSource.SetVrSize(y1, rect_source_com);
-                    ScrollBarTarget.SetVrSize(y2, rect_target_com);
-                });
+                        int listHeight = rect_source.Height - useY + rect.Y, lh;
+                        if (ItemHeight.HasValue) lh = (int)(ItemHeight.Value * Dpi);
+                        else lh = item_height;
 
-                if (print) Invalidate();
+                        rect_source_com = new Rectangle(rect_source.X, useY, rect_source.Width, listHeight);
+                        rect_target_com = new Rectangle(rect_target.X, useY, rect_target.Width, listHeight);
+
+                        if (items == null)
+                        {
+                            sourceRows = targetRows = sourceWindow = targetWindow = null;
+                            return;
+                        }
+                        if (scrollOnly && sourceRows != null && targetRows != null && sourceWindow != null && targetWindow != null)
+                        {
+                            sourceWindow.Clear();
+                            targetWindow.Clear();
+                        }
+                        else
+                        {
+                            if (CheckStrictly) RecalculateCheckStates(items);
+                            hasTree = false;
+                            BindTree(items, null);
+                            sourceRows = new List<TransferItem>();
+                            targetRows = new List<TransferItem>();
+                            sourceWindow = new List<TransferItem>();
+                            targetWindow = new List<TransferItem>();
+                            CollectRows(items, 0, false, sourceRows);
+                            CollectRows(items, 0, true, targetRows);
+                        }
+
+                        int indent = (int)(txt_height * 1.2F), arrow_size = check_size;
+                        int y1 = LayoutRows(sourceRows, rect_source_com, lh, gapx, check_size, arrow_size, indent, ScrollBarSource, sourceWindow);
+                        int y2 = LayoutRows(targetRows, rect_target_com, lh, gapx, check_size, arrow_size, indent, ScrollBarTarget, targetWindow);
+
+                        ScrollBarSource.SetVrSize(y1, rect_source_com);
+                        ScrollBarTarget.SetVrSize(y2, rect_target_com);
+                    });
+
+                    if (print) Invalidate();
+                }
+            }
+            finally
+            {
+                layouting = false;
+            }
+            if (layoutPending)
+            {
+                bool so = layoutPendingScrollOnly;
+                layoutPending = false;
+                layoutPendingScrollOnly = false;
+                LoadLayout(print, so);
             }
         }
 
-        int CalculateLayout(Canvas g, List<TransferItem> list, Rectangle rect, int rh, int gap, int gap2, int gapx, int gapx2, int check_size)
+        void BindTree(TransferItemCollection? coll, TransferItem? parent)
         {
-            int usey = 0;
-            foreach (var it in list)
+            if (coll == null) return;
+            foreach (var it in coll)
             {
                 it.PARENT = this;
-                it.rect = new Rectangle(rect.X, rect.Y + usey, rect.Width, rh);
-                it.rect_check = new Rectangle(rect.X + gapx, rect.Y + usey + (rh - check_size) / 2, check_size, check_size);
-                int ux = gapx2 + check_size;
-                it.rect_text = new Rectangle(rect.X + ux, rect.Y + usey, rect.Width - ux - gapx, rh);
-                usey += rh;
+                it.ParentItem = parent;
+                if (it.subItems != null && it.subItems.Count > 0)
+                {
+                    hasTree = true;
+                    BindTree(it.subItems, it);
+                }
             }
-            return usey;
+        }
+
+        void CollectRows(TransferItemCollection? coll, int depth, bool isTarget, List<TransferItem> rows)
+        {
+            if (coll == null) return;
+            foreach (var it in coll)
+            {
+                if (!it.Visible) continue;
+                if (it.IsTarget == isTarget)
+                {
+                    it.Depth = depth;
+                    rows.Add(it);
+                    if (it.CanExpand && (it.Expand || it.forceExpand))
+                        CollectRows(it.subItems, depth + 1, isTarget, rows);
+                }
+                else CollectRows(it.subItems, depth, isTarget, rows);
+            }
+        }
+
+        int LayoutRows(List<TransferItem> rows, Rectangle rect, int rh, int gapx, int check_size, int arrow_size, int indent, ScrollBar scroll, List<TransferItem> window)
+        {
+            int total = rows.Count * rh;
+            if (rows.Count == 0) return 0;
+            int start = 0, end = rows.Count;
+            if (virtualMode && rh > 0)
+            {
+                int sy = scroll.ValueY;
+                start = Math.Max(0, sy / rh - 1);
+                end = Math.Min(rows.Count, (sy + rect.Height) / rh + 2);
+            }
+            for (int i = start; i < end; i++)
+            {
+                var it = rows[i];
+                int y = rect.Y + i * rh;
+                it.rect = new Rectangle(rect.X, y, rect.Width, rh);
+                int x = rect.X + gapx + indent * it.Depth;
+                if (it.CanExpand)
+                {
+                    it.rect_arrow = new Rectangle(x, y + (rh - arrow_size) / 2, arrow_size, arrow_size);
+                    x += arrow_size + gapx / 2;
+                }
+                else it.rect_arrow = Rectangle.Empty;
+                it.rect_check = new Rectangle(x, y + (rh - check_size) / 2, check_size, check_size);
+                int ux = x + check_size + gapx;
+                it.rect_text = new Rectangle(ux, y, Math.Max(0, rect.Right - ux - gapx), rh);
+                it.show = true;
+                window.Add(it);
+            }
+            return total;
+        }
+
+        void RecalculateCheckStates(TransferItemCollection? coll)
+        {
+            if (coll == null) return;
+            foreach (var it in coll)
+            {
+                if (it.subItems != null && it.subItems.Count > 0)
+                {
+                    RecalculateCheckStates(it.subItems);
+                    int count = 0, check_count = 0, check_all_count = 0;
+                    foreach (var sub in it.subItems)
+                    {
+                        count++;
+                        if (sub.checkState == CheckState.Checked)
+                        {
+                            check_count++;
+                            check_all_count++;
+                        }
+                        else if (sub.checkState == CheckState.Indeterminate) check_all_count++;
+                    }
+                    if (check_all_count > 0) it.SetCheckStateDirect(check_count == count ? CheckState.Checked : CheckState.Indeterminate);
+                    else it.SetCheckStateDirect(CheckState.Unchecked);
+                }
+            }
+        }
+
+        CheckState SetCheck(TransferItem item, bool value)
+        {
+            bool hasDisabledNodes = false;
+            if (item.subItems != null && item.subItems.Count > 0)
+            {
+                bool disabledCheckChanged = false;
+                CheckState? lastDisabledState = null;
+                int itemCount = item.subItems.Count;
+                foreach (var it in item.subItems)
+                {
+                    if (it.Enabled)
+                    {
+                        var childResult = SetCheck(it, value);
+                        it.SetCheckStateDirect(childResult);
+                        if (childResult == CheckState.Indeterminate) hasDisabledNodes = true;
+                    }
+                    else
+                    {
+                        itemCount--;
+                        if (lastDisabledState.HasValue)
+                        {
+                            if (it.checkState != lastDisabledState.Value) disabledCheckChanged = true;
+                        }
+                        else lastDisabledState = it.checkState;
+                        if ((value && it.checkState != CheckState.Checked) || (!value && it.checkState == CheckState.Checked)) hasDisabledNodes = true;
+                    }
+                }
+                if (itemCount == 0 && lastDisabledState.HasValue) return disabledCheckChanged ? CheckState.Indeterminate : lastDisabledState.Value;
+            }
+            return hasDisabledNodes ? CheckState.Indeterminate : (value ? CheckState.Checked : CheckState.Unchecked);
+        }
+
+        void SetCheckStrictly(TransferItem? item)
+        {
+            while (item != null)
+            {
+                if (item.subItems != null && item.subItems.Count > 0)
+                {
+                    int count = 0, check_all_count = 0, check_count = 0;
+                    foreach (var sub in item.subItems)
+                    {
+                        count++;
+                        if (sub.checkState == CheckState.Checked)
+                        {
+                            check_count++;
+                            check_all_count++;
+                        }
+                        else if (sub.checkState == CheckState.Indeterminate) check_all_count++;
+                    }
+                    if (check_all_count > 0) item.SetCheckStateDirect(check_count == count ? CheckState.Checked : CheckState.Indeterminate);
+                    else item.SetCheckStateDirect(CheckState.Unchecked);
+                }
+                item = item.ParentItem;
+            }
+        }
+
+        void UpdateSelectAllState()
+        {
+            int sourceCount = 0, sourceChecked = 0, targetCount = 0, targetChecked = 0;
+            CountNodes(items, ref sourceCount, ref sourceChecked, ref targetCount, ref targetChecked);
+            if (sourceCount > 0) sourceSelectAll = sourceChecked == 0 ? CheckState.Unchecked : (sourceChecked >= sourceCount ? CheckState.Checked : CheckState.Indeterminate);
+            else sourceSelectAll = CheckState.Unchecked;
+            if (targetCount > 0) targetSelectAll = targetChecked == 0 ? CheckState.Unchecked : (targetChecked >= targetCount ? CheckState.Checked : CheckState.Indeterminate);
+            else targetSelectAll = CheckState.Unchecked;
+            hover_to_right.Enable = sourceChecked > 0;
+            hover_to_left.Enable = !OneWay && targetChecked > 0;
+        }
+
+        void CountNodes(TransferItemCollection? coll, ref int sourceCount, ref int sourceChecked, ref int targetCount, ref int targetChecked)
+        {
+            if (coll == null) return;
+            foreach (var it in coll)
+            {
+                if (!it.Visible) continue;
+                if (it.Enabled)
+                {
+                    if (it.IsTarget)
+                    {
+                        targetCount++;
+                        if (it.selected) targetChecked++;
+                    }
+                    else
+                    {
+                        sourceCount++;
+                        if (it.selected) sourceChecked++;
+                    }
+                }
+                CountNodes(it.subItems, ref sourceCount, ref sourceChecked, ref targetCount, ref targetChecked);
+            }
         }
 
         #endregion
@@ -514,7 +760,14 @@ namespace AntdUI
         private void PaintListItems(Canvas g, Rectangle rect_com, Rectangle rect_title, string title, ScrollBar scroll, bool isTarget, int panelRadius)
         {
             if (items == null) return;
-            int count = 0, selectedCount = 0;
+            var rows = isTarget ? targetRows : sourceRows;
+            var window = isTarget ? targetWindow : sourceWindow;
+            if (rows == null || window == null) return;
+            int count = rows.Count, selectedCount = 0;
+            foreach (var it in rows)
+            {
+                if (it.selected) selectedCount++;
+            }
             var state = g.Save();
             if (scroll.ShowY)
             {
@@ -531,120 +784,39 @@ namespace AntdUI
             using (var fore = new SolidBrush(ForeColor ?? Colour.Text.Get(ColorScheme, name, Name)))
             using (var foreActive = new SolidBrush(ForeActive ?? Colour.Text.Get(ColorScheme, name, Name)))
             {
-                if (dragBody == null)
+                foreach (var it in window)
                 {
-                    foreach (var it in items)
+                    if (!it.show) continue;
+                    it.show = rect_com.IsItemVisible(sy + rect_com.Y, it.rect);
+                    if (!it.show) continue;
+                    if (it.selected)
                     {
-                        if (it.IsTarget == isTarget)
+                        using (var brush = new SolidBrush(BackActive ?? Colour.PrimaryBg.Get(ColorScheme, name, Name)))
                         {
-                            if (it.Visible)
-                            {
-                                count++;
-                                it.show = rect_com.IsItemVisible(sy + rect_com.Y, it.rect);
-                                if (it.show)
-                                {
-                                    if (it.selected)
-                                    {
-                                        selectedCount++;
-                                        using (var brush = new SolidBrush(BackActive ?? Colour.PrimaryBg.Get(ColorScheme, name, Name)))
-                                        {
-                                            g.Fill(brush, it.rect);
-                                        }
-                                    }
-                                    if (it.Hover)
-                                    {
-                                        using (var brush = new SolidBrush(BackHover ?? Colour.FillTertiary.Get(ColorScheme, name, Name)))
-                                        {
-                                            g.Fill(brush, it.rect);
-                                        }
-                                    }
-                                    PaintItem(g, it, name, fore, foreActive, enable);
-                                }
-                                else if (it.selected) selectedCount++;
-                            }
-                            else it.show = false;
+                            g.Fill(brush, it.rect);
                         }
                     }
-                }
-                else
-                {
-                    if (dragBody.hand)
+                    if (it.Hover)
                     {
-                        foreach (var it in items)
+                        using (var brush = new SolidBrush(BackHover ?? Colour.FillTertiary.Get(ColorScheme, name, Name)))
                         {
-                            if (it.IsTarget == isTarget)
-                            {
-                                if (it.Visible)
-                                {
-                                    count++;
-                                    it.show = rect_com.IsItemVisible(sy + rect_com.Y, it.rect);
-                                    if (it.show)
-                                    {
-                                        if (it.selected)
-                                        {
-                                            selectedCount++;
-                                            using (var brush = new SolidBrush(BackActive ?? Colour.PrimaryBg.Get(ColorScheme, name, Name)))
-                                            {
-                                                g.Fill(brush, it.rect);
-                                            }
-                                        }
-                                        PaintItem(g, it, name, fore, foreActive, enable);
-                                    }
-                                    else if (it.selected) selectedCount++;
-                                }
-                                else it.show = false;
-                            }
+                            g.Fill(brush, it.rect);
                         }
-                        foreach (var it in items)
+                    }
+                    if (dragBody != null)
+                    {
+                        if (dragBody.i == it) g.Fill(Colour.FillSecondary.Get(ColorScheme, name, Name), it.rect);
+                        if (dragBody.hand && dragBody.im == it)
                         {
-                            if (dragBody.i == it) g.Fill(Colour.FillSecondary.Get(ColorScheme, name, Name), it.rect);
-                            else if (dragBody.im == it)
+                            using (var brush_split = new SolidBrush(Colour.BorderColor.Get(ColorScheme, name, Name)))
                             {
-                                using (var brush_split = new SolidBrush(Colour.BorderColor.Get(ColorScheme, name, Name)))
-                                {
-                                    int sp = (int)(2 * Dpi);
-                                    if (dragBody.last) g.Fill(brush_split, new Rectangle(it.rect.X, it.rect.Bottom - sp, it.rect.Width, sp * 2));
-                                    else g.Fill(brush_split, new Rectangle(it.rect.X, it.rect.Y - sp, it.rect.Width, sp * 2));
-                                }
+                                int sp = (int)(2 * Dpi);
+                                if (dragBody.last) g.Fill(brush_split, new Rectangle(it.rect.X, it.rect.Bottom - sp, it.rect.Width, sp * 2));
+                                else g.Fill(brush_split, new Rectangle(it.rect.X, it.rect.Y - sp, it.rect.Width, sp * 2));
                             }
                         }
                     }
-                    else
-                    {
-                        foreach (var it in items)
-                        {
-                            if (it.IsTarget == isTarget)
-                            {
-                                if (it.Visible)
-                                {
-                                    it.show = rect_com.IsItemVisible(sy + rect_com.Y, it.rect);
-                                    if (it.show)
-                                    {
-                                        count++;
-                                        if (it.selected)
-                                        {
-                                            selectedCount++;
-                                            using (var brush = new SolidBrush(BackActive ?? Colour.PrimaryBg.Get(ColorScheme, name, Name)))
-                                            {
-                                                g.Fill(brush, it.rect);
-                                            }
-                                        }
-                                        if (dragBody.i == it) g.Fill(Colour.FillSecondary.Get(ColorScheme, name, Name), it.rect);
-                                        if (it.Hover)
-                                        {
-                                            using (var brush = new SolidBrush(BackHover ?? Colour.FillTertiary.Get(ColorScheme, name, Name)))
-                                            {
-                                                g.Fill(brush, it.rect);
-                                            }
-                                        }
-                                        PaintItem(g, it, name, fore, foreActive, enable);
-                                    }
-                                    else if (it.selected) selectedCount++;
-                                }
-                                else it.show = false;
-                            }
-                        }
-                    }
+                    PaintItem(g, it, name, fore, foreActive, enable);
                 }
                 g.Restore(state);
 
@@ -661,10 +833,30 @@ namespace AntdUI
 
         private void PaintItem(Canvas g, TransferItem it, string name, SolidBrush fore, SolidBrush foreActive, bool enable)
         {
+            if (it.CanExpand) PaintItemArrow(g, it, name, fore, enable);
             PaintItemCheck(g, it, name, enable);
             // 绘制项文本
             if (enable && it.Enabled) g.String(it.Text, Font, it.selected ? foreActive : fore, it.rect_text, sf);
             else g.String(it.Text, Font, Colour.TextQuaternary.Get(ColorScheme, name, Name), it.rect_text, sf);
+        }
+
+        private void PaintItemArrow(Canvas g, TransferItem it, string name, SolidBrush fore, bool enable)
+        {
+            Color color = enable && it.Enabled ? fore.Color : Colour.TextQuaternary.Get(ColorScheme, name, Name);
+            using (var pen = new Pen(color, 2F * Dpi))
+            {
+                pen.StartCap = pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                if (it.Expand || it.forceExpand) g.DrawLines(pen, it.rect_arrow.TriangleLinesVertical(-1, .4F));
+                else
+                {
+                    var st = g.Save();
+                    int size_arrow = it.rect_arrow.Width / 2;
+                    g.TranslateTransform(it.rect_arrow.X + size_arrow, it.rect_arrow.Y + size_arrow);
+                    g.RotateTransform(-90F);
+                    g.DrawLines(pen, new Rectangle(-size_arrow, -size_arrow, it.rect_arrow.Width, it.rect_arrow.Height).TriangleLinesVertical(-1, .4F));
+                    g.Restore(st);
+                }
+            }
         }
 
         private void PaintCheck(Canvas g, Rectangle rect_checkbox, CheckState state)
@@ -694,7 +886,12 @@ namespace AntdUI
             {
                 if (enable && it.Enabled)
                 {
-                    if (it.selected)
+                    if (it.checkState == CheckState.Indeterminate)
+                    {
+                        g.DrawBorder(Colour.BorderColor.Get(ColorScheme, name, Name), 2F * Dpi, path);
+                        g.Fill(Colour.Primary.Get(ColorScheme, name, Name), Checkbox.PaintBlock(it.rect_check));
+                    }
+                    else if (it.checkState == CheckState.Checked)
                     {
                         g.Fill(Colour.Primary.Get(ColorScheme, name, Name), path);
                         g.DrawLines(Colour.BgBase.Get(ColorScheme, name, Name), 2.6F * Dpi, it.rect_check.CheckArrow());
@@ -704,7 +901,8 @@ namespace AntdUI
                 else
                 {
                     g.Fill(Colour.FillQuaternary.Get(ColorScheme, name, Name), path);
-                    if (it.selected) g.DrawLines(Colour.TextQuaternary.Get(ColorScheme, name, Name), 2.6F * Dpi, it.rect_check.CheckArrow());
+                    if (it.checkState == CheckState.Indeterminate) g.Fill(Colour.TextQuaternary.Get(ColorScheme, name, Name), Checkbox.PaintBlock(it.rect_check));
+                    else if (it.checkState == CheckState.Checked) g.DrawLines(Colour.TextQuaternary.Get(ColorScheme, name, Name), 2.6F * Dpi, it.rect_check.CheckArrow());
                     g.DrawBorder(Colour.BorderColorDisable.Get(ColorScheme, name, Name), 2F * Dpi, path);
                 }
             }
@@ -825,22 +1023,38 @@ namespace AntdUI
                             return;
                         }
                     }
+                    if (items == null) return;
                     int count = 0;
                     int sy1 = ScrollBarSource.ValueY, sy2 = ScrollBarTarget.ValueY;
-                    if (items == null) return;
-                    foreach (var it in items)
-                    {
-                        if (it.Visible && it.Enabled)
-                        {
-                            if (it.IsTarget) it.Hover = it.rect.Contains(e.X, e.Y + sy2);
-                            else it.Hover = it.rect.Contains(e.X, e.Y + sy1);
-                            if (it.Hover) count++;
-                        }
-                        else it.Hover = false;
-                    }
+                    count += UpdateHover(sourceWindow, e.X, e.Y, sy1, ref hoverSource);
+                    count += UpdateHover(targetWindow, e.X, e.Y, sy2, ref hoverTarget);
                     SetCursor(count > 0);
                 }
             }
+        }
+
+        TransferItem? hoverSource, hoverTarget;
+        int UpdateHover(List<TransferItem>? window, int x, int y, int sy, ref TransferItem? current)
+        {
+            TransferItem? hit = null;
+            if (window != null)
+            {
+                foreach (var it in window)
+                {
+                    if (it.show && it.Enabled && it.rect.Contains(x, y + sy))
+                    {
+                        hit = it;
+                        break;
+                    }
+                }
+            }
+            if (current != hit)
+            {
+                if (current != null) current.Hover = false;
+                current = hit;
+                if (hit != null) hit.Hover = true;
+            }
+            return hit != null ? 1 : 0;
         }
 
         void DropItem(int x, int y, DragHeader dragBody)
@@ -928,15 +1142,16 @@ namespace AntdUI
                     if (rect_source.Contains(e.X, e.Y))
                     {
                         int sy = ScrollBarSource.ValueY;
-                        foreach (var it in items)
+                        if (sourceWindow != null)
                         {
-                            if (it.Visible && it.Enabled)
+                            foreach (var it in sourceWindow)
                             {
-                                if (it.IsTarget) continue;
-                                if (it.rect.Contains(e.X, e.Y + sy))
+                                if (!it.show) continue;
+                                int y = e.Y + sy;
+                                if (it.rect.Contains(e.X, y) && (it.Enabled || it.rect_arrow.Contains(e.X, y)))
                                 {
                                     mdown = it;
-                                    if (DragSort) dragBody = new DragHeader(e.X, e.Y, it);
+                                    if (DragSort && !hasTree && !virtualMode) dragBody = new DragHeader(e.X, e.Y, it);
                                     return;
                                 }
                             }
@@ -947,14 +1162,16 @@ namespace AntdUI
                     if (rect_target.Contains(e.X, e.Y))
                     {
                         int sy = ScrollBarTarget.ValueY;
-                        foreach (var it in items)
+                        if (targetWindow != null)
                         {
-                            if (it.Visible && it.Enabled && it.IsTarget)
+                            foreach (var it in targetWindow)
                             {
-                                if (it.rect.Contains(e.X, e.Y + sy))
+                                if (!it.show) continue;
+                                int y = e.Y + sy;
+                                if (it.rect.Contains(e.X, y) && (it.Enabled || it.rect_arrow.Contains(e.X, y)))
                                 {
                                     mdown = it;
-                                    if (DragSort) dragBody = new DragHeader(e.X, e.Y, it);
+                                    if (DragSort && !hasTree && !virtualMode) dragBody = new DragHeader(e.X, e.Y, it);
                                     return;
                                 }
                             }
@@ -1007,13 +1224,16 @@ namespace AntdUI
                 if (mdown == null) return;
                 if (mdown is TransferItem it)
                 {
-                    if (it.IsTarget)
+                    int sy = (it.IsTarget ? ScrollBarTarget : ScrollBarSource).ValueY;
+                    int y = e.Y + sy;
+                    if (it.rect.Contains(e.X, y))
                     {
-                        if (it.rect.Contains(e.X, e.Y + ScrollBarTarget.ValueY)) ClickTarget(it);
-                    }
-                    else
-                    {
-                        if (it.rect.Contains(e.X, e.Y + ScrollBarSource.ValueY)) ClickSource(it);
+                        if (it.CanExpand && it.rect_arrow.Contains(e.X, y)) it.Expand = !it.Expand;
+                        else if (it.Enabled)
+                        {
+                            if (it.IsTarget) ClickTarget(it);
+                            else ClickSource(it);
+                        }
                     }
                 }
                 else if (mdown is string code)
@@ -1037,100 +1257,48 @@ namespace AntdUI
             }
         }
 
-        void CheckAllSource()
+        void CheckAllSource() => CheckAll(false);
+        void CheckAllTarget() => CheckAll(true);
+        void CheckAll(bool isTarget)
         {
             if (items == null) return;
-            bool newState = sourceSelectAll == CheckState.Unchecked ? true : false;
-            int count = 0, check_count = 0;
-            // 更新所有项的选中状态
-            foreach (var it in items)
+            var current = isTarget ? targetSelectAll : sourceSelectAll;
+            bool newState = current == CheckState.Unchecked;
+            if (SetAllCheck(items, isTarget, newState) > 0)
             {
-                if (it.Visible && it.Enabled)
-                {
-                    if (it.IsTarget) continue;
-                    count++;
-                    it.selected = newState;
-                    if (it.selected) check_count++;
-                }
-            }
-            if (count > 0)
-            {
-                sourceSelectAll = newState ? CheckState.Checked : CheckState.Unchecked;
-                hover_to_right.Enable = check_count > 0;
                 LoadLayout();
+                UpdateSelectAllState();
             }
         }
-        void CheckAllTarget()
+        int SetAllCheck(TransferItemCollection? coll, bool isTarget, bool value)
         {
-            if (items == null) return;
-            bool newState = targetSelectAll == CheckState.Unchecked ? true : false;
-            int count = 0, check_count = 0;
-            // 更新所有项的选中状态
-            foreach (var it in items)
+            if (coll == null) return 0;
+            int count = 0;
+            foreach (var it in coll)
             {
-                if (it.Visible && it.Enabled && it.IsTarget)
+                if (!it.Visible) continue;
+                if (it.IsTarget == isTarget && it.Enabled)
                 {
+                    it.SetCheckStateDirect(value ? CheckState.Checked : CheckState.Unchecked);
                     count++;
-                    it.selected = newState;
-                    if (it.selected) check_count++;
                 }
+                count += SetAllCheck(it.subItems, isTarget, value);
             }
-            if (count > 0)
-            {
-                targetSelectAll = newState ? CheckState.Checked : CheckState.Unchecked;
-                hover_to_left.Enable = !OneWay && check_count > 0;
-                LoadLayout();
-            }
+            return count;
         }
-        void ClickSource(TransferItem item)
+        void ClickSource(TransferItem item) => ToggleCheck(item);
+        void ClickTarget(TransferItem item) => ToggleCheck(item);
+        void ToggleCheck(TransferItem item)
         {
-            int change = 0, count = 0, check_count = 0;
-            foreach (var it in items!)
+            if (CheckStrictly)
             {
-                if (it.Visible && it.Enabled)
-                {
-                    if (it.IsTarget) continue;
-                    if (it == item)
-                    {
-                        it.selected = !it.selected;
-                        change++;
-                    }
-                    count++;
-                    if (it.selected) check_count++;
-                }
+                bool target = item.checkState != CheckState.Checked;
+                item.SetCheckStateDirect(SetCheck(item, target));
+                SetCheckStrictly(item.ParentItem);
             }
-            if (change > 0)
-            {
-                // 更新全选状态
-                if (check_count > 0) sourceSelectAll = check_count >= count ? CheckState.Checked : CheckState.Indeterminate;
-                else sourceSelectAll = CheckState.Unchecked;
-                hover_to_right.Enable = check_count > 0;
-                Invalidate();
-            }
-        }
-        void ClickTarget(TransferItem item)
-        {
-            int change = 0, count = 0, check_count = 0;
-            foreach (var it in items!)
-            {
-                if (it.Visible && it.Enabled && it.IsTarget)
-                {
-                    if (it == item)
-                    {
-                        it.selected = !it.selected;
-                        change++;
-                    }
-                    count++;
-                    if (it.selected) check_count++;
-                }
-            }
-            if (change > 0)
-            {
-                if (check_count > 0) targetSelectAll = check_count >= count ? CheckState.Checked : CheckState.Indeterminate;
-                else targetSelectAll = CheckState.Unchecked;
-                hover_to_left.Enable = !OneWay && check_count > 0;
-                Invalidate();
-            }
+            else item.SetCheckStateDirect(item.checkState == CheckState.Checked ? CheckState.Unchecked : CheckState.Checked);
+            UpdateSelectAllState();
+            Invalidate();
         }
 
         internal class DragHeader
@@ -1168,8 +1336,8 @@ namespace AntdUI
             base.OnMouseLeave(e);
             hover_to_left.Switch = false;
             hover_to_right.Switch = false;
-            if (items == null) return;
-            foreach (var it in items) it.Hover = false;
+            if (hoverSource != null) { hoverSource.Hover = false; hoverSource = null; }
+            if (hoverTarget != null) { hoverTarget.Hover = false; hoverTarget = null; }
         }
 
         protected override bool OnTouchScrollY(int x, int y, int value)
@@ -1338,152 +1506,146 @@ namespace AntdUI
         {
             if (items == null)
             {
+                sourceRows = targetRows = sourceWindow = targetWindow = null;
                 hover_to_right.Enable = hover_to_left.Enable = false;
                 return true;
             }
+            if (CheckStrictly) RecalculateCheckStates(items);
             searching = true;
-            // 过滤源列表
             int check_source = 0, check_target = 0;
             string sourceSearch = sourceSearchText, targetSearch = targetSearchText;
             bool es = string.IsNullOrEmpty(sourceSearch), et = string.IsNullOrEmpty(targetSearch);
-            if (es && et)
+            bool oldPause = pause;
+            pause = true;
+            try
             {
                 foreach (var it in items)
                 {
-                    it.SetVisible(true);
-                    if (it.selected)
-                    {
-                        if (it.IsTarget) check_target++;
-                        else check_source++;
-                    }
+                    if (sourceSearchText != sourceSearch || targetSearchText != targetSearch) return false;
+                    FilterItem(it, sourceSearch, targetSearch, es, et, ref check_source, ref check_target);
                 }
+                ScrollBarSource.ValueY = ScrollBarTarget.ValueY = 0;
             }
-            else
-            {
-                foreach (var it in items)
-                {
-                    if (sourceSearchText == sourceSearch && targetSearchText == targetSearch)
-                    {
-                        var pinyin = it.Text;
-                        if (it.IsTarget)
-                        {
-                            if (pinyin == null) it.SetVisible(et);
-                            else
-                            {
-                                if (it.PY == null)
-                                {
-                                    it.PY = new string[] {
-                                        pinyin.ToLower(),
-                                        Pinyin.GetPinyin(pinyin).ToLower(),
-                                        Pinyin.GetInitials(pinyin).ToLower()
-                                    };
-                                }
-                                it.SetVisible(et || Helper.SearchContains(targetSearch, pinyin, it.PY, out _) > 0);
-                            }
-                            if (it.Visible && it.Enabled && it.selected) check_target++;
-                        }
-                        else
-                        {
-                            if (pinyin == null) it.SetVisible(es);
-                            else
-                            {
-                                if (it.PY == null)
-                                {
-                                    it.PY = new string[] {
-                                        pinyin.ToLower(),
-                                        Pinyin.GetPinyin(pinyin).ToLower(),
-                                        Pinyin.GetInitials(pinyin).ToLower()
-                                    };
-                                }
-                                it.SetVisible(es || Helper.SearchContains(sourceSearch, pinyin, it.PY, out _) > 0);
-                            }
-                            if (it.Visible && it.Enabled && it.selected) check_source++;
-                        }
-                    }
-                    else return false;
-                }
-            }
+            finally { pause = oldPause; }
             searching = false;
             tmp?.Dispose();
             tmp = null;
             hover_to_right.Enable = check_source > 0;
             hover_to_left.Enable = !OneWay && check_target > 0;
             LoadLayout();
-            ScrollBarSource.ValueY = ScrollBarTarget.ValueY = 0;
             return true;
         }
 
-        private void MoveSelectedItemsToRight()
+        bool FilterItem(TransferItem it, string sourceSearch, string targetSearch, bool es, bool et, ref int check_source, ref int check_target)
         {
-            if (items == null) return;
-            sourceSelectAll = targetSelectAll = CheckState.Unchecked;
-            List<TransferItem> sourceItems = new List<TransferItem>(items.Count), targetItems = new List<TransferItem>(items.Count),
-                changeItems = new List<TransferItem>(items.Count);
-            foreach (var it in items)
+            string search;
+            bool empty;
+            if (it.IsTarget)
             {
-                if (it.Visible && it.Enabled)
-                {
-                    if (it.IsTarget) targetItems.Add(it);
-                    else if (it.selected)
-                    {
-                        changeItems.Add(it);
-                        targetItems.Add(it);
-                        it.selected = false;
-                        it.IsTarget = true;
-                    }
-                    else sourceItems.Add(it);
-                }
+                search = targetSearch;
+                empty = et;
             }
-            if (changeItems.Count > 0)
+            else
             {
-                if (ChangeToBottom)
-                {
-                    pause = true;
-                    foreach (var it in changeItems) items.Remove(it);
-                    items.AddRange(changeItems);
-                    pause = false;
-                }
-                ApplyFilter();
-                OnTransferChanged(sourceItems, targetItems);
+                search = sourceSearch;
+                empty = es;
             }
+            bool selfMatch = empty || MatchSearch(it, search);
+            bool childMatch = false;
+            if (it.subItems != null)
+            {
+                foreach (var sub in it.subItems)
+                    if (FilterItem(sub, sourceSearch, targetSearch, es, et, ref check_source, ref check_target)) childMatch = true;
+            }
+            bool vis = selfMatch || childMatch;
+            it.SetVisible(vis);
+            it.forceExpand = !empty && childMatch;
+            if (vis && it.Enabled && it.selected)
+            {
+                if (it.IsTarget) check_target++;
+                else check_source++;
+            }
+            return vis;
+        }
+
+        bool MatchSearch(TransferItem it, string search)
+        {
+            var pinyin = it.Text;
+            if (pinyin == null) return false;
+            if (it.PY == null)
+            {
+                it.PY = new string[] {
+                    pinyin.ToLower(),
+                    Pinyin.GetPinyin(pinyin).ToLower(),
+                    Pinyin.GetInitials(pinyin).ToLower()
+                };
+            }
+            return Helper.SearchContains(search, pinyin, it.PY, out _) > 0;
         }
 
         bool pause = false;
+        private void MoveSelectedItemsToRight() => MoveSelected(false);
         private void MoveSelectedItemsToLeft()
         {
-            if (items == null || OneWay) return;
-            List<TransferItem> sourceItems = new List<TransferItem>(items.Count), targetItems = new List<TransferItem>(items.Count),
-                changeItems = new List<TransferItem>(items.Count);
+            if (OneWay) return;
+            MoveSelected(true);
+        }
+
+        void MoveSelected(bool fromTarget)
+        {
+            if (items == null) return;
             sourceSelectAll = targetSelectAll = CheckState.Unchecked;
-            foreach (var it in items)
+            var changed = new List<KeyValuePair<TransferItemCollection, TransferItem>>();
+            MoveSelectedRecursive(items, fromTarget, !fromTarget, changed);
+            if (changed.Count == 0) return;
+            if (ChangeToBottom)
             {
-                if (it.Visible && it.Enabled)
+                pause = true;
+                foreach (var pair in changed)
                 {
-                    if (it.IsTarget)
+                    var coll = pair.Key;
+                    var item = pair.Value;
+                    if (coll.Contains(item))
                     {
-                        if (it.selected)
-                        {
-                            changeItems.Add(it);
-                            sourceItems.Add(it);
-                            it.selected = false;
-                            it.IsTarget = false;
-                        }
-                        else targetItems.Add(it);
+                        coll.Remove(item);
+                        coll.Add(item);
                     }
-                    else sourceItems.Add(it);
                 }
+                pause = false;
             }
-            if (changeItems.Count > 0)
+            if (CheckStrictly) RecalculateCheckStates(items);
+            var sourceItems = GetPanelItems(false);
+            var targetItems = GetPanelItems(true);
+            ApplyFilter();
+            OnTransferChanged(sourceItems, targetItems);
+        }
+
+        void MoveSelectedRecursive(TransferItemCollection? coll, bool fromTarget, bool toTarget, List<KeyValuePair<TransferItemCollection, TransferItem>> changed)
+        {
+            if (coll == null) return;
+            foreach (var it in coll.ToArray())
             {
-                if (ChangeToBottom)
+                if (!it.Visible) continue;
+                if (it.IsTarget == fromTarget)
                 {
-                    pause = true;
-                    foreach (var it in changeItems) items.Remove(it);
-                    items.AddRange(changeItems);
-                    pause = false;
+                    if (it.Enabled && it.selected)
+                    {
+                        changed.Add(new KeyValuePair<TransferItemCollection, TransferItem>(coll, it));
+                        SetTargetRecursive(it, toTarget);
+                    }
+                    else MoveSelectedRecursive(it.subItems, fromTarget, toTarget, changed);
                 }
-                ApplyFilter();
-                OnTransferChanged(sourceItems, targetItems);
+                else MoveSelectedRecursive(it.subItems, fromTarget, toTarget, changed);
+            }
+        }
+
+        void SetTargetRecursive(TransferItem item, bool value)
+        {
+            item.IsTarget = value;
+            item.SetCheckStateDirect(CheckState.Unchecked);
+            if (item.subItems != null)
+            {
+                foreach (var sub in item.subItems) SetTargetRecursive(sub, value);
             }
         }
 
@@ -1517,34 +1679,46 @@ namespace AntdUI
         /// 获取源列表项
         /// </summary>
         /// <returns>源列表项</returns>
-        public List<TransferItem> GetSourceItems()
-        {
-            if (items == null) return new List<TransferItem>(0);
-            var sourceItems = new List<TransferItem>(items.Count);
-            foreach (var it in items)
-            {
-                if (it.Visible && it.Enabled)
-                {
-                    if (it.IsTarget) continue;
-                    sourceItems.Add(it);
-                }
-            }
-            return sourceItems;
-        }
+        public List<TransferItem> GetSourceItems() => GetPanelItems(false);
 
         /// <summary>
         /// 获取目标列表项
         /// </summary>
         /// <returns>目标列表项</returns>
-        public List<TransferItem> GetTargetItems()
+        public List<TransferItem> GetTargetItems() => GetPanelItems(true);
+
+        List<TransferItem> GetPanelItems(bool isTarget)
         {
-            if (items == null) return new List<TransferItem>(0);
-            var targetItems = new List<TransferItem>(items.Count);
-            foreach (var it in items)
+            var list = new List<TransferItem>();
+            if (items == null) return list;
+            CollectPanelItems(items, isTarget, list);
+            return list;
+        }
+        void CollectPanelItems(TransferItemCollection? coll, bool isTarget, List<TransferItem> list)
+        {
+            if (coll == null) return;
+            foreach (var it in coll)
             {
-                if (it.Visible && it.Enabled && it.IsTarget) targetItems.Add(it);
+                if (!it.Visible) continue;
+                if (it.Enabled && it.IsTarget == isTarget) list.Add(it);
+                CollectPanelItems(it.subItems, isTarget, list);
             }
-            return targetItems;
+        }
+
+        List<TransferItem> GetAllItems()
+        {
+            var list = new List<TransferItem>();
+            CollectAllItems(items, list);
+            return list;
+        }
+        void CollectAllItems(TransferItemCollection? coll, List<TransferItem> list)
+        {
+            if (coll == null) return;
+            foreach (var it in coll)
+            {
+                list.Add(it);
+                CollectAllItems(it.subItems, list);
+            }
         }
 
         /// <summary>
@@ -1589,23 +1763,7 @@ namespace AntdUI
         public void SetTargetItems(IEnumerable<TransferItem> targetItems)
         {
             if (items == null) return;
-            pause = true;
-            foreach (var it in items) it.IsTarget = false;
-            var targetList = new List<TransferItem>();
-            foreach (var targetItem in targetItems)
-            {
-                if (items.Contains(targetItem))
-                {
-                    targetItem.IsTarget = true;
-                    targetList.Add(targetItem);
-                }
-            }
-            var sourceItems = items.Where(it => !it.IsTarget).ToList();
-            items.Dispose();
-            foreach (var it in sourceItems) items.Add(it);
-            foreach (var it in targetList) items.Add(it);
-            pause = false;
-            ApplyFilter();
+            ApplyTargets(targetItems);
         }
 
         /// <summary>
@@ -1615,24 +1773,14 @@ namespace AntdUI
         public void SetTargetItemsById(IEnumerable<string> targetIds)
         {
             if (items == null) return;
-            pause = true;
-            foreach (var it in items) it.IsTarget = false;
-            var targetList = new List<TransferItem>();
+            var all = GetAllItems();
+            var targets = new List<TransferItem>();
             foreach (var targetId in targetIds)
             {
-                var item = items.FirstOrDefault(it => it.ID == targetId);
-                if (item != null)
-                {
-                    item.IsTarget = true;
-                    targetList.Add(item);
-                }
+                var item = all.FirstOrDefault(it => it.ID == targetId);
+                if (item != null) targets.Add(item);
             }
-            var sourceItems = items.Where(it => !it.IsTarget).ToList();
-            items.Dispose();
-            foreach (var it in sourceItems) items.Add(it);
-            foreach (var it in targetList) items.Add(it);
-            pause = false;
-            ApplyFilter();
+            ApplyTargets(targets);
         }
 
         /// <summary>
@@ -1642,22 +1790,39 @@ namespace AntdUI
         public void SetTargetItemsByValue(IEnumerable<object> targetValues)
         {
             if (items == null) return;
-            pause = true;
-            foreach (var it in items) it.IsTarget = false;
-            var targetList = new List<TransferItem>();
+            var all = GetAllItems();
+            var targets = new List<TransferItem>();
             foreach (var targetValue in targetValues)
             {
-                var item = items.FirstOrDefault(it => Equals(it.Value, targetValue));
-                if (item != null)
+                var item = all.FirstOrDefault(it => Equals(it.Value, targetValue));
+                if (item != null) targets.Add(item);
+            }
+            ApplyTargets(targets);
+        }
+
+        void ApplyTargets(IEnumerable<TransferItem> targetItems)
+        {
+            if (items == null) return;
+            pause = true;
+            var all = GetAllItems();
+            var lookup = new HashSet<TransferItem>(all);
+            foreach (var it in all) it.IsTarget = false;
+            var targetList = new List<TransferItem>();
+            foreach (var targetItem in targetItems)
+            {
+                if (lookup.Contains(targetItem))
                 {
-                    item.IsTarget = true;
-                    targetList.Add(item);
+                    targetItem.IsTarget = true;
+                    if (!targetList.Contains(targetItem)) targetList.Add(targetItem);
                 }
             }
-            var sourceItems = items.Where(it => !it.IsTarget).ToList();
+            var sourceItems = new List<TransferItem>();
+            foreach (var root in items) if (!root.IsTarget) sourceItems.Add(root);
+            var targetRoots = new List<TransferItem>();
+            foreach (var targetItem in targetList) if (items.Contains(targetItem)) targetRoots.Add(targetItem);
             items.Dispose();
             foreach (var it in sourceItems) items.Add(it);
-            foreach (var it in targetList) items.Add(it);
+            foreach (var it in targetRoots) items.Add(it);
             pause = false;
             ApplyFilter();
         }
@@ -1696,6 +1861,10 @@ namespace AntdUI
         {
             BindData(it);
         }
+        public TransferItemCollection(TransferItem it)
+        {
+            BindData(it);
+        }
 
         internal TransferItemCollection BindData(Transfer it)
         {
@@ -1705,6 +1874,31 @@ namespace AntdUI
                 else it.Invalidate();
             };
             return this;
+        }
+
+        internal TransferItemCollection BindData(TransferItem it)
+        {
+            action = render =>
+            {
+                if (it.PARENT == null) return;
+                if (it.subItems != null)
+                {
+                    foreach (var item in it.subItems) BindChildren(item, it.PARENT, it);
+                }
+                if (render) it.PARENT.LoadLayout(true);
+                else it.PARENT.Invalidate();
+            };
+            return this;
+        }
+
+        static void BindChildren(TransferItem item, Transfer parent, TransferItem parentItem)
+        {
+            item.PARENT = parent;
+            item.ParentItem = parentItem;
+            if (item.subItems != null)
+            {
+                foreach (var sub in item.subItems) BindChildren(sub, parent, item);
+            }
         }
     }
 
@@ -1786,10 +1980,34 @@ namespace AntdUI
             get => selected;
             set
             {
-                if (selected == value) return;
+                var state = value ? CheckState.Checked : CheckState.Unchecked;
+                if (selected == value && checkState == state) return;
                 selected = value;
+                checkState = state;
                 PARENT?.Invalidate();
             }
+        }
+
+        internal CheckState checkState = CheckState.Unchecked;
+        /// <summary>
+        /// 选中状态
+        /// </summary>
+        [Description("选中状态"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(CheckState.Unchecked)]
+        public CheckState CheckState
+        {
+            get => checkState;
+            set
+            {
+                if (checkState == value) return;
+                checkState = value;
+                selected = value == CheckState.Checked;
+                PARENT?.Invalidate();
+            }
+        }
+        internal void SetCheckStateDirect(CheckState value)
+        {
+            checkState = value;
+            selected = value == CheckState.Checked;
         }
 
         #region 悬浮态
@@ -1854,6 +2072,54 @@ namespace AntdUI
 
         public object? Tag { get; set; }
 
+        internal TransferItemCollection? subItems;
+        /// <summary>
+        /// 子集合
+        /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
+        [Description("子集合"), Category(nameof(CategoryAttribute.Appearance))]
+        public TransferItemCollection Sub
+        {
+            get
+            {
+                subItems ??= new TransferItemCollection(this);
+                return subItems;
+            }
+            set => subItems = value.BindData(this);
+        }
+
+        bool expand = false;
+        /// <summary>
+        /// 展开
+        /// </summary>
+        [Description("展开"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
+        public bool Expand
+        {
+            get => expand;
+            set
+            {
+                if (expand == value) return;
+                expand = value;
+                PARENT?.LoadLayout(true);
+            }
+        }
+        internal bool forceExpand { get; set; }
+        /// <summary>
+        /// 是否可以展开
+        /// </summary>
+        [Description("是否可以展开"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
+        public bool CanExpand => visible && subItems != null && subItems.Count > 0;
+
+        /// <summary>
+        /// 层级深度
+        /// </summary>
+        public int Depth { get; internal set; }
+
+        /// <summary>
+        /// 父节点
+        /// </summary>
+        public TransferItem? ParentItem { get; internal set; }
+
         #region 内部
 
         internal bool show { get; set; }
@@ -1861,6 +2127,7 @@ namespace AntdUI
         internal Rectangle rect { get; set; }
         internal Rectangle rect_text { get; set; }
         internal Rectangle rect_check { get; set; }
+        internal Rectangle rect_arrow { get; set; }
 
         #endregion
 
@@ -1899,7 +2166,43 @@ namespace AntdUI
 
         public TransferItem SetSelected(bool value = true)
         {
-            selected = value;
+            SetCheckStateDirect(value ? CheckState.Checked : CheckState.Unchecked);
+            return this;
+        }
+
+        public TransferItem SetChecked(bool value = true)
+        {
+            SetCheckStateDirect(value ? CheckState.Checked : CheckState.Unchecked);
+            return this;
+        }
+
+        public TransferItem SetChecked(CheckState value)
+        {
+            SetCheckStateDirect(value);
+            return this;
+        }
+
+        public TransferItem SetExpand(bool value = true)
+        {
+            expand = value;
+            return this;
+        }
+
+        public TransferItem SetSub(TransferItem value)
+        {
+            Sub.Add(value);
+            return this;
+        }
+
+        public TransferItem SetSub(params TransferItem[] value)
+        {
+            Sub.AddRange(value);
+            return this;
+        }
+
+        public TransferItem SetSub(IList<TransferItem> value)
+        {
+            Sub.AddRange(value);
             return this;
         }
 
