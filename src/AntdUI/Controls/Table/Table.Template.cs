@@ -1083,70 +1083,119 @@ namespace AntdUI
 
             #region 布局
 
-            Rectangle rect_icon, rect_text;
-            private int GetIconSize(int height, int gap)
-            {
-                if (value == null) return 0;
-                bool emptyIcon = COLUMN.CellType == SelectCellType.Text || (value.Icon == null && value.IconSvg == null);
-                if (emptyIcon) return 0;
+            Rectangle rect_icon, rect_text, rect_arrow;
 
-                return COLUMN.IconMaxSize ?? (int)((height - gap) * (value.IconRatio ?? 0.75f));
+            /// <summary>
+            /// 图标尺寸（对齐 Input：read_height * IconRatio）
+            /// </summary>
+            int GetIconSize(int fontHeight)
+            {
+                if (value == null || COLUMN.CellType == SelectCellType.Text) return 0;
+                if (value.Icon == null && value.IconSvg == null) return 0;
+                return (int)(fontHeight * COLUMN.IconRatio);
             }
+            /// <summary>
+            /// 下拉箭头尺寸（对齐 Input rect_r：read_height * IconRatio）
+            /// </summary>
+            int GetArrowSize(int fontHeight) => COLUMN.ShowArrow ? (int)(fontHeight * COLUMN.IconRatio) : 0;
+
             public override void SetSize(Canvas g, Font font, Size font_size, Rectangle _rect, int ox, TableGaps gap)
             {
                 if (value == null) return;//有机会未获取到有效标识
 
                 RECT = _rect;
                 RECT_REAL = new Rectangle(_rect.X + gap.x + ox, _rect.Y + gap.y, _rect.Width - gap.x2, _rect.Height - gap.y2);
+                rect_icon = rect_text = rect_arrow = Rectangle.Empty;
+                if (RECT_REAL.Width <= 0 || RECT_REAL.Height <= 0) return;
 
-                bool emptyIcon = COLUMN.CellType == SelectCellType.Text || (value.Icon == null && value.IconSvg == null);
-                if (emptyIcon) rect_text = RECT_REAL;
-                else
+                // RECT_REAL 已内缩 gap.x 作为左右边距，内容直接在 RECT_REAL 内按 ColumnAlign 布局
+                // 图标与文本、文本与箭头间距 = 字体高度 * IconGap
+                int fontHeight = font_size.Height, sp = (int)(fontHeight * COLUMN.IconGap);
+                int iconSize = GetIconSize(fontHeight), arrowSize = GetArrowSize(fontHeight);
+
+                int textLeft = RECT_REAL.X;
+                int textRight = RECT_REAL.Right;
+
+                if (arrowSize > 0)
                 {
-                    bool emptyText = COLUMN.CellType == SelectCellType.Icon || string.IsNullOrEmpty(value.Text);
-                    int gapIcon = gap.x / 2;
-                    int wh = GetIconSize(_rect.Height, gap.x);
-                    rect_icon = new Rectangle(_rect.X + (emptyText ? (_rect.Width - wh) / 2 : gap.x), _rect.Y + (_rect.Height - wh) / 2, wh, wh);
-                    if (COLUMN.CellType != SelectCellType.Text) rect_text = new Rectangle(rect_icon.X + gapIcon + wh, rect_icon.Y, RECT_REAL.Width - rect_icon.Width + gapIcon, rect_icon.Height);
+                    rect_arrow = new Rectangle(RECT_REAL.Right - arrowSize, RECT_REAL.Y + (RECT_REAL.Height - arrowSize) / 2, arrowSize, arrowSize);
+                    textRight = rect_arrow.X - sp;
                 }
+
+                bool showText = COLUMN.CellType != SelectCellType.Icon && !string.IsNullOrEmpty(value.Text);
+                if (iconSize > 0)
+                {
+                    int iconY = RECT_REAL.Y + (RECT_REAL.Height - iconSize) / 2;
+                    if (showText) rect_icon = new Rectangle(RECT_REAL.X, iconY, iconSize, iconSize);
+                    else
+                    {
+                        // 仅图标：按 ColumnAlign 对齐（Left 贴 RECT_REAL.X，Center 居中于箭头前区域，Right 靠右）
+                        int availWidth = Math.Max(iconSize, textRight - textLeft), iconX;
+                        switch (COLUMN.Align)
+                        {
+                            case ColumnAlign.Center:
+                                iconX = textLeft + (availWidth - iconSize) / 2;
+                                break;
+                            case ColumnAlign.Right:
+                                iconX = textRight - iconSize;
+                                break;
+                            default:
+                                iconX = textLeft;
+                                break;
+                        }
+                        if (iconX < textLeft) iconX = textLeft;
+                        rect_icon = new Rectangle(iconX, iconY, iconSize, iconSize);
+                    }
+                    if (showText) textLeft = rect_icon.Right + sp;
+                }
+
+                if (showText) rect_text = new Rectangle(textLeft, RECT_REAL.Y, Math.Max(0, textRight - textLeft), RECT_REAL.Height);
             }
 
             public override Size GetSize(Canvas g, Font font, Size font_size, int width, TableGaps gap)
             {
-                if (value == null || string.IsNullOrEmpty(value.Text)) return RECT.Size;
+                if (value == null) return RECT.Size;
+                int fontHeight = font_size.Height;
                 int gap2 = gap.x2;
-                if (value.Icon != null || value.IconSvg != null) gap2 += (RECT.Height - gap.x);//图标间隙
+                int sp = (int)(fontHeight * COLUMN.IconGap), iconSize = GetIconSize(fontHeight), arrowSize = GetArrowSize(fontHeight);
+                bool showIcon = iconSize > 0, showText = COLUMN.CellType != SelectCellType.Icon && !string.IsNullOrEmpty(value.Text);
+                // 宽度只计 gap.x2 + 实际显示的内容（图标/文本/箭头及它们之间的 IconGap 间距）
+                int contentExtra = showIcon ? iconSize : 0;
+                if (showIcon && showText) contentExtra += sp;
+                if (arrowSize > 0) contentExtra += ((showIcon || showText) ? sp : 0) + arrowSize;
+                int fullExtra = gap2 + contentExtra;
+                if (!showText)
+                {
+                    MinWidth = contentExtra;
+                    return new Size(fullExtra, fontHeight);
+                }
                 if (COLUMN.LineBreak)
                 {
                     if (COLUMN.Width != null)
                     {
                         if (PARENT.tmpcol_width.TryGetValue(INDEX, out int w))
                         {
-                            int gapIcon2 = gap.x * 2;
-                            int wh = GetIconSize(RECT.Height, gap.x);
                             var size2 = g.MeasureText(value.Text, font, w - gap2);
-                            MinWidth = size2.Width + wh;
-                            return new Size(size2.Width + wh + gap2 + gapIcon2, size2.Height);
+                            MinWidth = size2.Width + contentExtra;
+                            return new Size(size2.Width + fullExtra, size2.Height);
                         }
                         else if (COLUMN.Width.EndsWith("%") && float.TryParse(COLUMN.Width.TrimEnd('%'), out var f))
                         {
                             var size2 = g.MeasureText(value.Text, font, (int)Math.Ceiling(width * (f / 100F)) - gap2);
-                            MinWidth = size2.Width;
-                            return new Size(size2.Width + gap2, size2.Height);
+                            MinWidth = size2.Width + contentExtra;
+                            return new Size(size2.Width + fullExtra, size2.Height);
                         }
                         else if (int.TryParse(COLUMN.Width, out var i))
                         {
                             var size2 = g.MeasureText(value.Text, font, (int)Math.Ceiling(i * g.Dpi) - gap2);
-                            MinWidth = size2.Width;
-                            return new Size(size2.Width + gap2, size2.Height);
+                            MinWidth = size2.Width + contentExtra;
+                            return new Size(size2.Width + fullExtra, size2.Height);
                         }
                     }
                 }
                 var size = g.MeasureText(value.Text, font);
-                int gapIcon = gap.x * 2;
-                int iconSize = GetIconSize(PARENT.RowHeight ?? size.Height * 2, gap.x);
-                MinWidth = size.Width + iconSize;
-                return new Size(size.Width + iconSize + gap2 + gapIcon, size.Height);
+                MinWidth = size.Width + contentExtra;
+                return new Size(size.Width + fullExtra, size.Height);
             }
 
             #endregion
@@ -1157,10 +1206,21 @@ namespace AntdUI
             {
                 if (value == null) return;
                 var color = value.TagFore ?? PARENT.ForeColor ?? Colour.Text.Get(colorScheme, nameof(AntdUI.Select), PARENT.Name);
-                if (value.IconSvg != null) g.Svg(value.IconSvg, rect_icon, color);
-                else if (value.Icon != null) g.Image(value.Icon, rect_icon);
+                if (rect_icon != Rectangle.Empty)
+                {
+                    if (value.IconSvg != null) g.Svg(value.IconSvg, rect_icon, color);
+                    else if (value.Icon != null) g.Image(value.Icon, rect_icon);
+                }
 
-                if (COLUMN.CellType != SelectCellType.Icon && rect_text != Rectangle.Empty) g.DrawText(value.Text, font, color, rect_text, FormatFlags.Center | FormatFlags.NoWrap);
+                if (COLUMN.CellType != SelectCellType.Icon && rect_text != Rectangle.Empty) g.DrawText(value.Text, font, color, rect_text, StringFormat(COLUMN));
+                if (rect_arrow != Rectangle.Empty)
+                {
+                    using (var pen = new Pen(Colour.TextQuaternary.Get(colorScheme, nameof(AntdUI.Select), PARENT.Name), 2F))
+                    {
+                        pen.StartCap = pen.EndCap = LineCap.Round;
+                        g.DrawLines(pen, rect_arrow.TriangleLinesVertical(-1F));
+                    }
+                }
             }
 
             #endregion

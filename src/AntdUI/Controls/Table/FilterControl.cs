@@ -70,7 +70,6 @@ namespace AntdUI
                 edit.Margin = new Padding(0);
                 edit.PlaceholderText = Localization.Get("Filter", "筛选");
                 edit.Dock = DockStyle.Fill;
-                edit.AutoPrefixSvg = true;
                 tablePanel.Controls.Add(edit, 1, 0);
                 foreach (SelectItem item in selectCondition.Items)
                 {

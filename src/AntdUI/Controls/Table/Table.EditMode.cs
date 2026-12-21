@@ -634,17 +634,11 @@ namespace AntdUI
             {
                 var edit = CreateInputBySelect(columnSelect);
                 edit.Multiline = multiline;
-                edit.IconRatio = 1f;
                 edit.ReadOnly = column.ReadOnly;
                 edit.Bounds = rect;
-                if (value is SelectItem select)
-                {
-                    edit.Text = select.Text;
-                    edit.SelectedValue = select.Tag;
-                    edit.ShowIcon = select.Icon != null || select.IconSvg != null;
-                }
+                if (value is SelectItem select) edit.SelectedValue = select.Tag;
+                else edit.SelectedValue = value;
                 input = edit;
-                edit.SelectedValue = value;
             }
             else if (value is CellText text)
             {
@@ -688,7 +682,16 @@ namespace AntdUI
             var edit = new Select
             {
                 AcceptsEscape = true,
-                List = true
+                AutoPrefixSvg = true,
+                IconGap = column.IconGap,
+                IconRatio = column.IconRatio,
+                List = column.List,
+                Placement = column.Placement,
+                ListAutoWidth = column.ListAutoWidth,
+                DropDownRadius = column.DropDownRadius,
+                DropDownArrow = column.DropDownArrow,
+                DropDownPadding = column.DropDownPadding,
+                DropDownTextAlign = column.DropDownTextAlign
             };
             if (column.MaxCount.HasValue) edit.MaxCount = column.MaxCount.Value;
             edit.Items.AddRange(column.Items.ToArray());

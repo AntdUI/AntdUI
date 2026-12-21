@@ -479,7 +479,7 @@ namespace AntdUI
         }
 
         Size? sizeNormal;
-        
+
 #if NET6_0_OR_GREATER
         /// <summary>
         /// 这些系统版本在窗体从最小化还原时 SetBoundsCore 会导致窗体 Size 增大（Win8.1及以下、Win10 22H2及以下、WinServer 2022 21H2）
