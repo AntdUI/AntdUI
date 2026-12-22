@@ -11,6 +11,7 @@ using System.Drawing;
 using System.Drawing.Design;
 using System.Drawing.Drawing2D;
 using System.Globalization;
+using System.Windows.Forms;
 
 namespace AntdUI
 {
@@ -23,6 +24,11 @@ namespace AntdUI
     [DefaultProperty("Items")]
     public class Descriptions : IControl, IEventListener, IAutoSizeControl
     {
+        public Descriptions()
+        {
+            ScrollBar = new ScrollBar(this);
+        }
+
         #region 属性
 
         Color? back;
@@ -315,6 +321,7 @@ namespace AntdUI
                 if (column == value) return;
                 if (value < 1) value = 1;
                 column = value;
+                ResetSizeCache();
                 ChangeList(true);
                 OnPropertyChanged(nameof(Column));
             }
@@ -332,6 +339,7 @@ namespace AntdUI
             {
                 if (columnWidth == value) return;
                 columnWidth = value;
+                ResetSizeCache();
                 ChangeList(true);
                 OnPropertyChanged(nameof(ColumnWidth));
             }
@@ -369,6 +377,7 @@ namespace AntdUI
                 if (labelWidth == value) return;
                 if (value < 0) value = 0;
                 labelWidth = value;
+                ResetSizeCache();
                 ChangeList(true);
                 OnPropertyChanged(nameof(LabelWidth));
             }
@@ -426,6 +435,7 @@ namespace AntdUI
             {
                 if (itemLayout == value) return;
                 itemLayout = value;
+                ResetSizeCache();
                 ChangeList(true);
                 OnPropertyChanged(nameof(ItemLayout));
             }
@@ -443,6 +453,7 @@ namespace AntdUI
             {
                 if (sizeMode == value) return;
                 sizeMode = value;
+                ResetSizeCache();
                 ChangeList(true);
                 OnPropertyChanged(nameof(SizeMode));
             }
@@ -653,6 +664,63 @@ namespace AntdUI
 
         #endregion
 
+        #region 交互
+
+        bool? enabledDragging;
+        /// <summary>
+        /// 启用项拖拽排序
+        /// </summary>
+        [Description("启用项拖拽排序"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(null)]
+        public bool? EnabledDragging
+        {
+            get => enabledDragging;
+            set
+            {
+                if (enabledDragging == value) return;
+                enabledDragging = value;
+                if (value != true)
+                {
+                    pendingDrag = false;
+                    dragging = false;
+                    dragItem = null;
+                    dragTarget = null;
+                    dragSource = null;
+                }
+                Invalidate();
+                OnPropertyChanged(nameof(EnabledDragging));
+            }
+        }
+
+        bool? enabledResizing;
+        /// <summary>
+        /// 启用运行时的行高/列宽调整
+        /// </summary>
+        [Description("启用运行时的行高/列宽调整"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(null)]
+        public bool? EnabledResizing
+        {
+            get => enabledResizing;
+            set
+            {
+                if (enabledResizing == value) return;
+                enabledResizing = value;
+                if (value != true) hoverColumn = hoverRow = -1;
+                Invalidate();
+                OnPropertyChanged(nameof(EnabledResizing));
+            }
+        }
+
+        #endregion
+
+        #region 滚动
+
+        /// <summary>
+        /// 纵向滚动条
+        /// </summary>
+        [Browsable(false)]
+        public ScrollBar ScrollBar;
+
+        #endregion
+
         #region 隐藏
 
         [Browsable(false)]
@@ -666,6 +734,22 @@ namespace AntdUI
         #region 布局
 
         DescriptionLayout layout = new DescriptionLayout();
+
+        /// <summary>
+        /// 运行时列宽（拖动列边框后记录）
+        /// </summary>
+        readonly List<float> userColumnWidths = new List<float>();
+
+        /// <summary>
+        /// 运行时行高（拖动行边框后记录）
+        /// </summary>
+        readonly List<int> userRowHeights = new List<int>();
+
+        void ResetSizeCache()
+        {
+            userColumnWidths.Clear();
+            userRowHeights.Clear();
+        }
 
         bool CanLayout(out bool canPrint)
         {
@@ -692,8 +776,11 @@ namespace AntdUI
                 if (rect.Width > 0)
                 {
                     var tmp = new DescriptionLayout();
-                    this.GDI(g => LayoutCore(g, rect, tmp));
+                    var size = this.GDI(g => LayoutCore(g, rect, tmp));
                     layout = tmp;
+                    hoverCell = null;
+                    hoverCopy = hoverEdit = false;
+                    ScrollBar.SetVrSize(rect.Y + size.Height, ClientRectangle.DeflateRect(Padding));
                 }
             }
             if (print && canPrint) Invalidate();
@@ -739,6 +826,16 @@ namespace AntdUI
             int gap = (int)Math.Round((vertical ? 6F : 8F) * dpi * sfactor);
             int line_h = LineHeight = g.MeasureString(Config.NullText, Font).Height;
             int badge_reserve = line_h;
+            int icon_size = IconSizeValue(line_h);
+            int icon_gap = (int)Math.Round(4F * dpi);
+
+            result.Vertical = vertical;
+            result.PadH = pad_h;
+            result.PadV = pad_v;
+            result.Gap = gap;
+            result.LineHeight = line_h;
+            result.IconSize = icon_size;
+            result.IconGap = icon_gap;
 
             #region 标题
 
@@ -882,6 +979,30 @@ namespace AntdUI
                     if (widths[column_max - 1] + diff > 0) widths[column_max - 1] += diff;
                 }
             }
+            if (!unlimited && rect.Width > 0)
+            {
+                //应用运行时拖动的列宽
+                if (userColumnWidths.Count != column_max) userColumnWidths.Clear();
+                if (userColumnWidths.Count == column_max)
+                {
+                    float total = 0;
+                    for (int i = 0; i < column_max; i++) total += userColumnWidths[i];
+                    if (total > 0)
+                    {
+                        int sum = 0;
+                        for (int i = 0; i < column_max; i++)
+                        {
+                            int wi = (int)Math.Round(userColumnWidths[i] / total * rect.Width);
+                            if (wi < 1) wi = 1;
+                            widths[i] = wi;
+                            sum += wi;
+                        }
+                        int diff = rect.Width - sum;
+                        if (diff != 0 && widths[column_max - 1] + diff > 0) widths[column_max - 1] += diff;
+                    }
+                }
+            }
+            result.ColumnWidths = widths;
 
             #endregion
 
@@ -925,8 +1046,10 @@ namespace AntdUI
             #region 计算矩形
 
             int y = use_y, right = rect.X;
-            foreach (var row in rows)
+            if (userRowHeights.Count > rows.Count) userRowHeights.RemoveRange(rows.Count, userRowHeights.Count - rows.Count);
+            for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
             {
+                var row = rows[rowIndex];
                 int row_h = 0;
                 foreach (var it in row.Items)
                 {
@@ -978,6 +1101,9 @@ namespace AntdUI
                     }
                     row.Cells.Add(cell);
                 }
+                int base_h = row_h;
+                int user_h = rowIndex < userRowHeights.Count ? userRowHeights[rowIndex] : 0;
+                if (user_h > 0) row_h = user_h;
                 if (!vertical)
                 {
                     //水平布局：标签与内容左右并排，整行等高
@@ -997,6 +1123,28 @@ namespace AntdUI
                         cell.RectContent = c_content;
                         cell.RectDot = DotRect(cell.Item, line_h, cell.RectContent);
                     }
+                }
+                else if (row_h != base_h)
+                {
+                    //垂直布局：撑高/压缩内容区域
+                    int extra = row_h - base_h;
+                    foreach (var cell in row.Cells)
+                    {
+                        var c_content_cell = cell.CellContent;
+                        c_content_cell.Height += extra;
+                        if (c_content_cell.Height < 0) c_content_cell.Height = 0;
+                        cell.CellContent = c_content_cell;
+                        var c_content = cell.RectContent;
+                        c_content.Height += extra;
+                        if (c_content.Height < 0) c_content.Height = 0;
+                        cell.RectContent = c_content;
+                    }
+                }
+                foreach (var cell in row.Cells)
+                {
+                    SetCellIcons(cell, icon_size, icon_gap, pad_h);
+                    //回写单元格区域，供外部读取/持久化
+                    cell.Item.Rect = CellRect(cell);
                 }
                 row.Rect = new Rectangle(rect.X, y, Sum(widths, 0, column_max), row_h);
                 if (row.Rect.Right > right) right = row.Rect.Right;
@@ -1034,6 +1182,33 @@ namespace AntdUI
             int sum = 0;
             for (int i = start; i < start + count && i >= 0 && i < arr.Length; i++) sum += arr[i];
             return sum;
+        }
+
+        static int IconSizeValue(int line_h)
+        {
+            int size = (int)Math.Round(line_h * .86F);
+            return size < 8 ? 8 : size;
+        }
+
+        void SetCellIcons(DescriptionCell cell, int size, int gap, int pad_h)
+        {
+            var it = cell.Item;
+            bool copy = it.EnabledTextCopy == true && it.ContentText.Length > 0;
+            bool edit = it.Editable == true;
+            if (!copy && !edit) return;
+            var area = cell.CellContent;
+            if (area.Width <= 0 || area.Height <= 0) return;
+            //顶部与右侧留白保持一致，并取一半间距
+            int space = (int)Math.Round(pad_h * .5F);
+            if (space < 2) space = 2;
+            int xr = area.Right - space;
+            int y = area.Y + space;
+            if (edit)
+            {
+                cell.RectEdit = new Rectangle(xr - size, y, size, size);
+                xr -= size + gap;
+            }
+            if (copy) cell.RectCopy = new Rectangle(xr - size, y, size, size);
         }
 
         int MeasureContent(Canvas g, DescriptionsItem it, int line_h, out int content_width, int avail)
@@ -1094,6 +1269,7 @@ namespace AntdUI
             var g = e.Canvas;
             bool enabled = Enabled;
             float dpi = Dpi, bor_w = borderWidth * dpi;
+            g.TranslateTransform(0, -ScrollBar.Value);
 
             #region 标题
 
@@ -1225,25 +1401,694 @@ namespace AntdUI
                             g.DrawText(it.LabelText, Font, brush, cell.RectLabel, labelAl | WrapFlags());
                         }
                     }
-                    if (!string.IsNullOrEmpty(it.ContentText) && cell.RectContent.Width > 0)
+                    var rect_text = cell.RectContent;
+                    if (!string.IsNullOrEmpty(it.ContentText) && rect_text.Width > 0)
                     {
                         using (var brush = new SolidBrush(enabled ? ReadFore(it) : Colour.TextQuaternary.Get(ColorScheme, nameof(Descriptions), Name)))
                         {
-                            g.DrawText(it.ContentText, Font, brush, cell.RectContent, textAl | WrapFlags());
+                            g.DrawText(it.ContentText, Font, brush, rect_text, textAl | WrapFlags());
                         }
                     }
+                    if (enabled) PaintCellIcons(g, cell);
                 }
             }
 
             #endregion
 
+            #region 拖拽/调整指示
+
+            var color_primary = Style.Db.Primary;
+            DescriptionCell? span_cell = null;
+            if (resizeMode == TResizeMode.Span && spanItem != null)
+            {
+                foreach (var row in rows)
+                {
+                    foreach (var cell in row.Cells)
+                    {
+                        if (cell.Item == spanItem)
+                        {
+                            span_cell = cell;
+                            break;
+                        }
+                    }
+                    if (span_cell != null) break;
+                }
+            }
+            if (span_cell == null) span_cell = hoverSpanCell;
+            if (span_cell != null)
+            {
+                //Span 调整：加粗线只绘制在该单元格的高度范围内
+                var rect_span = CellRect(span_cell);
+                using (var pen = new Pen(color_primary, Math.Max(2F, bor_w * 2F)))
+                {
+                    g.DrawBorderLine(pen, rect_span.Right, rect_span.Top, rect_span.Right, rect_span.Bottom);
+                }
+            }
+            else if (hoverColumn >= 0 && layout.ColumnWidths.Length > 1 && layout.RectTable.Width > 0)
+            {
+                float lx = layout.RectTable.X + Sum(layout.ColumnWidths, 0, hoverColumn + 1);
+                using (var pen = new Pen(color_primary, Math.Max(2F, bor_w * 2F)))
+                {
+                    g.DrawBorderLine(pen, lx, layout.RectTable.Top, lx, layout.RectTable.Bottom);
+                }
+            }
+            if (hoverRow >= 0 && hoverRow < rows.Count)
+            {
+                var rect_row = rows[hoverRow].Rect;
+                using (var pen = new Pen(color_primary, Math.Max(2F, bor_w * 2F)))
+                {
+                    g.DrawBorderLine(pen, rect_row.X, rect_row.Bottom, rect_row.Right, rect_row.Bottom);
+                }
+            }
+            if (dragging && dragTarget != null)
+            {
+                var rect_target = CellRect(dragTarget);
+                g.Fill(Color.FromArgb(24, color_primary), rect_target);
+                using (var pen = new Pen(color_primary, Math.Max(1F, dpi)))
+                {
+                    g.Draw(pen, rect_target);
+                }
+            }
+            if (dragging && dragSource != null) PaintDragGhost(g, dragSource);
+
+            #endregion
+
+            g.ResetTransform();
+            ScrollBar.Paint(g, ColorScheme);
             base.OnDraw(e);
         }
+
+        void PaintCellIcons(Canvas g, DescriptionCell cell)
+        {
+            if (hoverCell != cell) return;
+            if (!cell.RectCopy.IsEmpty && SvgDb.Custom.TryGetValue("CopyOutlined", out var svgCopy)) PaintCellIcon(g, cell.RectCopy, svgCopy, hoverCopy);
+            if (!cell.RectEdit.IsEmpty)
+            {
+                string svgEdit = string.IsNullOrEmpty(cell.Item.IconSvgEdit) ? (SvgDb.Custom.TryGetValue("EditOutlined", out var svgDefault) ? svgDefault : string.Empty) : cell.Item.IconSvgEdit!;
+                PaintCellIcon(g, cell.RectEdit, svgEdit, hoverEdit);
+            }
+        }
+
+        void PaintCellIcon(Canvas g, Rectangle rect, string svg, bool hover)
+        {
+            if (string.IsNullOrEmpty(svg)) return;
+            g.Svg(svg, rect, hover ? Style.Db.Primary : Colour.TextTertiary.Get(ColorScheme, nameof(Descriptions), Name));
+        }
+
+        void PaintDragGhost(Canvas g, DescriptionCell cell)
+        {
+            var src = CellRect(cell);
+            if (src.Width <= 0 || src.Height <= 0) return;
+            //跟随鼠标指针，保持单元格 1:1 原始尺寸
+            var rect = new Rectangle(src.X + (dragX - downX), src.Y + (dragY - downY), src.Width, src.Height);
+            int dx = rect.X - src.X, dy = rect.Y - src.Y;
+
+            g.Fill(Color.FromArgb(200, Style.Db.BgBase), rect);
+            if (!layout.Vertical && cell.CellLabel.Width > 0)
+            {
+                var rect_label_bg = cell.CellLabel;
+                rect_label_bg.Offset(dx, dy);
+                //先与浮层底色混合，避免透明色被当作黑色导致标签背景过深
+                var color_label_bg = Style.Db.BgBase.BlendColors(labelBack ?? Colour.FillQuaternary.Get(ColorScheme, nameof(Descriptions), Name));
+                g.Fill(Color.FromArgb(200, color_label_bg), rect_label_bg);
+            }
+
+            var it = cell.Item;
+            if (!string.IsNullOrEmpty(it.LabelText))
+            {
+                var rect_label = cell.RectLabel;
+                rect_label.Offset(dx, dy);
+                using (var brush = new SolidBrush(Color.FromArgb(200, ReadLabelFore(it))))
+                {
+                    g.DrawText(it.LabelText, Font, brush, rect_label, labelAl | WrapFlags());
+                }
+            }
+            if (!string.IsNullOrEmpty(it.ContentText))
+            {
+                var rect_content = cell.RectContent;
+                rect_content.Offset(dx, dy);
+                if (rect_content.Width > 0)
+                {
+                    using (var brush = new SolidBrush(Color.FromArgb(200, ReadFore(it))))
+                    {
+                        g.DrawText(it.ContentText, Font, brush, rect_content, textAl | WrapFlags());
+                    }
+                }
+            }
+
+            using (var pen = new Pen(Color.FromArgb(210, Style.Db.Primary), Math.Max(1F, Dpi)))
+            {
+                g.Draw(pen, rect);
+            }
+        }
+
         void PaintTitleIcon(Canvas g, Rectangle rect, Color color)
         {
             if (titleIcon != null) g.Image(titleIcon, rect);
             else if (titleSvg != null) g.Svg(titleSvg, rect, color);
         }
+
+        #region 鼠标
+
+        int hoverColumn = -1, hoverRow = -1;
+        DescriptionCell? hoverCell;
+        DescriptionCell? hoverSpanCell;
+        bool hoverCopy, hoverEdit;
+
+        DescriptionCell? dragTarget;
+        DescriptionCell? dragSource;
+        DescriptionsItem? dragItem;
+        bool pendingDrag, dragging;
+        int downX, downY, dragX, dragY;
+
+        enum TResizeMode { None, Column, Row, Span }
+        TResizeMode resizeMode = TResizeMode.None;
+        int resizeIndex, resizeStartX, resizeStartY;
+        float[]? resizeStartWidths;
+        int[]? resizeStartRowHeights;
+        DescriptionsItem? spanItem;
+
+        DescriptionCell? pressedIconCell;
+        bool pressedCopy, pressedEdit;
+
+        static Rectangle CellRect(DescriptionCell cell) => Rectangle.Union(cell.CellLabel, cell.CellContent);
+
+        int MinColumnWidth => (int)Math.Round(32F * Dpi);
+
+        int MinRowHeight => LineHeight + (int)Math.Round(8F * Dpi);
+
+        void SetMouseCursor(Cursor cursor)
+        {
+            if (!ReferenceEquals(Cursor, cursor)) Cursor = cursor;
+        }
+
+        bool HitColumnBorder(int x, int y, out int index)
+        {
+            index = -1;
+            var widths = layout.ColumnWidths;
+            if (widths.Length < 2 || layout.Rows.Count == 0) return false;
+            int cy = y + ScrollBar.Value;
+            var table = layout.RectTable;
+            if (cy < table.Top || cy > table.Bottom) return false;
+            int hit = (int)Math.Max(3, Math.Round(3F * Dpi));
+            int cx = table.X;
+            for (int i = 0; i < widths.Length - 1; i++)
+            {
+                cx += widths[i];
+                if (Math.Abs(x - cx) <= hit)
+                {
+                    index = i;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        bool HitRowBorder(int x, int y, out int index)
+        {
+            index = -1;
+            int cy = y + ScrollBar.Value;
+            var rows = layout.Rows;
+            int hit = (int)Math.Max(3, Math.Round(3F * Dpi));
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var rect = rows[i].Rect;
+                if (Math.Abs(cy - rect.Bottom) <= hit && x >= rect.X && x <= rect.Right)
+                {
+                    index = i;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        DescriptionCell? HitContentCell(int x, int y)
+        {
+            int cy = y + ScrollBar.Value;
+            foreach (var row in layout.Rows)
+            {
+                foreach (var cell in row.Cells)
+                {
+                    var rect = cell.CellContent;
+                    if (rect.Width > 0 && rect.Height > 0 && rect.Contains(x, cy)) return cell;
+                }
+            }
+            return null;
+        }
+
+        DescriptionCell? HitAnyCell(int x, int y)
+        {
+            int cy = y + ScrollBar.Value;
+            foreach (var row in layout.Rows)
+            {
+                foreach (var cell in row.Cells)
+                {
+                    if (CellRect(cell).Contains(x, cy)) return cell;
+                }
+            }
+            return null;
+        }
+
+        bool HitCellRightBorder(int x, int y, out DescriptionCell? cell)
+        {
+            cell = null;
+            int cy = y + ScrollBar.Value;
+            int hit = (int)Math.Max(3, Math.Round(4F * Dpi));
+            foreach (var row in layout.Rows)
+            {
+                foreach (var it in row.Cells)
+                {
+                    var rect = CellRect(it);
+                    if (cy < rect.Top || cy > rect.Bottom) continue;
+                    if (Math.Abs(x - rect.Right) <= hit)
+                    {
+                        cell = it;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        void UpdateHover(int x, int y)
+        {
+            int cy = y + ScrollBar.Value;
+            int oldColumn = hoverColumn, oldRow = hoverRow;
+            DescriptionCell? oldCell = hoverCell;
+            bool oldCopy = hoverCopy, oldEdit = hoverEdit;
+
+            hoverColumn = hoverRow = -1;
+            hoverCell = null;
+            hoverSpanCell = null;
+            hoverCopy = hoverEdit = false;
+            Cursor cursor = DefaultCursor;
+
+            if (enabledResizing == true && (ModifierKeys & Keys.Control) == Keys.Control && HitCellRightBorder(x, y, out var cellSpan))
+            {
+                hoverSpanCell = cellSpan;
+                hoverColumn = cellSpan!.Item.ColStart + cellSpan.Item.ColSpan - 1;
+                cursor = Cursors.SizeWE;
+            }
+            else if (enabledResizing == true && HitColumnBorder(x, y, out int ci))
+            {
+                hoverColumn = ci;
+                cursor = Cursors.SizeWE;
+            }
+            else if (enabledResizing == true && HitRowBorder(x, y, out int ri))
+            {
+                hoverRow = ri;
+                cursor = Cursors.SizeNS;
+            }
+            else
+            {
+                var cell = HitContentCell(x, y);
+                if (cell != null)
+                {
+                    hoverCell = cell;
+                    if (!cell.RectCopy.IsEmpty && cell.RectCopy.Contains(x, cy))
+                    {
+                        hoverCopy = true;
+                        cursor = HandCursor;
+                    }
+                    else if (!cell.RectEdit.IsEmpty && cell.RectEdit.Contains(x, cy))
+                    {
+                        hoverEdit = true;
+                        cursor = HandCursor;
+                    }
+                }
+            }
+            SetMouseCursor(cursor);
+            if (oldColumn != hoverColumn || oldRow != hoverRow || oldCell != hoverCell || oldCopy != hoverCopy || oldEdit != hoverEdit) Invalidate();
+        }
+
+        float[] ToFloat(int[] arr)
+        {
+            var result = new float[arr.Length];
+            for (int i = 0; i < arr.Length; i++) result[i] = arr[i];
+            return result;
+        }
+
+        int[] RowHeights()
+        {
+            var rows = layout.Rows;
+            var result = new int[rows.Count];
+            for (int i = 0; i < result.Length; i++) result[i] = rows[i].Rect.Height;
+            return result;
+        }
+
+        void FreezeColumnWidths()
+        {
+            userColumnWidths.Clear();
+            foreach (var w in layout.ColumnWidths) userColumnWidths.Add(w);
+        }
+
+        void ApplyColumnDrag(int delta)
+        {
+            if (resizeStartWidths == null) return;
+            int index = resizeIndex;
+            if (index < 0 || index + 1 >= resizeStartWidths.Length) return;
+            int min = MinColumnWidth;
+            float total = resizeStartWidths[index] + resizeStartWidths[index + 1];
+            float left = resizeStartWidths[index] + delta, right = total - left;
+            if (left < min)
+            {
+                left = min;
+                right = total - min;
+            }
+            if (right < min)
+            {
+                right = min;
+                left = total - min;
+            }
+            userColumnWidths.Clear();
+            for (int i = 0; i < resizeStartWidths.Length; i++) userColumnWidths.Add(resizeStartWidths[i]);
+            userColumnWidths[index] = left;
+            userColumnWidths[index + 1] = right;
+            hoverColumn = index;
+            ChangeList(true);
+        }
+
+        void ApplyRowDrag(int delta)
+        {
+            if (resizeStartRowHeights == null) return;
+            int index = resizeIndex;
+            if (index < 0 || index >= resizeStartRowHeights.Length) return;
+            int min = MinRowHeight;
+            int height = resizeStartRowHeights[index] + delta;
+            if (height < min) height = min;
+            while (userRowHeights.Count <= index) userRowHeights.Add(0);
+            userRowHeights[index] = height;
+            hoverRow = index;
+            ChangeList(true);
+        }
+
+        void ApplySpanDrag(int x)
+        {
+            if (spanItem == null) return;
+            var widths = layout.ColumnWidths;
+            if (widths.Length == 0) return;
+            int bx = layout.RectTable.X, boundary = spanItem.ColStart, best = int.MaxValue;
+            for (int i = spanItem.ColStart; i < widths.Length; i++)
+            {
+                bx += widths[i];
+                int distance = Math.Abs(x - bx);
+                if (distance < best)
+                {
+                    best = distance;
+                    boundary = i + 1;
+                }
+            }
+            int span = boundary - spanItem.ColStart, max = widths.Length - spanItem.ColStart;
+            if (span < 1) span = 1;
+            if (span > max) span = max;
+            if (spanItem.Span != span) spanItem.Span = span;
+            hoverColumn = spanItem.ColStart + spanItem.ColSpan - 1;
+            Invalidate();
+        }
+
+        void AutoFitColumn(int index)
+        {
+            var widths = layout.ColumnWidths;
+            if (widths.Length < 2 || layout.Rows.Count == 0) return;
+            if (index < 0 || index >= widths.Length) return;
+            float need = 0;
+            foreach (var row in layout.Rows)
+            {
+                foreach (var cell in row.Cells)
+                {
+                    var it = cell.Item;
+                    if (index < it.ColStart || index >= it.ColStart + it.ColSpan) continue;
+                    float width = layout.PadH * 2F;
+                    if (layout.Vertical) width += Math.Max(it.LabelW, it.ContentW);
+                    else
+                    {
+                        width += it.LabelW;
+                        if (it.ContentW > 0) width += layout.Gap + it.ContentW;
+                    }
+                    width /= it.ColSpan;
+                    if (width > need) need = width;
+                }
+            }
+            if (need <= 0) return;
+
+            int min = MinColumnWidth;
+            float avail = layout.RectTable.Width, target = need;
+            float maxTarget = avail - min * (widths.Length - 1);
+            if (maxTarget < min) maxTarget = min;
+            if (target > maxTarget) target = maxTarget;
+            if (target < min) target = min;
+
+            float total = 0;
+            for (int i = 0; i < widths.Length; i++) total += widths[i];
+            float restTotal = total - widths[index], restAvail = avail - target;
+            userColumnWidths.Clear();
+            for (int i = 0; i < widths.Length; i++)
+            {
+                float width;
+                if (i == index) width = target;
+                else if (restTotal > 0) width = widths[i] / restTotal * restAvail;
+                else width = restAvail / (widths.Length - 1);
+                if (width < min) width = min;
+                userColumnWidths.Add(width);
+            }
+            ChangeList(true);
+        }
+
+        void CopyText(DescriptionsItem it)
+        {
+            string text = string.IsNullOrEmpty(it.Text) ? it.ContentText : it.Text!;
+            try { Clipboard.SetDataObject(text); }
+            catch { }
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button != MouseButtons.Left)
+            {
+                ScrollBar.MouseDown(e.X, e.Y);
+                return;
+            }
+
+            pressedIconCell = null;
+            pressedCopy = pressedEdit = false;
+            pendingDrag = false;
+            dragging = false;
+            dragTarget = null;
+            dragItem = null;
+            dragSource = null;
+
+            if (enabledResizing == true && (ModifierKeys & Keys.Control) == Keys.Control && HitCellRightBorder(e.X, e.Y, out var cellSpan))
+            {
+                //Span 调整优先于滚动条，避免最右侧单元格被滚动条拦截
+                resizeMode = TResizeMode.Span;
+                spanItem = cellSpan!.Item;
+                hoverSpanCell = cellSpan;
+                resizeStartX = e.X;
+                FreezeColumnWidths();
+                hoverColumn = spanItem.ColStart + spanItem.ColSpan - 1;
+                Capture = true;
+                SetMouseCursor(Cursors.SizeWE);
+                Invalidate();
+                return;
+            }
+
+            if (!ScrollBar.MouseDown(e.X, e.Y)) return;
+
+            if (enabledResizing == true && HitColumnBorder(e.X, e.Y, out int ci))
+            {
+                resizeMode = TResizeMode.Column;
+                resizeIndex = ci;
+                resizeStartX = e.X;
+                resizeStartWidths = ToFloat(layout.ColumnWidths);
+                Capture = true;
+                SetMouseCursor(Cursors.SizeWE);
+                return;
+            }
+
+            if (enabledResizing == true && HitRowBorder(e.X, e.Y, out int ri))
+            {
+                resizeMode = TResizeMode.Row;
+                resizeIndex = ri;
+                resizeStartY = e.Y;
+                resizeStartRowHeights = RowHeights();
+                Capture = true;
+                SetMouseCursor(Cursors.SizeNS);
+                return;
+            }
+
+            var contentCell = HitContentCell(e.X, e.Y);
+            if (contentCell != null)
+            {
+                int cy = e.Y + ScrollBar.Value;
+                if (!contentCell.RectCopy.IsEmpty && contentCell.RectCopy.Contains(e.X, cy))
+                {
+                    pressedIconCell = contentCell;
+                    pressedCopy = true;
+                    return;
+                }
+                if (!contentCell.RectEdit.IsEmpty && contentCell.RectEdit.Contains(e.X, cy))
+                {
+                    pressedIconCell = contentCell;
+                    pressedEdit = true;
+                    return;
+                }
+            }
+
+            var any = HitAnyCell(e.X, e.Y);
+            if (any != null && enabledDragging == true && any.Item.EnabledDragging)
+            {
+                pendingDrag = true;
+                dragItem = any.Item;
+                dragSource = any;
+                downX = e.X;
+                downY = e.Y;
+                dragX = e.X;
+                dragY = e.Y;
+                Capture = true;
+            }
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            ScrollBar.MouseUp();
+            if (Capture) Capture = false;
+
+            if (pressedIconCell != null)
+            {
+                var cell = pressedIconCell;
+                int cy = e.Y + ScrollBar.Value;
+                if (pressedCopy && cell.RectCopy.Contains(e.X, cy)) CopyText(cell.Item);
+                else if (pressedEdit && cell.RectEdit.Contains(e.X, cy))
+                {
+                    var rect = cell.CellContent;
+                    rect.Y -= ScrollBar.Value;
+                    OnItemEditClick(cell.Item, rect, cell.Item.ContentText);
+                }
+                pressedIconCell = null;
+                pressedCopy = pressedEdit = false;
+                UpdateHover(e.X, e.Y);
+                return;
+            }
+
+            if (resizeMode != TResizeMode.None)
+            {
+                resizeMode = TResizeMode.None;
+                resizeStartWidths = null;
+                resizeStartRowHeights = null;
+                spanItem = null;
+                UpdateHover(e.X, e.Y);
+                return;
+            }
+
+            if (pendingDrag && dragging && dragItem != null)
+            {
+                if (dragTarget == null)
+                {
+                    var hit = HitAnyCell(e.X, e.Y);
+                    if (hit != null && hit.Item != dragItem) dragTarget = hit;
+                }
+                if (dragTarget != null)
+                {
+                    var list = Items;
+                    int from = list.IndexOf(dragItem), to = list.IndexOf(dragTarget.Item);
+                    if (from >= 0 && to >= 0 && from != to)
+                    {
+                        if (to > from) to--;
+                        list.InsertAntRemove(to, dragItem);
+                    }
+                }
+            }
+            pendingDrag = false;
+            dragging = false;
+            dragItem = null;
+            dragTarget = null;
+            dragSource = null;
+            UpdateHover(e.X, e.Y);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+
+            if (resizeMode == TResizeMode.Column)
+            {
+                ApplyColumnDrag(e.X - resizeStartX);
+                return;
+            }
+            if (resizeMode == TResizeMode.Row)
+            {
+                ApplyRowDrag(e.Y - resizeStartY);
+                return;
+            }
+            if (resizeMode == TResizeMode.Span)
+            {
+                ApplySpanDrag(e.X);
+                return;
+            }
+
+            bool span_hover = enabledResizing == true && (ModifierKeys & Keys.Control) == Keys.Control
+                && HitCellRightBorder(e.X, e.Y, out _);
+            if (!span_hover && !(pendingDrag && dragItem != null) && !ScrollBar.MouseMove(e.X, e.Y)) return;
+
+            if (pendingDrag && dragItem != null)
+            {
+                if (!dragging)
+                {
+                    int dx = e.X - downX, dy = e.Y - downY, threshold = (int)Math.Max(3, Math.Round(4F * Dpi));
+                    if (dx * dx + dy * dy >= threshold * threshold)
+                    {
+                        dragging = true;
+                        hoverCell = null;
+                        hoverCopy = hoverEdit = false;
+                        Invalidate();
+                    }
+                }
+                if (dragging)
+                {
+                    dragX = e.X;
+                    dragY = e.Y;
+                    var hit = HitAnyCell(e.X, e.Y);
+                    DescriptionCell? target = hit != null && hit.Item != dragItem ? hit : null;
+                    if (!ReferenceEquals(dragTarget, target)) dragTarget = target;
+                    SetMouseCursor(Cursors.SizeAll);
+                    Invalidate();
+                    return;
+                }
+            }
+
+            UpdateHover(e.X, e.Y);
+        }
+
+        protected override void OnMouseDoubleClick(MouseEventArgs e)
+        {
+            base.OnMouseDoubleClick(e);
+            if (enabledResizing == true && HitColumnBorder(e.X, e.Y, out int index)) AutoFitColumn(index);
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            ScrollBar.MouseWheel(e);
+            base.OnMouseWheel(e);
+        }
+
+        protected override bool OnTouchScrollX(int x, int y, int value) => ScrollBar.MouseWheelXCore(value);
+
+        protected override bool OnTouchScrollY(int x, int y, int value) => ScrollBar.MouseWheelYCore(value);
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            ScrollBar.Leave();
+            hoverColumn = hoverRow = -1;
+            hoverCell = null;
+            hoverCopy = hoverEdit = false;
+            if (!pendingDrag && resizeMode == TResizeMode.None) SetMouseCursor(DefaultCursor);
+            Invalidate();
+        }
+
+        #endregion
 
         #region 渲染帮助
 
@@ -1315,6 +2160,24 @@ namespace AntdUI
         #endregion
 
         #endregion
+
+        #region 事件
+
+        /// <summary>
+        /// 点击单元格编辑图标时发生
+        /// </summary>
+        [Description("点击单元格编辑图标时发生"), Category(nameof(CategoryAttribute.Behavior))]
+        public event DescriptionsItemEditEventHandler? ItemEditClick;
+
+        protected virtual void OnItemEditClick(DescriptionsItem item, Rectangle rect, string text) => ItemEditClick?.Invoke(this, new DescriptionsItemEditEventArgs(item, rect, text));
+
+        #endregion
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) ScrollBar.Dispose();
+            base.Dispose(disposing);
+        }
 
         #region 自动大小
 
@@ -1458,6 +2321,23 @@ namespace AntdUI
         public Rectangle RectTable { get; set; }
 
         /// <summary>
+        /// 列宽
+        /// </summary>
+        public int[] ColumnWidths { get; set; } = new int[0];
+
+        /// <summary>
+        /// 是否垂直布局
+        /// </summary>
+        public bool Vertical { get; set; }
+
+        public int PadH { get; set; }
+        public int PadV { get; set; }
+        public int Gap { get; set; }
+        public int LineHeight { get; set; }
+        public int IconSize { get; set; }
+        public int IconGap { get; set; }
+
+        /// <summary>
         /// 行集合
         /// </summary>
         public List<DescriptionRow> Rows { get; } = new List<DescriptionRow>();
@@ -1501,6 +2381,16 @@ namespace AntdUI
         /// 徽标圆点区域
         /// </summary>
         public Rectangle RectDot { get; set; }
+
+        /// <summary>
+        /// 复制图标区域
+        /// </summary>
+        public Rectangle RectCopy { get; set; }
+
+        /// <summary>
+        /// 编辑图标区域
+        /// </summary>
+        public Rectangle RectEdit { get; set; }
     }
 
     #endregion
@@ -1776,6 +2666,70 @@ namespace AntdUI
             }
         }
 
+        bool? enabledTextCopy;
+        /// <summary>
+        /// 启用文本复制按钮（鼠标悬停时在单元格右上角显示复制图标）
+        /// </summary>
+        [Description("启用文本复制按钮（鼠标悬停时在单元格右上角显示复制图标）"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(null)]
+        public bool? EnabledTextCopy
+        {
+            get => enabledTextCopy;
+            set
+            {
+                if (enabledTextCopy == value) return;
+                enabledTextCopy = value;
+                Change();
+            }
+        }
+
+        bool? editable;
+        /// <summary>
+        /// 启用编辑按钮（鼠标悬停时在单元格右上角显示编辑图标）
+        /// </summary>
+        [Description("启用编辑按钮（鼠标悬停时在单元格右上角显示编辑图标）"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(null)]
+        public bool? Editable
+        {
+            get => editable;
+            set
+            {
+                if (editable == value) return;
+                editable = value;
+                Change();
+            }
+        }
+
+        string? iconSvgEdit;
+        /// <summary>
+        /// 编辑图标（SVG），设置后替换默认的 EditOutlined
+        /// </summary>
+        [Description("编辑图标（SVG），设置后替换默认的 EditOutlined"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        public string? IconSvgEdit
+        {
+            get => iconSvgEdit;
+            set
+            {
+                if (iconSvgEdit == value) return;
+                iconSvgEdit = value;
+                Change(false);
+            }
+        }
+
+        bool enabledDragging = true;
+        /// <summary>
+        /// 启用该项的拖拽排序
+        /// </summary>
+        [Description("启用该项的拖拽排序"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(true)]
+        public bool EnabledDragging
+        {
+            get => enabledDragging;
+            set
+            {
+                if (enabledDragging == value) return;
+                enabledDragging = value;
+                Change(false);
+            }
+        }
+
         #endregion
 
         #region 布局
@@ -1795,6 +2749,12 @@ namespace AntdUI
                 Change();
             }
         }
+
+        /// <summary>
+        /// 单元格区域（最近一次布局结果，控件坐标；可读写，供外部持久化）
+        /// </summary>
+        [Description("单元格区域（最近一次布局结果）"), Browsable(false)]
+        public Rectangle Rect { get; set; }
 
         #endregion
 
@@ -1866,9 +2826,46 @@ namespace AntdUI
         public DescriptionsItem SetState(TState value) { State = value; return this; }
         public DescriptionsItem SetFill(Color? color) { Fill = color; return this; }
         public DescriptionsItem SetContentType(TDescriptionsContentType type) { ContentType = type; return this; }
+        public DescriptionsItem SetEnabledTextCopy(bool? value = true) { EnabledTextCopy = value; return this; }
+        public DescriptionsItem SetEditable(bool? value = true) { Editable = value; return this; }
+
 
         #endregion
     }
+
+    #endregion
+
+    #region 事件参数
+
+    /// <summary>
+    /// 单元格编辑事件参数
+    /// </summary>
+    public class DescriptionsItemEditEventArgs : EventArgs
+    {
+        public DescriptionsItemEditEventArgs(DescriptionsItem item, Rectangle rect, string text)
+        {
+            Item = item;
+            Rect = rect;
+            Text = text;
+        }
+
+        /// <summary>
+        /// 描述项
+        /// </summary>
+        public DescriptionsItem Item { get; }
+
+        /// <summary>
+        /// 单元格内容区域（控件坐标）
+        /// </summary>
+        public Rectangle Rect { get; }
+
+        /// <summary>
+        /// 单元格文本
+        /// </summary>
+        public string Text { get; }
+    }
+
+    public delegate void DescriptionsItemEditEventHandler(object sender, DescriptionsItemEditEventArgs e);
 
     #endregion
 

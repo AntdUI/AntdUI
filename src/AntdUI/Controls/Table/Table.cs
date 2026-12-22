@@ -622,7 +622,56 @@ namespace AntdUI
                 OnPropertyChanged(nameof(RowSelectedFore));
             }
         }
+        Color? rowFlashBorderColor;
+        /// <summary>
+        /// 焦点行闪烁颜色
+        /// </summary>
+        [Description("焦点行闪烁颜色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        public Color? RowFlashBorderColor
+        {
+            get => rowFlashBorderColor;
+            set
+            {
+                if (rowFlashBorderColor == value) return;
+                rowFlashBorderColor = value;
+                if (flashIndex != null) Invalidate();
+                OnPropertyChanged(nameof(RowFlashBorderColor));
+            }
+        }
 
+        float rowFlashBorderThickness = 2F;
+        /// <summary>
+        /// 焦点行闪烁厚度
+        /// </summary>
+        [Description("焦点行闪烁厚度"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(2F)]
+        public float RowFlashBorderThickness
+        {
+            get => rowFlashBorderThickness;
+            set
+            {
+                if (rowFlashBorderThickness == value) return;
+                rowFlashBorderThickness = Math.Max(0F, value);
+                if (flashIndex != null) Invalidate();
+                OnPropertyChanged(nameof(RowFlashBorderThickness));
+            }
+        }
+        int flashSpeed = 600;
+        /// <summary>
+        /// 焦点行闪烁呼吸频率
+        /// </summary>
+        [Description("焦点行闪烁呼吸频率 (毫秒)"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(600)]
+        public int RowFlashSpeed
+        {
+            get => flashSpeed;
+            set
+            {
+                if (flashSpeed == value) return;
+                flashSpeed = Math.Min(200, value);
+                if (flashIndex != null) Invalidate();
+                OnPropertyChanged(nameof(RowFlashSpeed));
+            }
+        }
         float borderWidth = 1F;
         /// <summary>
         /// 边框宽度
@@ -1206,26 +1255,49 @@ namespace AntdUI
             var row = rows?.Record(record);
             if (row == null) return;
             if (duration == null) SelectedIndex = row.INDEX;
-            else
+            else FlashRow(row.INDEX, duration.Value);
+        }
+        int? flashIndex;
+        float flashValue;
+        int flashToken;
+
+        /// <summary>
+        /// 呼吸焦行点动画
+        /// </summary>
+        /// <param name="index">行</param>
+        /// <param name="duration">时长（毫秒）</param>
+        void FlashRow(int index, int duration)
+        {
+            flashIndex = index;
+            flashValue = 0F;
+            int token = ++flashToken, start = Environment.TickCount;
+            Invalidate();
+            new AnimationTask(this, () =>
             {
-                flashIndex = row.INDEX;
-                Invalidate();
-                new AnimationTask(this, () =>
+                if (token != flashToken) return false;
+                int elapsed = unchecked(Environment.TickCount - start);
+                if (elapsed >= duration)
                 {
                     flashIndex = null;
+                    flashValue = 0F;
                     Invalidate();
                     return false;
-                }, 10, null, duration.Value);
-            }
+                }
+                //呼吸：正弦波 0~1
+                double breath = (1D - Math.Cos(elapsed * Math.PI * 2D / flashSpeed)) / 2D;
+                //结束前淡出，避免突然消失
+                double progress = (double)elapsed / duration;
+                if (progress > 0.85D) breath *= (1D - progress) / 0.15D;
+                flashValue = (float)breath;
+                Invalidate();
+                return true;
+            }, 16);
         }
-
-        int? flashIndex;
-
         #endregion
 
-        #region 禁用行
+#region 禁用行
 
-        List<object> enableDir = new List<object>();
+List<object> enableDir = new List<object>();
         /// <summary>
         /// 获取行使能
         /// </summary>
