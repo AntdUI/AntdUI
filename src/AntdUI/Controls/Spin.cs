@@ -362,7 +362,6 @@ namespace AntdUI
         /// <param name="error">发生错误时的回调</param>
         public static Task open(Control control, string text, Action<Config> action, Action? end = null, Action<Exception>? error = null) => open(control, new Config(text), action, end, error);
 
-
         /// <summary>
         /// Spin 加载中
         /// </summary>
@@ -949,6 +948,13 @@ namespace AntdUI
                 SetLocation(form.Location);
                 if (_config.Radius.HasValue) Radius = _config.Radius.Value;
                 else HasBor = form.FormFrame(out Radius, out Bor);
+            }
+            else if (parent is LayeredFormModal modal)
+            {
+                SetSize(modal.Size);
+                SetLocation(modal.Location);
+                if (_config.Radius.HasValue) Radius = _config.Radius.Value;
+                else HasBor = modal.FormFrame(out Radius, out Bor);
             }
             else
             {

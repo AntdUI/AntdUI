@@ -388,11 +388,14 @@ namespace AntdUI
             }
         }
 
+        protected virtual void OnDpiChanged() { }
+
 #if !NET40 && !NET46
         protected override void OnDpiChangedBeforeParent(EventArgs e)
         {
             base.OnDpiChangedBeforeParent(e);
             dpi = null;
+            OnDpiChanged();
         }
 #endif
 

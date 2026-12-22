@@ -1295,9 +1295,9 @@ namespace AntdUI
         }
         #endregion
 
-#region 禁用行
+        #region 禁用行
 
-List<object> enableDir = new List<object>();
+        List<object> enableDir = new List<object>();
         /// <summary>
         /// 获取行使能
         /// </summary>

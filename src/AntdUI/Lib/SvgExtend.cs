@@ -39,11 +39,18 @@ namespace AntdUI
         /// </summary>
         /// <param name="svg">代码</param>
         /// <returns>Bitmap</returns>
-        public static Bitmap? SvgToBmp(this string svg)
+        public static Bitmap? SvgToBmp(this string svg) => SvgToBmp(svg, Config.Dpi);
+
+        /// <summary>
+        /// SVG转图片
+        /// </summary>
+        /// <param name="svg">代码</param>
+        /// <param name="dpi">Dpi</param>
+        /// <returns>Bitmap</returns>
+        public static Bitmap? SvgToBmp(this string svg, float dpi)
         {
             var doc = SvgDocument(svg);
             if (doc == null) return null;
-            float dpi = Config.Dpi;
             if (dpi == 1F) return doc.Draw();
             Svg.SvgUnitType tw = doc.Width.Type, th = doc.Height.Type;
             if (tw == Svg.SvgUnitType.Percentage && th == Svg.SvgUnitType.Percentage)

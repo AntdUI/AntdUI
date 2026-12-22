@@ -1084,6 +1084,13 @@ namespace AntdUI
             }
         }
 
+        protected override void OnDpiChanged()
+        {
+            if (Config.HasAnimation(nameof(VirtualPanel), Name) && BlurBar != null) _event.SetWait();
+            if (items == null || items.Count == 0) return;
+            foreach (var it in items) it.Dispose(this, false);
+        }
+
         #endregion
 
         Dictionary<string, Bitmap> shadow_dir_tmp = new Dictionary<string, Bitmap>();

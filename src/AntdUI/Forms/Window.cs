@@ -501,8 +501,7 @@ namespace AntdUI
         {
             var screenRect = ClientRectangle;
             screenRect.Offset(-Bounds.Left, -Bounds.Top);
-            var rect = new Win32.RECT(screenRect);
-            Win32.User32.AdjustWindowRectEx(ref rect, (Win32.User32.WindowStyles)CreateParams.Style, false, (Win32.User32.WindowStylesEx)CreateParams.ExStyle);
+            var rect = GetNonClientRect(screenRect);
             return new Padding
             {
                 Top = screenRect.Top - rect.top,
@@ -510,6 +509,20 @@ namespace AntdUI
                 Bottom = rect.bottom - screenRect.Bottom,
                 Right = rect.right - screenRect.Right
             };
+        }
+
+        Win32.RECT GetNonClientRect(Rectangle screenRect)
+        {
+            var rect = new Win32.RECT(screenRect);
+            var style = (Win32.User32.WindowStyles)CreateParams.Style;
+            var exStyle = (Win32.User32.WindowStylesEx)CreateParams.ExStyle;
+            try
+            {
+                if (Win32.User32.AdjustWindowRectExForDpi(ref rect, style, false, exStyle, (uint)(Dpi * 96))) return rect;
+            }
+            catch { }
+            Win32.User32.AdjustWindowRectEx(ref rect, style, false, exStyle);
+            return rect;
         }
 
         protected override void SetBoundsCore(int x, int y, int width, int height, BoundsSpecified specified)
