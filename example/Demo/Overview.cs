@@ -161,13 +161,7 @@ namespace Demo
                 case "Rate":
                     return new Controls.Rate(this);
                 case "Table":
-#if DEBUG
-                    return new Controls.Table(this);
-#else
-                    return new Controls.TableAOT(this);
-#endif
-                case "EditableTable":
-                    return new Controls.EditableTable(this);
+                    return new Module(this, "Table", "表格", "展示行列数据。", Demo.Table.Page(this));
                 case "Image":
                     return new Controls.Preview(this);
                 case "VirtualPanel":
@@ -491,7 +485,6 @@ namespace Demo
                 new IList("Popover", "气泡卡片", res_light.Popover, res_dark.Popover),
                 new IList("Segmented", "分段控制器", res_light.Segmented, res_dark.Segmented),
                 new IList("Table", "表格", res_light.Table, res_dark.Table),
-                new IList("EditableTable", "可编辑表格", res_light.Table, res_dark.Table),
                 new IList("Tabs", "标签页", res_light.Tabs, res_dark.Tabs),
                 new IList("Tag", "标签", res_light.Tag, res_dark.Tag),
                 new IList("Timeline", "时间轴", res_light.Timeline, res_dark.Timeline),
@@ -648,7 +641,7 @@ namespace Demo
             Bitmap GetBmp(float dpi)
             {
                 if (AntdUI.Config.IsDark) return bmp_dark ??= AntdUI.SvgExtend.SvgToBmp(data.img_dark, dpi);
-                else return bmp_light ??= AntdUI.SvgExtend.SvgToBmp(data.img_light,dpi);
+                else return bmp_light ??= AntdUI.SvgExtend.SvgToBmp(data.img_light, dpi);
             }
 
             int thickness;

@@ -1,5 +1,23 @@
 [Home](Home.md)・[UpdateLog](UpdateLog.md)・[Config](Config.md)・[Theme](Theme.md)
 
+### `2.5.1` 2026-12-22
+
+- ➕ Table.SetSelected(...,duration) supports focus row breathing animation
+- ➕ MsgList enriches styles: adds buttons, custom item height, icon button ratio, etc.
+- ➕ Modal adds OnClosing callback
+- ➕ Transfer adds support for Tree/virtual mode
+- ✍️ Refactor Table breathing focus animation framework
+- ✍️ Fix incorrect Spin area under Modal
+- ✍️ VirtualPanel adapts to DPI release
+- ✍️ Fix Window maximize overflow on DPI changes
+- ✍️ Refactor Descriptions ([!224](https://gitee.com/AntdUI/AntdUI/pulls/224))
+- ✍️ Refactor Table ColumnSelect UI
+- ✍️ Fix Table SetSelected event not triggered
+- ✍️ Increase Window form Size (Win10 22H2)
+- ✍️ Fix partial bolding after font unification
+- ✍️ Fix color card same-color blending
+- ✍️ Refactor Spin async (NET40 not supported)
+
 ### `2.5.0` 2026-12-17
 
 - ➕ Table enhances SetSelected method (supports expanding parents, scrolling to the row, flash duration)

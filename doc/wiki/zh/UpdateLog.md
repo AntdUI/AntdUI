@@ -1,5 +1,23 @@
 [首页](Home.md)・[更新日志](UpdateLog.md)・[配置](Config.md)・[主题](Theme.md)
 
+### `2.5.1` 2026-12-22
+
+- ➕ Table.SetSelected(...,duration) 支持焦点行呼吸动画
+- ➕ MsgList 丰富样式：新增按钮、自定义项高度、图标按钮比例等
+- ➕ Modal 新增 OnClosing 回调
+- ➕ Transfer 新增支持 Tree/虚拟模式
+- ✍️ 重构 Table 呼吸焦点动画框架
+- ✍️ 修复 Spin 在 Modal 下区域不对
+- ✍️ VirtualPanel 适配 DPI 释放
+- ✍️ 修复 Window DPI 变动下最大化溢出
+- ✍️ 重构 Descriptions ([!224](https://gitee.com/AntdUI/AntdUI/pulls/224))
+- ✍️ 重构 Table ColumnSelect UI
+- ✍️ 修复 Table SetSelected 事件未触发
+- ✍️ Window 窗体 Size 增大（Win10 22H2）
+- ✍️ 修复字体统一后部分变粗
+- ✍️ 修复色卡同色混色
+- ✍️ 重构 Spin 异步（不支持 NET40）
+
 ### `2.5.0` 2026-12-17
 
 - ➕ Table SetSelected 方法增强（支持展开父级、滚动该行、闪烁时长）

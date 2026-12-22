@@ -7,15 +7,14 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Linq;
 using System.Windows.Forms;
 
 namespace Demo.Controls
 {
-    public partial class Table : UserControl
+    public partial class ModuleTable16 : UserControl
     {
         AntdUI.BaseForm form;
-        public Table(AntdUI.BaseForm _form)
+        public ModuleTable16(AntdUI.BaseForm _form)
         {
             form = _form;
             InitializeComponent();
@@ -36,7 +35,7 @@ namespace Demo.Controls
                         return value;
                     }
                 },
-                new AntdUI.ColumnSelect("hobby", "爱好").SetItems(GetEHobbies()).SetAlign().SetLocalizationTitleID("Table.Column."),
+                new AntdUI.ColumnSelect("hobby", "爱好").SetItems(Demo.Table.GetEHobbies()).SetShowArrow().SetAlign().SetLocalizationTitleID("Table.Column."),
                 new AntdUI.Column("age", "年龄").SetAlign().SetLocalizationTitleID("Table.Column.").SetSummaryItem(AntdUI.TSummaryType.AVG),
                 new AntdUI.Column("address", "住址").SetLocalizationTitleID("Table.Column."),
                 new AntdUI.Column("date", "日期").SetLocalizationTitleID("Table.Column.").SetDisplayFormat("yyyy-MM-dd").SetSummaryItem(AntdUI.TSummaryType.Custom,"20后 {0:0} 位"),
@@ -50,10 +49,6 @@ namespace Demo.Controls
 
             // 配置焦点跳转顺序 
             table1.ConfigureFocusNavigation(["age", "address", "date"], selectAll: true, lineBreak: true);
-
-            //设置总结栏
-            SummarySet();
-            table1.CustomSummaryCalculate += table1_CustomSummaryCalculate;
 
             #endregion
 
@@ -125,20 +120,6 @@ namespace Demo.Controls
 
         #endregion
 
-        void checkSortOrder_CheckedChanged(object sender, AntdUI.BoolEventArgs e)
-        {
-            foreach (var it in table1.Columns)
-            {
-                switch (it.Key)
-                {
-                    case "age":
-                    case "address":
-                        it.SortOrder = e.Value;
-                        break;
-                }
-            }
-        }
-
         void checkEnableHeaderResizing_CheckedChanged(object sender, AntdUI.BoolEventArgs e)
         {
             table1.EnableHeaderResizing = e.Value;
@@ -162,57 +143,6 @@ namespace Demo.Controls
                         return;
                 }
             }
-        }
-
-        void checkFilter_CheckedChanged(object sender, AntdUI.BoolEventArgs e)
-        {
-            if (e.Value)
-            {
-                foreach (var it in table1.Columns)
-                {
-                    switch (it.Key)
-                    {
-                        case "name":
-                            it.Filter = new AntdUI.FilterOption();
-                            break;
-                        case "hobby":
-                        case "age":
-                            it.SetDefaultFilter(typeof(int));
-                            break;
-                        case "address":
-                            it.SetDefaultFilter(typeof(string));
-                            break;
-                        case "date":
-                            it.SetDefaultFilter(typeof(DateTime));
-                            break;
-                    }
-                }
-            }
-            else
-            {
-                foreach (var it in table1.Columns) it.Filter = null;
-            }
-        }
-
-        void checkTree_CheckedChanged(object sender, AntdUI.BoolEventArgs e)
-        {
-            if (e.Value)
-            {
-                foreach (var it in table1.Columns)
-                {
-                    switch (it.Key)
-                    {
-                        case "name":
-                            it.SetTree("Sub");
-                            break;
-                    }
-                }
-            }
-            else
-            {
-                foreach (var it in table1.Columns) it.KeyTree = null;
-            }
-            table1.Refresh();
         }
 
         void selectEditMode_SelectedValueChanged(object sender, AntdUI.ObjectNEventArgs e)
@@ -252,37 +182,6 @@ namespace Demo.Controls
         {
             table1.EnableFocusNavigation = checkboxFocusNavigation.Checked;
         }
-        void checkboxSummaryCustomize_CheckedChanged(object sender, AntdUI.BoolEventArgs e)
-        {
-            table1.MultipleRows = e.Value;
-            table1.SummaryCustomize = e.Value;
-            SummarySet();
-        }
-        void table1_CustomSummaryCalculate(object sender, AntdUI.TableCustomSummaryEventArgs e)
-        {
-            if (!e.Finalize)
-            {
-                TestClass item = e.Record as TestClass;
-                if (item.date.Year > 1999) e.TotalValue = 1;
-            }
-        }
-        void SummarySet()
-        {
-            if (table1.SummaryCustomize)
-            {
-                table1.OnUpdateSummaries();
-                return;
-            }
-            var dataList = (IEnumerable<TestClass>)table1.DataSource;
-            table1.Summary = new Dictionary<string, object>
-            {
-                { "age", dataList.Any() ?(int)dataList.Average(x => x.age) : 0},
-                { "address", FormatSummaryStr(dataList.Sum(x =>string.IsNullOrEmpty(x.address) ? 0 : x.address.Split('\n').Length),"address","地址")} ,
-                { "hobby", FormatSummaryStr(dataList.Select(x => x.hobby).Distinct().Count(),"hobby","爱好") }
-            };
-        }
-
-        string FormatSummaryStr(int count, string id, string text) => string.Format(AntdUI.Localization.Get("Table.Data.FormatSummary", "共{0}种{1}"), count, AntdUI.Localization.Get("Table.Column." + id, text));
 
         #endregion
 
@@ -380,32 +279,6 @@ namespace Demo.Controls
             if (tmpRowIndex == e.RowIndex && tmpProg > 0) e.g.Fill(AntdUI.Style.rgba(AntdUI.Style.Db.SuccessBorder, tmpProg), new Rectangle(e.Rect.X, e.Rect.Y, (int)(e.Rect.Width * tmpProg), e.Rect.Height));
         }
 
-        void table1_FilterPopupEnd(object sender, AntdUI.TableFilterPopupEndEventArgs e)
-        {
-            AntdUI.Notification.info(form, "筛选结果", $"共筛选到 {(e.Records == null ? 0 : e.Records.Length)} 条结果。", AntdUI.TAlignFrom.Top);
-        }
-
-        void table1_FilterDataChanged(object sender, AntdUI.TableFilterDataChangedEventArgs e)
-        {
-            if (e.Records == null || e.Records.Length == 0)
-            {
-                table1.Summary = null;
-                return;
-            }
-            table1.Summary = GetPageSummaryData(e.Records);
-        }
-
-        void table1_SortRowsTree(object sender, AntdUI.TableSortTreeEventArgs e)
-        {
-            if (e.Record is TestClass data)
-            {
-                var temp = data.Sub[e.From];
-                data.Sub[e.From] = data.Sub[e.To];
-                data.Sub[e.To] = temp;
-                e.SetHandled();
-            }
-        }
-
         #endregion
 
         #region 分页与数据
@@ -429,139 +302,14 @@ namespace Demo.Controls
                 list.Add(new TestClass(index, i, AntdUI.Localization.Get("Table.Data.Name3", "胡彦祖"), 20 + index));
             }
 
-            // 插入分组数据（用于测试行号折叠功能）
-            var wuYanzu = new TestClass(1000, 0, "吴彦祖", 50)
-            {
-                Sub = new List<TestClass>()
-            };
-            list.Add(wuYanzu);
-
-            var wuWife = new TestClass(1001, 0, "Lisa.S（老婆）", 47);
-            wuYanzu.Sub.Add(wuWife);
-
-            var wuDaughter = new TestClass(1002, 0, "吴斐然（女儿）", 10)
-            {
-                Sub = new List<TestClass>()
-            };
-
-            var pet1 = new TestClass(1011, 0, "旺财（宠物狗）", 3);
-            var pet2 = new TestClass(1012, 0, "咪咪（宠物猫）", 2);
-            wuDaughter.Sub.Add(pet1);
-            wuDaughter.Sub.Add(pet2);
-            wuYanzu.Sub.Add(wuDaughter);
-
-            var wuFan1 = new TestClass(1003, 0, "粉丝团成员1", 28);
-            var wuFan2 = new TestClass(1004, 0, "粉丝团成员2", 25);
-            wuYanzu.Sub.Add(wuFan1);
-            wuYanzu.Sub.Add(wuFan2);
-
-            var huYanbin = new TestClass(2000, 0, "胡彦斌", 41)
-            {
-                Sub = new List<TestClass>()
-            };
-            list.Add(huYanbin);
-
-            var huExGirlfriend = new TestClass(2001, 0, "郑爽（前女友）", 32)
-            {
-                Sub = new List<TestClass>()
-            };
-
-            var affair1 = new TestClass(2011, 0, "绯闻女友A", 28);
-            var affair2 = new TestClass(2012, 0, "绯闻女友B", 26);
-            huExGirlfriend.Sub.Add(affair1);
-            huExGirlfriend.Sub.Add(affair2);
-            huYanbin.Sub.Add(huExGirlfriend);
-
-
-            var huSon = new TestClass(2002, 0, "胡小宝（儿子）", 8)
-            {
-                Sub = new List<TestClass>()
-            };
-
-            var classmate1 = new TestClass(2021, 0, "小明（同学）", 8);
-            var classmate2 = new TestClass(2022, 0, "小红（同学）", 8);
-            huSon.Sub.Add(classmate1);
-            huSon.Sub.Add(classmate2);
-            huYanbin.Sub.Add(huSon);
-
-
-            var huWorks = new TestClass(2003, 0, "音乐团队", 35)
-            {
-                Sub = new List<TestClass>()
-            };
-            var music1 = new TestClass(2031, 0, "编曲师", 38);
-            var music2 = new TestClass(2032, 0, "吉他手", 32);
-            huWorks.Sub.Add(music1);
-            huWorks.Sub.Add(music2);
-            huYanbin.Sub.Add(huWorks);
-
-
-            var liXian = new TestClass(3000, 0, "李现（单身）", 33);
-            list.Add(liXian);
-
-
-            var eddiePeng = new TestClass(3100, 0, "彭于晏", 42)
-            {
-                Sub = new List<TestClass>()
-            };
-            list.Add(eddiePeng);
-
-
-            var eddieMother = new TestClass(3101, 0, "彭妈妈", 70)
-            {
-                Sub = new List<TestClass>()
-            };
-
-
-            var eddieMotherFriend1 = new TestClass(4001, 0, "陈阿姨（妈妈的朋友）", 68)
-            {
-                Sub = new List<TestClass>()
-            };
-            var eddieMotherFriend2 = new TestClass(4002, 0, "李阿姨（妈妈的朋友）", 65);
-
-
-            var friendChild1 = new TestClass(5001, 0, "儿子小王", 25);
-            var friendChild2 = new TestClass(5002, 0, "女儿小张", 23);
-            eddieMotherFriend1.Sub.Add(friendChild1);
-            eddieMotherFriend1.Sub.Add(friendChild2);
-
-            eddieMother.Sub.Add(eddieMotherFriend1);
-            eddieMother.Sub.Add(eddieMotherFriend2);
-
-            var eddieSister = new TestClass(3102, 0, "彭妹妹（姐姐）", 40)
-            {
-                Sub = new List<TestClass>()
-            };
-            var niece = new TestClass(3103, 0, "外甥小彭", 12);
-            eddieSister.Sub.Add(niece);
-
-            eddiePeng.Sub.Add(eddieMother);
-            eddiePeng.Sub.Add(eddieSister);
-
             return list;
-        }
-
-        object GetPageSummaryData(object[] source)
-        {
-            if (source == null) return null;
-            int totalAge = 0;
-            foreach (TestClass item in source) totalAge += item.age;
-            return new
-            {
-                name = "平均年龄",
-                age = totalAge / source.Length
-            };
         }
 
         void pagination1_ValueChanged(object sender, AntdUI.PagePageEventArgs e)
         {
             table1.DataSource = GetPageData(e.Current, e.PageSize);
-            SummarySet();
         }
-        string pagination1_ShowTotalChanged(object sender, AntdUI.PagePageEventArgs e)
-        {
-            return $"{e.PageSize} / {e.Total}条 {e.PageTotal}页";
-        }
+        string pagination1_ShowTotalChanged(object sender, AntdUI.PagePageEventArgs e) => $"{e.PageSize} / {e.Total}条 {e.PageTotal}页";
 
         #endregion
 
@@ -577,7 +325,8 @@ namespace Demo.Controls
             社交 = 2,
             运动 = 3,
         }
-        public class TestClass : AntdUI.NotifyProperty
+        [TableRow]
+        public partial class TestClass : AntdUI.NotifyProperty
         {
             public TestClass(int index, int start, string name, int age)
             {
@@ -804,27 +553,6 @@ namespace Demo.Controls
                     OnPropertyChanged();
                 }
             }
-
-            List<TestClass> _sub;
-            public List<TestClass> Sub
-            {
-                get => _sub;
-                set
-                {
-                    _sub = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        public static List<AntdUI.SelectItem> GetEHobbies()
-        {
-            return new List<AntdUI.SelectItem> {
-              new AntdUI.SelectItem((int)EHobbies.读书).SetIcon("BookOutlined").SetText("读书","Table.Data.Books"),
-              new AntdUI.SelectItem((int)EHobbies.旅游).SetIcon("GlobalOutlined").SetText("旅游","Table.Data.Travel"),
-              new AntdUI.SelectItem((int)EHobbies.社交).SetIcon("CommentOutlined").SetText("社交","Table.Data.Social"),
-              new AntdUI.SelectItem((int)EHobbies.运动).SetIcon("DribbbleOutlined").SetText("运动","Table.Data.Sports")
-            };
         }
     }
 }

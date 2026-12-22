@@ -851,30 +851,22 @@ namespace Demo
                     return "Bordered";
                 case "Table.checkSetRowStyle":
                     return "SetRowStyle";
-                case "Table.checkSortOrder":
-                    return "SortOrder";
                 case "Table.checkEnableHeaderResizing":
                     return "EnableHeaderResizing";
                 case "Table.checkVisibleHeader":
                     return "VisibleHeader";
                 case "Table.checkAddressLineBreak":
                     return "AddressLineBreak";
-                case "Table.checkFilter":
-                    return "Filter";
                 case "Table.selectEditMode":
                     return "EditMode";
                 case "Table.selectEditStyle":
                     return "EditStyle";
                 case "Table.selectFocusedStyle":
                     return "FocusedStyle";
-                case "Table.checkTree":
-                    return "Tree";
                 case "Table.checkScrollBarAvoidHeader":
                     return "ScrollBar AvoidHeader";
                 case "Table.checkboxFocusNavigation":
                     return "FocusNavigation";
-                case "Table.checkboxSummaryCustomize":
-                    return "CustomSummary";
                 case "Table.Column.name":
                     return "Name";
                 case "Table.Column.checkTitle":
@@ -933,6 +925,186 @@ namespace Demo
                     return "Sports";
                 case "Table.Data.FormatSummary":
                     return "{0} {1} in total";
+                case "Table.dBasic":
+                    return "Basic";
+                case "Table.dSelect":
+                    return "Selectable";
+                case "Table.dFilter":
+                    return "Filter and Sort";
+                case "Table.dTree":
+                    return "Tree Data";
+                case "Table.dFixed":
+                    return "Fixed Columns";
+                case "Table.dHide":
+                    return "Hide Columns";
+                case "Table.dEditCell":
+                    return "Editable Cell";
+                case "Table.dEditRow":
+                    return "Editable Row";
+                case "Table.dDrag":
+                    return "Drag Sort";
+                case "Table.dEllipsis":
+                    return "Cell Ellipsis";
+                case "Table.dMerged":
+                    return "Merged Cells";
+                case "Table.dStacked":
+                    return "Stacked Header";
+                case "Table.dSummary":
+                    return "Summary";
+                case "Table.dFlash":
+                    return "Focus Flash Animation";
+                case "Table.dVirtual":
+                    return "Virtual List";
+                case "Table.dMore":
+                    return "More";
+                case "Table.dBasic.invited":
+                    return "Invited";
+                case "Table.dBasic.deleted":
+                    return "Deleted";
+                case "Table.dSelect.checkbox":
+                    return "Checkbox";
+                case "Table.dSelect.radio":
+                    return "Radio";
+                case "Table.dSelect.random":
+                    return "Random Row";
+                case "Table.dSelect.randomInfo":
+                    return "Selected row {0}";
+                case "Table.dFilter.result":
+                    return "Filter Result";
+                case "Table.dFilter.count":
+                    return "{0} records matched.";
+                case "Table.dEditCell.mode":
+                    return "Edit Mode";
+                case "Table.dEditCell.style":
+                    return "Edit Style";
+                case "Table.dEditCell.edit":
+                    return "Edit";
+                case "Table.dEditCell.edited":
+                    return "Edited";
+                case "Table.dEditCell.hint":
+                    return "Click a cell to edit; the action column is read-only.";
+                case "Table.dEditRow.add":
+                    return "Add Row";
+                case "Table.dEditRow.editFirst":
+                    return "Edit First Row";
+                case "Table.dEditRow.saved":
+                    return "Saved";
+                case "Table.dEditRow.deleted":
+                    return "Deleted";
+                case "Table.dEditRow.reject":
+                    return "Server validation failed: name cannot be test";
+                case "Table.dEditRow.hint":
+                    return "Row editing: action column switches to Save / Cancel; name test is rejected.";
+                case "Table.dDrag.colDrag":
+                    return "Column Drag Sort";
+                case "Table.dDrag.rowDrag":
+                    return "Row Drag Sort";
+                case "Table.dDrag.hint":
+                    return "Drag headers to reorder columns; drag the handle to reorder rows.";
+                case "Table.dDrag.rowMoved":
+                    return "Row order adjusted";
+                case "Table.dDrag.colMoved":
+                    return "Column order adjusted";
+                case "Table.dEllipsis.ellipsis":
+                    return "Auto Ellipsis";
+                case "Table.dEllipsis.lineBreak":
+                    return "Line Break";
+                case "Table.dEllipsis.showTip":
+                    return "Tooltip";
+                case "Table.dEllipsis.hint":
+                    return "Content exceeding column width is ellipsized; hover to see full text.";
+                case "Table.dStacked.hint":
+                    return "StackedHeaderRows combines multiple columns into grouped headers.";
+                case "Table.dStacked.group1":
+                    return "Group One";
+                case "Table.dStacked.group2":
+                    return "Group Two";
+                case "Table.dSummary.custom":
+                    return "Custom Summary";
+                case "Table.dSummary.customFormat":
+                    return "After 2000: {0:0} items";
+                case "Table.dSummary.hint":
+                    return "Enable custom summary to switch summary types from the header menu; selected rows can be summarized alone.";
+                case "Table.dFlash.style":
+                    return "Select animation";
+                case "Table.dFlash.default":
+                    return "Default flash (basic)";
+                case "Table.dFlash.pulse":
+                    return "Pulse border";
+                case "Table.dFlash.ripple":
+                    return "Ripple spread";
+                case "Table.dFlash.sweep":
+                    return "Highlight sweep";
+                case "Table.dFlash.tint":
+                    return "Background tint";
+                case "Table.dFlash.spotlight":
+                    return "Custom: Spotlight";
+                case "Table.dFlash.highlight":
+                    return "Highlight Random Row";
+                case "Table.dFlash.hint":
+                    return "Use RowFlashAnimation for focus animation; click to highlight a random row.";
+                case "Table.dFlash.dept1":
+                    return "R&D";
+                case "Table.dFlash.dept2":
+                    return "Design";
+                case "Table.dFlash.dept3":
+                    return "Product";
+                case "Table.dFlash.dept4":
+                    return "Operations";
+                case "Table.dFlash.dept5":
+                    return "Marketing";
+                case "Table.dVirtual.treeOn":
+                    return "Tree Mode";
+                case "Table.dVirtual.treeOff":
+                    return "Flat Mode";
+                case "Table.dVirtual.count":
+                    return "{0} rows";
+                case "Table.dVirtual.hint":
+                    return "VirtualMode renders only visible rows; switch between flat and tree modes.";
+                case "Table.Column.tags":
+                    return "Tags";
+                case "Table.Column.action":
+                    return "Action";
+                case "Table.Column.column1":
+                    return "Column 1";
+                case "Table.Column.column2":
+                    return "Column 2";
+                case "Table.Column.column3":
+                    return "Column 3";
+                case "Table.Column.column4":
+                    return "Column 4";
+                case "Table.Column.column5":
+                    return "Column 5";
+                case "Table.Column.column6":
+                    return "Column 6";
+                case "Table.Column.column7":
+                    return "Column 7";
+                case "Table.Column.column8":
+                    return "Column 8";
+                case "Table.Column.company":
+                    return "Company";
+                case "Table.Column.email":
+                    return "Email";
+                case "Table.Column.phone":
+                    return "Phone";
+                case "Table.Column.city":
+                    return "City";
+                case "Table.Column.country":
+                    return "Country";
+                case "Table.Column.id":
+                    return "ID";
+                case "Table.Column.salary":
+                    return "Salary";
+                case "Table.Column.description":
+                    return "Description";
+                case "Table.Column.remark":
+                    return "Remark";
+                case "Table.Column.dept":
+                    return "Department";
+                case "Table.Column.score":
+                    return "Score";
+                case "Table.Column.status":
+                    return "Status";
 
                 //Tabs ----------------------------
                 case "Tabs":
