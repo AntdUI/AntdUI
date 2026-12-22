@@ -177,16 +177,24 @@ namespace AntdUI
             if (record == null) return false;
             if (editingRecord != null && !SaveRow()) return false;
             object? copy;
-            try
+            if (record is ICloneable cloneable)
             {
-                copy = Activator.CreateInstance(record.GetType());
-                foreach (PropertyDescriptor prop in TypeDescriptor.GetProperties(record))
-                {
-                    if (prop.IsReadOnly) continue;
-                    try { prop.SetValue(copy, prop.GetValue(record)); } catch { }
-                }
+                try { copy = cloneable.Clone(); }
+                catch { return false; }
             }
-            catch { return false; }
+            else
+            {
+                try
+                {
+                    copy = Activator.CreateInstance(record.GetType());
+                    foreach (PropertyDescriptor prop in TypeDescriptor.GetProperties(record))
+                    {
+                        if (prop.IsReadOnly) continue;
+                        try { prop.SetValue(copy, prop.GetValue(record)); } catch { }
+                    }
+                }
+                catch { return false; }
+            }
             if (copy == null) return false;
             var list = DataSource as IList;
             if (list == null) return false;
@@ -370,6 +378,11 @@ namespace AntdUI
         /// </summary>
         static object? Snapshot(object record)
         {
+            if (record is ICloneable cloneable)
+            {
+                try { return cloneable.Clone(); }
+                catch { return null; }
+            }
             try
             {
                 var method = record.GetType().GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -582,7 +595,7 @@ namespace AntdUI
             }
             var buttons = new List<ICell>();
             if (showEditButton) buttons.Add(new CellButton(BTN_EDIT, Localization.Get("Table.Edit.Edit", "编辑"), TTypeMini.Primary));
-            if (showCopyButton) buttons.Add(new CellButton(BTN_COPY, Localization.Get("Table.Edit.Copy", "复制")));
+            if (showCopyButton) buttons.Add(new CellButton(BTN_COPY, Localization.Get("Table.Edit.Copy", "复制")).SetBorder());
             if (showDeleteButton) buttons.Add(new CellButton(BTN_DELETE, Localization.Get("Table.Edit.Delete", "删除"), TTypeMini.Error));
             return buttons.ToArray();
         }

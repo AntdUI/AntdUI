@@ -394,21 +394,17 @@ namespace AntdUI
         public static Task open(Control control, Config config, Action<Config> action, Action? end = null, Action<Exception>? error = null)
         {
             var parent = control.FindPARENT();
-            if (parent is LayeredFormAsynLoad model)
+            if (parent is LayeredFormAsynLoad model && model.IsLoad)
             {
-                if (model.IsLoad)
+                var Event = new ManualResetEvent(false);
+                model.LoadCompleted += () => Event.SetWait();
+                return ITask.Run(() =>
                 {
-                    var Event = new ManualResetEvent(false);
-                    model.LoadCompleted += () => Event.SetWait();
-                    return ITask.Run(() =>
-                    {
-                        var r = Event.Wait(1000);
-                        Event.Dispose();
-                        if (r) return;
-                        open_core(control, true, parent, config, action, end, error)?.Wait();
-                    });
-                }
-                else return open_core(control, control.InvokeRequired, parent, config, action, end, error);
+                    var r = Event.Wait(1000);
+                    Event.Dispose();
+                    if (r) return;
+                    open_core(control, true, parent, config, action, end, error)?.Wait();
+                });
             }
             return open_core(control, control.InvokeRequired, parent, config, action, end, error);
         }
@@ -516,20 +512,16 @@ namespace AntdUI
         public async static Task open(Control control, Config config, Func<Config, Task> action)
         {
             var parent = control.FindPARENT();
-            if (parent is LayeredFormAsynLoad model)
+            if (parent is LayeredFormAsynLoad model && model.IsLoad)
             {
-                if (model.IsLoad)
-                {
-                    var Event = new ManualResetEvent(false);
-                    model.LoadCompleted += () => Event.SetWait();
-                    var r = Event.Wait(1000);
-                    Event.Dispose();
-                    if (r) throw new Exception("Load error");
-                    await open_core(control, true, parent, config, action);
-                }
-                else await open_core(control, control.InvokeRequired, parent, config, action);
+                var Event = new ManualResetEvent(false);
+                model.LoadCompleted += () => Event.SetWait();
+                var r = Event.Wait(1000);
+                Event.Dispose();
+                if (r) throw new Exception("Load error");
+                await open_core(control, true, parent, config, action);
             }
-            await open_core(control, control.InvokeRequired, parent, config, action);
+            else await open_core(control, control.InvokeRequired, parent, config, action);
         }
 
         static async Task open_core(Control control, bool InvokeRequired, Form? parent, Config config, Func<Config, Task> action)
@@ -598,18 +590,14 @@ namespace AntdUI
         public static async Task<T> open<T>(Control control, Config config, Func<Config, Task<T>> action)
         {
             var parent = control.FindPARENT();
-            if (parent is LayeredFormAsynLoad model)
+            if (parent is LayeredFormAsynLoad model && model.IsLoad)
             {
-                if (model.IsLoad)
-                {
-                    var Event = new ManualResetEvent(false);
-                    model.LoadCompleted += () => Event.SetWait();
-                    var r = Event.Wait(1000);
-                    Event.Dispose();
-                    if (r) throw new Exception("Load error");
-                    return await open_core(control, true, parent, config, action);
-                }
-                else return await open_core(control, control.InvokeRequired, parent, config, action);
+                var Event = new ManualResetEvent(false);
+                model.LoadCompleted += () => Event.SetWait();
+                var r = Event.Wait(1000);
+                Event.Dispose();
+                if (r) throw new Exception("Load error");
+                return await open_core(control, true, parent, config, action);
             }
             return await open_core(control, control.InvokeRequired, parent, config, action);
         }

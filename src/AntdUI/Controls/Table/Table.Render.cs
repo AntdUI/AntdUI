@@ -205,7 +205,7 @@ namespace AntdUI
                 else sFixedB = -1;
 
                 #endregion
-                PaintFlashFocus(g, shows, sy);
+
                 if (bordered)
                 {
                     g.ResetClip();
@@ -217,54 +217,7 @@ namespace AntdUI
                 clipath?.Dispose();
             }
         }
-        /// <summary>
-        /// 渲染行呼吸焦点
-        /// </summary>
-        void PaintFlashFocus(Canvas g, StyleRow[] shows, int sy)
-        {
-            if (flashIndex == null || rowFlashBorderThickness <= 0F) return;
-            int index = flashIndex.Value;
-            foreach (var it in shows)
-            {
-                var row = it.row;
-                if (row.Type != RowType.None || row.INDEX != index) continue;
-                var rect = row.RECT;
-                rect.Offset(0, -sy);
-                PaintFlashFocus(g, rect);
-                return;
-            }
-        }
 
-        void PaintFlashFocus(Canvas g, Rectangle rect)
-        {
-            float width = rowFlashBorderThickness * Dpi;
-            if (width <= 0F) return;
-            var color = rowFlashBorderColor ?? Colour.Primary.Get(ColorScheme, nameof(Table), Name);
-            //呼吸透明度 0.35~1
-            float alpha = 0.35F + flashValue * 0.65F;
-            float radius = 0F * Dpi;
-            var state = g.Save();
-            g.ResetTransform();
-            g.SetClip(rect_divider);
-
-            //外发光
-            if (width > 1F)
-            {
-                using (var path = rect.RoundPath(radius))
-                    g.Draw(Helper.ToColorN(alpha * 0.3F, color), width * 2.5F, path);
-            }
-
-            //焦点边框：内缩半个线宽，保证完整显示在行内
-            float inset = width / 2F;
-            var rect_read = new RectangleF(rect.X + inset, rect.Y + inset, rect.Width - width, rect.Height - width);
-            if (rect_read.Width > 0 && rect_read.Height > 0)
-            {
-                using (var path = rect_read.RoundPath(radius))
-                    g.Draw(Helper.ToColorN(alpha, color), width, path);
-            }
-
-            g.Restore(state);
-        }
         #region 脏渲染
 
         void DirtyByVisibleHeaderFixedHeader(RowTemplate[] rows, int sy, out StyleRow[] d_shows, out StyleRow[] d_summarys)
@@ -617,7 +570,23 @@ namespace AntdUI
         {
             if (row.Type == RowType.None)
             {
-                if (row.INDEX == flashIndex) g.Fill(rowSelectedBg ?? Colour.PrimaryBg.Get(ColorScheme, nameof(Table), Name), rect);
+                if (row.INDEX == flashIndex)
+                {
+                    if (RowFlashAnimation == null) g.Fill(rowSelectedBg ?? Colour.PrimaryBg.Get(ColorScheme, nameof(Table), Name), rect);
+                    else
+                    {
+                        var state = g.Save();
+                        try
+                        {
+                            RowFlashAnimation.Paint(new TableFlashFocusArgs(this, g, row.RECORD, row.INDEX, rect, flashElapsed, flashDuration, Dpi));
+                        }
+                        finally
+                        {
+                            g.Restore(state);
+                        }
+                    }
+
+                }
                 else if (selectedIndex.Contains(row.INDEX) || (row.Select && ShowCheckBg))
                 {
                     if (selectedIndex.Contains(row.INDEX) && row.Select) g.Fill(Colour.PrimaryBgHover.Get(ColorScheme, nameof(Table), Name), rect);
