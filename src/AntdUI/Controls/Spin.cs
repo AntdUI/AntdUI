@@ -393,20 +393,55 @@ namespace AntdUI
         /// <param name="error">发生错误时的回调</param>
         public static Task open(Control control, Config config, Action<Config> action, Action? end = null, Action<Exception>? error = null)
         {
+            return ITask.Run(() =>
+            {
+                var parent = WaitHost(control);
+                open_core(control, true, parent, config, action, end, error)?.Wait();
+            });
+        }
+
+        /// <summary>
+        /// 等待控件挂载到宿主窗口并完成显示/加载（兼容 NET40，供同步 open 在后台线程调用）
+        /// </summary>
+        static Form? WaitHost(Control control, int timeoutMs = 5000)
+        {
             var parent = control.FindPARENT();
+            if (parent == null)
+            {
+                var Event = new ManualResetEvent(false);
+                EventHandler? onParentChanged = null;
+                onParentChanged = (_, _) =>
+                {
+                    if (control.FindPARENT() == null) return;
+                    control.ParentChanged -= onParentChanged;
+                    Event.Set();
+                };
+                control.ParentChanged += onParentChanged;
+                Event.WaitOne(timeoutMs);
+                control.ParentChanged -= onParentChanged;
+                Event.Dispose();
+                parent = control.FindPARENT();
+            }
             if (parent is LayeredFormAsynLoad model && model.IsLoad)
             {
                 var Event = new ManualResetEvent(false);
-                model.LoadCompleted += () => Event.SetWait();
-                return ITask.Run(() =>
-                {
-                    var r = Event.Wait(1000);
-                    Event.Dispose();
-                    if (r) return;
-                    open_core(control, true, parent, config, action, end, error)?.Wait();
-                });
+                Action handler = () => Event.Set();
+                model.LoadCompleted += handler;
+                Event.WaitOne(1000);
+                model.LoadCompleted -= handler;
+                Event.Dispose();
             }
-            return open_core(control, control.InvokeRequired, parent, config, action, end, error);
+            if (parent != null && !parent.Visible)
+            {
+                var Event = new ManualResetEvent(false);
+                EventHandler? onShown = null;
+                onShown = (_, _) => { parent.Shown -= onShown; Event.Set(); };
+                parent.Shown += onShown;
+                Event.WaitOne(timeoutMs);
+                parent.Shown -= onShown;
+                Event.Dispose();
+            }
+            return parent;
         }
 
         static SpinForm open_core(Control control, bool InvokeRequired, Form? parent, Config config)
@@ -511,17 +546,50 @@ namespace AntdUI
         /// <param name="action">需要等待的委托</param>
         public async static Task open(Control control, Config config, Func<Config, Task> action)
         {
+            var parent = await WaitHostAsync(control);
+            await open_core(control, control.InvokeRequired, parent, config, action);
+        }
+
+        /// <summary>
+        /// 等待控件挂载到宿主窗口并完成显示/加载（不阻塞 UI 线程）
+        /// </summary>
+        static async Task<Form?> WaitHostAsync(Control control, int timeoutMs = 5000)
+        {
             var parent = control.FindPARENT();
+            if (parent == null)
+            {
+                var tcs = new TaskCompletionSource<Form?>();
+                EventHandler? onParentChanged = null;
+                onParentChanged = (_, _) =>
+                {
+                    var p = control.FindPARENT();
+                    if (p == null) return;
+                    control.ParentChanged -= onParentChanged;
+                    tcs.TrySetResult(p);
+                };
+                control.ParentChanged += onParentChanged;
+                await Task.WhenAny(tcs.Task, Task.Delay(timeoutMs));
+                control.ParentChanged -= onParentChanged;
+                parent = tcs.Task.IsCompleted ? tcs.Task.Result : null;
+            }
             if (parent is LayeredFormAsynLoad model && model.IsLoad)
             {
-                var Event = new ManualResetEvent(false);
-                model.LoadCompleted += () => Event.SetWait();
-                var r = Event.Wait(1000);
-                Event.Dispose();
-                if (r) throw new Exception("Load error");
-                await open_core(control, true, parent, config, action);
+                var tcs = new TaskCompletionSource<bool>();
+                Action handler = () => tcs.TrySetResult(true);
+                model.LoadCompleted += handler;
+                try { await Task.WhenAny(tcs.Task, Task.Delay(1000)); }
+                finally { model.LoadCompleted -= handler; }
             }
-            else await open_core(control, control.InvokeRequired, parent, config, action);
+            if (parent != null && !parent.Visible)
+            {
+                var tcsShown = new TaskCompletionSource<bool>();
+                EventHandler? onShown = null;
+                onShown = (_, _) => { parent.Shown -= onShown; tcsShown.TrySetResult(true); };
+                parent.Shown += onShown;
+                await Task.WhenAny(tcsShown.Task, Task.Delay(timeoutMs));
+                parent.Shown -= onShown;
+            }
+            return parent;
         }
 
         static async Task open_core(Control control, bool InvokeRequired, Form? parent, Config config, Func<Config, Task> action)
@@ -589,16 +657,7 @@ namespace AntdUI
         /// <param name="action">需要等待的委托</param>
         public static async Task<T> open<T>(Control control, Config config, Func<Config, Task<T>> action)
         {
-            var parent = control.FindPARENT();
-            if (parent is LayeredFormAsynLoad model && model.IsLoad)
-            {
-                var Event = new ManualResetEvent(false);
-                model.LoadCompleted += () => Event.SetWait();
-                var r = Event.Wait(1000);
-                Event.Dispose();
-                if (r) throw new Exception("Load error");
-                return await open_core(control, true, parent, config, action);
-            }
+            var parent = await WaitHostAsync(control);
             return await open_core(control, control.InvokeRequired, parent, config, action);
         }
 
