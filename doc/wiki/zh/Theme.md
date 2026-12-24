@@ -6,6 +6,25 @@
 
 ---
 
+## 注意事项
+
+> ⚠️ **适配深色模式 / 浅色模式时，不能只修改 `AntdUI.Config.Mode` / `AntdUI.Config.IsDark` 就认为切换完成，还必须配置主题切换选项。**
+
+`Config.Mode` / `Config.IsDark` 只负责切换 AntdUI 的**组件色彩体系**（如 `Style.Db` 中的主色、背景、边框等），**不会自动更新窗口的背景色、文字色、页头、边框以及主题切换按钮的状态**。一次完整的主题切换，需要配套设置深色 / 浅色两套窗口配色：
+
+```csharp
+// 建议在 Program.cs 中进行全局主题切换配置
+AntdUI.Config.Theme()
+	.Dark("#000", "#fff")   // 深色模式：背景色、文字色
+	.Light("#fff", "#000"); // 浅色模式：背景色、文字色
+```
+
+- 全局配置会被 `AntdUI.BaseForm` 及其派生窗口自动继承；需要单独定制的窗口可在窗口内调用 `Theme()` 链式配置，详见 [主题切换配置](#2-主题切换配置)。
+- 运行时切换仍通过 `AntdUI.Config.IsDark = !AntdUI.Config.IsDark;`（或 `Config.Mode`）触发，已配置的颜色、页头、边框、按钮状态会随之联动更新。
+- 🔴 **窗口弹出后出现黑白重叠**（深色控件叠在白色背景上，或浅色控件叠在黑色背景上、文字与背景对比异常），**通常都是没有配置主题切换所致**。遇到此类现象时，请先检查是否已调用 `Config.Theme().Dark(...).Light(...)`，再核对窗口主题配置与 [配置](Config.md) 说明。
+
+---
+
 ## 默认品牌色彩
 
 | 模式 | HEX |
@@ -155,18 +174,18 @@ public partial class Form1 : AntdUI.BaseForm
 		InitializeComponent();
 		
 		// 定制窗口主题切换配置
-Theme()
-	.Dark("#1e1e1e", "#ffffff") // 深色模式背景色和文本色
-	.Light("#ffffff", "#000000") // 浅色模式背景色和文本色
-	.Header(header1, Color.FromArgb(240, 242, 245), Color.FromArgb(18, 18, 18)) // 页面头部颜色
-	.Button(btnTheme) // 主题切换按钮
-	.CallBefore(dark => Console.WriteLine("主题切换前：" + dark)) // 主题切换前回调
-	.Call(dark => Console.WriteLine("主题切换后：" + dark)) // 主题切换后回调
-	.FormBorderColor(Color.LightGray, Color.DarkGray) // 自定义窗口边框颜色
-	// 或者使用主题色风格的窗口边框
-	// .FormBorderColorPrimary()
-	// 或者使用默认边框色
-	// .FormBorderColor()
+		Theme()
+			.Dark("#1e1e1e", "#ffffff") // 深色模式背景色和文本色
+			.Light("#ffffff", "#000000") // 浅色模式背景色和文本色
+			.Header(header1, Color.FromArgb(240, 242, 245), Color.FromArgb(18, 18, 18)) // 页面头部颜色
+			.Button(btnTheme) // 主题切换按钮
+			.CallBefore(dark => Console.WriteLine("主题切换前：" + dark)) // 主题切换前回调
+			.Call(dark => Console.WriteLine("主题切换后：" + dark)) // 主题切换后回调
+			.FormBorderColor(Color.LightGray, Color.DarkGray) // 自定义窗口边框颜色
+		// 或者使用主题色风格的窗口边框
+		// .FormBorderColorPrimary()
+		// 或者使用默认边框色
+		// .FormBorderColor()
 	}
 	
 	// 主题切换按钮点击事件

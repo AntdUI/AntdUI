@@ -40,6 +40,7 @@ Name | Description | Type | Default Value |
 **GapIndent** | Gap indent | int`?` | `null` |
 ||||
 **BlockNode** | Nodes occupy a row | bool | false |
+**SubTitleRightAlign** | Sub-title aligned to the right | bool | false |
 **Empty** | Is it displayed | bool | true |
 **EmptyImage** | Display image with empty data | Image`?` | `null` |
 **EmptyText** | Display text when data is empty | string`?` | `null` |

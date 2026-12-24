@@ -24,6 +24,7 @@ Name | Description | Type | Default Value |
 **MinDate** | Min date | DateTime`?` | `null` |
 **Placement** | Menu pop-up location | [TAlignFrom](Enum.md#talignfrom) | BL |
 **DropDownArrow** | Is the dropdown arrow displayed | bool | false |
+**ClickIcon** | Only show dropdown when clicking the icon | bool | false |
 ||||
 **BadgeAction** | Date badge callback | Func<DateTime[], List<DateBadge>?>? | `null` |
 **ExpandDrop** | Expand dropdown menu | bool | false |

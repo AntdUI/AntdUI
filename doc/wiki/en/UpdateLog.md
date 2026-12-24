@@ -1,5 +1,15 @@
 [Home](Home.md)・[UpdateLog](UpdateLog.md)・[Config](Config.md)・[Theme](Theme.md)
 
+### `2.5.2` 2026-12-25
+
+- ➕ Modal adds a cancel mechanism to OnClosing
+- ➕ Modal adds FitScreen
+- ➕ Tree adds SubTitleRightAlign
+- ➕ DatePicker/TimePicker add ClickIcon
+- ➕ IControl adds DpiCustom property for setting a custom scale for specific UI ([!226](https://gitee.com/AntdUI/AntdUI/pulls/226))
+- ✍️ Refactor Splitter panel
+- ✍️ Fix Spin position offset when the handle is created during control construction ([!225](https://gitee.com/AntdUI/AntdUI/pulls/225))
+
 ### `2.5.1` 2026-12-22
 
 - ➕ Table.SetSelected(...,duration) supports focus row breathing animation

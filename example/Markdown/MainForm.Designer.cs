@@ -34,12 +34,13 @@ namespace MarkdownDemo
         {
             header1 = new AntdUI.PageHeader();
             splitter1 = new AntdUI.Splitter();
+            splitterPanel1 = new AntdUI.SplitterPanel();
             input = new AntdUI.Input();
+            splitterPanel2 = new AntdUI.SplitterPanel();
             render = new AntdUI.Markdown();
-            ((System.ComponentModel.ISupportInitialize)splitter1).BeginInit();
-            splitter1.Panel1.SuspendLayout();
-            splitter1.Panel2.SuspendLayout();
             splitter1.SuspendLayout();
+            splitterPanel1.SuspendLayout();
+            splitterPanel2.SuspendLayout();
             SuspendLayout();
             // 
             // header1
@@ -57,22 +58,26 @@ namespace MarkdownDemo
             // 
             // splitter1
             // 
+            splitter1.CollapseMotion = true;
+            splitter1.Controls.Add(splitterPanel1);
+            splitter1.Controls.Add(splitterPanel2);
             splitter1.Dock = DockStyle.Fill;
             splitter1.Location = new Point(0, 60);
             splitter1.Name = "splitter1";
-            // 
-            // splitter1.Panel1
-            // 
-            splitter1.Panel1.Controls.Add(input);
-            // 
-            // splitter1.Panel2
-            // 
-            splitter1.Panel2.Controls.Add(render);
+            splitter1.ReserveTrigger = true;
             splitter1.Size = new Size(1280, 780);
-            splitter1.SplitterBack = Color.Transparent;
-            splitter1.SplitterDistance = 637;
-            splitter1.SplitterWidth = 6;
             splitter1.TabIndex = 1;
+            splitter1.TriggerSize = 12;
+            // 
+            // splitterPanel1
+            // 
+            splitterPanel1.Collapsible = true;
+            splitterPanel1.Controls.Add(input);
+            splitterPanel1.DefaultSize = "50%";
+            splitterPanel1.Location = new Point(0, 0);
+            splitterPanel1.Name = "splitterPanel1";
+            splitterPanel1.Size = new Size(634, 780);
+            splitterPanel1.TabIndex = 0;
             // 
             // input
             // 
@@ -83,8 +88,17 @@ namespace MarkdownDemo
             input.Multiline = true;
             input.Name = "input";
             input.PlaceholderText = "在此输入 Markdown，右侧实时渲染；也可直接拖入 .md 文件";
-            input.Size = new Size(637, 780);
+            input.Size = new Size(634, 780);
             input.TabIndex = 0;
+            // 
+            // splitterPanel2
+            // 
+            splitterPanel2.Collapsible = true;
+            splitterPanel2.Controls.Add(render);
+            splitterPanel2.Location = new Point(646, 0);
+            splitterPanel2.Name = "splitterPanel2";
+            splitterPanel2.Size = new Size(634, 780);
+            splitterPanel2.TabIndex = 1;
             // 
             // render
             // 
@@ -92,7 +106,7 @@ namespace MarkdownDemo
             render.InnerPadding = new Padding(12);
             render.Location = new Point(0, 0);
             render.Name = "render";
-            render.Size = new Size(637, 780);
+            render.Size = new Size(634, 780);
             render.TabIndex = 0;
             // 
             // MainForm
@@ -105,10 +119,9 @@ namespace MarkdownDemo
             Name = "MainForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Markdown 渲染演示";
-            splitter1.Panel1.ResumeLayout(false);
-            splitter1.Panel2.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)splitter1).EndInit();
             splitter1.ResumeLayout(false);
+            splitterPanel1.ResumeLayout(false);
+            splitterPanel2.ResumeLayout(false);
             ResumeLayout(false);
         }
 
@@ -116,6 +129,8 @@ namespace MarkdownDemo
 
         private AntdUI.PageHeader header1;
         private AntdUI.Splitter splitter1;
+        private AntdUI.SplitterPanel splitterPanel1;
+        private AntdUI.SplitterPanel splitterPanel2;
         private AntdUI.Input input;
         private AntdUI.Markdown render;
     }

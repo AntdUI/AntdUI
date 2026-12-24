@@ -41,6 +41,7 @@ Tree 树形控件 👚
 **GapIndent** | 间距缩进 | int`?` | `null` |
 ||||
 **BlockNode** | 节点占据一行 | bool | false |
+**SubTitleRightAlign** | 子标题靠右对齐 | bool | false |
 **Empty** | 是否显示空样式 | bool | true |
 **EmptyImage** | 数据为空显示图片 | Image`?` | `null` |
 **EmptyText** | 数据为空显示文字 | string`?` | `null` |

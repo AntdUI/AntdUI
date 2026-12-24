@@ -23,6 +23,7 @@ TimePicker 时间选择框 👚
 ||||
 **Placement** | 菜单弹出位置 | [TAlignFrom](Enum.md#talignfrom) | BL |
 **DropDownArrow** | 下拉箭头是否显示 | bool | false |
+**ClickIcon** | 是否仅点击图标显示下拉 | bool | false |
 ||||
 **ExpandDrop** | 展开下拉菜单 | bool | false |
 **ValueTimeHorizontal** | 时间值水平对齐 | bool | false |

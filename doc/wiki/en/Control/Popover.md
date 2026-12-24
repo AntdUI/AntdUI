@@ -68,13 +68,20 @@ Name | Description | Type | Default Value |
 
 ***
 
-### UserControl Monitoring Load Example
+### ControlEvent Load Completed Callback
+
+> `AntdUI.ControlEvent` is the interface used by content controls in Modal / Drawer / Popover to receive a **true load-completed** notification, fired only after the flyout UI is fully presented.
+
+When a Popover pops up, it goes through **off-screen rendering, caching, and fade/slide animations**. During control construction or `UserControl.Load`, the flyout has not yet been displayed on screen, so control size, position, and DPI scaling may not be stable. Starting a `Spin` loader, dynamically adding child controls, or calculating layout at that point often causes **misaligned Spin indicators, shifted content, or zero sizes**.
+
+Therefore, have the `UserControl` used as `Content` implement `AntdUI.ControlEvent` and put layout-dependent initialization in `LoadCompleted()`. The flyout invokes this callback after the UI is fully presented (off-screen drawing and caching animations are complete), so loading and positioning are based on the real displayed state:
 
 ~~~csharp
 public partial class UserControl1 : UserControl, AntdUI.ControlEvent
 {
 	public void LoadCompleted()
 	{
+		// UI is fully presented: start Spin, load data, or adjust layout here
 		System.Diagnostics.Debug.WriteLine("Load");
 	}
 
@@ -85,3 +92,31 @@ public partial class UserControl1 : UserControl, AntdUI.ControlEvent
 	}
 }
 ~~~
+
+> Note: `LoadCompleted()` is called only when the `Content` control itself implements `ControlEvent`. To be notified when the flyout closes (for cleanup), override `Dispose(bool disposing)`.
+
+### ControlPopup Nested Close Lock
+
+> `AntdUI.ControlPopup` is designed for **multi-level Popover nesting**. It is an interface (abstract contract) for deciding whether the current Popover can be closed, exposing `bool Locked { get; }`.
+
+When a child Popover (or another flyout window) is opened from inside a Popover, clicking outside or auto-close may close the parent Popover as well and interrupt the interaction. Implement `AntdUI.ControlPopup` on the `Content` control and set `Locked` to `true` while a child flyout is open to pause closing of the current Popover:
+
+~~~csharp
+public partial class UserControl1 : UserControl, AntdUI.ControlPopup
+{
+	public bool Locked { get; set; }
+
+	private void btnOpenChild_Click(object sender, EventArgs e)
+	{
+		Locked = true; // Prevent the current Popover from closing while the child is open
+		// ... open the child Popover here
+	}
+
+	private void CloseChild()
+	{
+		Locked = false; // Allow closing again once the child is closed
+	}
+}
+~~~
+
+Popover checks `config.Content is ControlPopup controlPopup && controlPopup.Locked` in `ICanClose()`. When `Locked` is `true`, it returns `false` to block auto-close and outside-click close. Remember to reset `Locked` to `false` after all child flyouts are closed, otherwise the current Popover cannot be closed.

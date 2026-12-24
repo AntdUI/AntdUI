@@ -25,6 +25,7 @@ DatePicker 日期选择框 👚
 **MinDate** | 最小日期 | DateTime`?` | `null` |
 **Placement** | 菜单弹出位置 | [TAlignFrom](Enum.md#talignfrom) | BL |
 **DropDownArrow** | 下拉箭头是否显示 | bool | false |
+**ClickIcon** | 是否仅点击图标显示下拉 | bool | false |
 ||||
 **BadgeAction** | 日期徽标回调 | Func<DateTime[], List<DateBadge>?>? | `null` |
 **ExpandDrop** | 展开下拉菜单 | bool | false |

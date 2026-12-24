@@ -174,11 +174,10 @@ namespace Demo
                     return new Controls.Collapse(this);
                 case "Descriptions":
                     return new Module(this, "Descriptions", "描述列表", "成组展示多个只读字段，常见于详情页的信息展示。", Descriptions.Page(this));
-
                 case "GridPanel":
                     return new Controls.GridPanel(this);
                 case "Splitter":
-                    return new Controls.Splitter(this);
+                    return new Module(this, "Splitter", "分隔面板", "自由切分指定区域。", Splitter.Page(this));
                 case "Calendar":
                     return new Controls.Calendar(this);
                 case "Battery":

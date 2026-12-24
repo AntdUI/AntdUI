@@ -34,6 +34,7 @@ Modal 对话框
 **EnableSound** | 启用声音 | bool | false |
 **MaskClosable** | 点击蒙层是否允许关闭 | bool | true |
 **DefaultFocus** | 默认是否焦点 | bool | false |
+**FitScreen** | 适配屏幕大小 `不超出屏幕区域，超出时裁剪内容` | bool | true |
 ||||
 **BtnHeight** | 按钮栏高度 | int | 38 |
 **ContentPadding** | 内容边距 | Size | 0, 0 |
@@ -97,13 +98,20 @@ Modal 对话框
 
 ***
 
-### UserControl 监控 Load 示例
+### ControlEvent 真实加载完成回调
+
+> `AntdUI.ControlEvent` 是 Modal / Drawer / Popover 浮层内容控件用于接收**真实加载完成**通知的接口，回调时机在浮层 UI 完全呈现之后。
+
+Modal 弹出时会经历**离屏渲染、缓存与淡入／位移动画**。在控件构造或 `UserControl.Load` 阶段，浮层尚未真正显示到屏幕上，控件尺寸、位置与 DPI 缩放可能还未稳定；此时启动 `Spin` 加载、动态添加子控件或计算布局，容易出现 **Spin 加载圈错位、内容偏移、尺寸为 0** 等问题。
+
+因此，建议让 `Content` 中的 `UserControl` 实现 `AntdUI.ControlEvent`，把依赖最终布局的逻辑统一放到 `LoadCompleted()` 中执行。该回调由浮层在 UI 完全呈现后触发（已完成离屏绘制与缓存动画），可确保加载与定位基于真实的显示状态：
 
 ~~~csharp
 public partial class UserControl1 : UserControl, AntdUI.ControlEvent
 {
 	public void LoadCompleted()
 	{
+		// UI 已完全呈现，可在此启动 Spin、加载数据或调整布局
 		System.Diagnostics.Debug.WriteLine("Load");
 	}
 
@@ -114,3 +122,5 @@ public partial class UserControl1 : UserControl, AntdUI.ControlEvent
 	}
 }
 ~~~
+
+> 说明：`LoadCompleted()` 仅对 `Content` 本身实现 `ControlEvent` 的控件调用；如需在浮层关闭时收到通知并释放资源，可重写 `Dispose(bool disposing)`。

@@ -339,6 +339,20 @@ namespace Demo
                     return "Splitter";
                 case "Splitter.Description":
                     return "Split panels to isolate";
+                case "Splitter.dBasic":
+                    return "Basic";
+                case "Splitter.dControlled":
+                    return "Controlled mode";
+                case "Splitter.dVertical":
+                    return "Vertical";
+                case "Splitter.dCollapsible":
+                    return "Collapsible";
+                case "Splitter.dMulti":
+                    return "Multiple panels";
+                case "Splitter.dComplex":
+                    return "Complex combination";
+                case "Splitter.dLazy":
+                    return "Lazy";
 
                 //Drawer ----------------------------
                 case "Drawer":

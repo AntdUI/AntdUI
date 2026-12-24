@@ -6,6 +6,25 @@ Built in AntDesign color algorithm
 
 ---
 
+## Important Notes
+
+> ⚠️ **To support dark / light mode, setting only `AntdUI.Config.Mode` / `AntdUI.Config.IsDark` does NOT complete the theme switch — theme switching must also be configured.**
+
+`Config.Mode` / `Config.IsDark` only switches AntdUI's **component color system** (such as primary, background, and border colors in `Style.Db`). It **does not automatically update the form's background color, text color, page header, border, or the state of the theme toggle button**. A complete theme switch requires a matching pair of dark and light form colors:
+
+```csharp
+// Set the global theme switching configuration in Program.cs (recommended)
+AntdUI.Config.Theme()
+	.Dark("#000", "#fff")   // Dark mode: background color, text color
+	.Light("#fff", "#000"); // Light mode: background color, text color
+```
+
+- The global configuration is automatically inherited by `AntdUI.BaseForm` and its derived forms. Forms that need custom colors can call `Theme()` inside the form for chained configuration; see [Theme Switching Configuration](#2-theme-switching-configuration).
+- At runtime, still trigger the switch via `AntdUI.Config.IsDark = !AntdUI.Config.IsDark;` (or `Config.Mode`). The configured colors, header, border, and button state will update together.
+- 🔴 **Black-and-white overlap after a window pops up** (dark controls on a white background, or light controls on a black background / abnormal text-to-background contrast) **is usually caused by a missing theme switching configuration**. Check that `Config.Theme().Dark(...).Light(...)` has been called first, then verify the form's theme configuration and the [Config](Config.md) documentation.
+
+---
+
 ## Default Brand Colors
 
 | Mode | HEX |
@@ -155,18 +174,18 @@ public partial class Form1 : AntdUI.BaseForm
 		InitializeComponent();
 		
 		// Customize window theme switching configuration
-Theme()
-	.Dark("#1e1e1e", "#ffffff") // Dark mode background and text color
-	.Light("#ffffff", "#000000") // Light mode background and text color
-	.Header(header1, Color.FromArgb(240, 242, 245), Color.FromArgb(18, 18, 18)) // Page header color
-	.Button(btnTheme) // Theme switch button
-	.CallBefore(dark => Console.WriteLine("Before theme switch: " + dark)) // Theme switch before callback
-	.Call(dark => Console.WriteLine("After theme switch: " + dark)) // Theme switch callback
-	.FormBorderColor(Color.LightGray, Color.DarkGray) // Custom window border color
-	// Or use primary color style window border
-	// .FormBorderColorPrimary()
-	// Or use default border color
-	// .FormBorderColor()
+		Theme()
+			.Dark("#1e1e1e", "#ffffff") // Dark mode background and text color
+			.Light("#ffffff", "#000000") // Light mode background and text color
+			.Header(header1, Color.FromArgb(240, 242, 245), Color.FromArgb(18, 18, 18)) // Page header color
+			.Button(btnTheme) // Theme switch button
+			.CallBefore(dark => Console.WriteLine("Before theme switch: " + dark)) // Theme switch before callback
+			.Call(dark => Console.WriteLine("After theme switch: " + dark)) // Theme switch callback
+			.FormBorderColor(Color.LightGray, Color.DarkGray) // Custom window border color
+		// Or use primary color style window border
+		// .FormBorderColorPrimary()
+		// Or use default border color
+		// .FormBorderColor()
 	}
 	
 	// Theme switch button click event

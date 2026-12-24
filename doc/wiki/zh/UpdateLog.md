@@ -1,5 +1,15 @@
 [首页](Home.md)・[更新日志](UpdateLog.md)・[配置](Config.md)・[主题](Theme.md)
 
+### `2.5.2` 2026-12-25
+
+- ➕ Modal OnClosing 新增取消方式
+- ➕ Modal 新增 FitScreen
+- ➕ Tree 新增 SubTitleRightAlign
+- ➕ DatePicker/TimePicker 新增 ClickIcon
+- ➕ IControl 新增 DpiCustom 属性（用于设置特定 UI 的缩放比例）([!226](https://gitee.com/AntdUI/AntdUI/pulls/226))
+- ✍️ 重构 Splitter 分隔面板
+- ✍️ 修复 Spin 在控件构造期创建句柄时定位偏移 ([!225](https://gitee.com/AntdUI/AntdUI/pulls/225))
+
 ### `2.5.1` 2026-12-22
 
 - ➕ Table.SetSelected(...,duration) 支持焦点行呼吸动画

@@ -29,13 +29,20 @@ Name | Description | Type | Default Value |
 
 ***
 
-### UserControl Monitoring Load Example
+### ControlEvent Load Completed Callback
+
+> `AntdUI.ControlEvent` is the interface used by content controls in Modal / Drawer / Popover to receive a **true load-completed** notification, fired only after the flyout UI is fully presented.
+
+When a Drawer slides out, it goes through **off-screen rendering, caching, and slide/position animations** (`DisplayDelay` also helps avoid competing with the mask animation). During control construction or `UserControl.Load`, the flyout has not yet been displayed on screen, so control size, position, and DPI scaling may not be stable. Starting a `Spin` loader, dynamically adding child controls, or calculating layout at that point often causes **misaligned Spin indicators, shifted content, or zero sizes**.
+
+Therefore, have the `UserControl` used as `Content` implement `AntdUI.ControlEvent` and put layout-dependent initialization in `LoadCompleted()`. The flyout invokes this callback after the UI is fully presented (off-screen drawing and caching animations are complete), so loading and positioning are based on the real displayed state:
 
 ~~~csharp
 public partial class UserControl1 : UserControl, AntdUI.ControlEvent
 {
 	public void LoadCompleted()
 	{
+		// UI is fully presented: start Spin, load data, or adjust layout here
 		System.Diagnostics.Debug.WriteLine("Load");
 	}
 
@@ -46,6 +53,8 @@ public partial class UserControl1 : UserControl, AntdUI.ControlEvent
 	}
 }
 ~~~
+
+> Note: `LoadCompleted()` is called only when the `Content` control itself implements `ControlEvent`. To be notified when the flyout closes (for cleanup), override `Dispose(bool disposing)`.
 
 ### Example of blockage/waiting
 

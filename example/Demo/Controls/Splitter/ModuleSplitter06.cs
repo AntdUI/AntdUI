@@ -8,10 +8,11 @@ using System.Windows.Forms;
 
 namespace Demo.Controls
 {
-    public partial class Splitter : UserControl
+    public partial class ModuleSplitter06 : UserControl
     {
         AntdUI.BaseForm form;
-        public Splitter(AntdUI.BaseForm _form)
+
+        public ModuleSplitter06(AntdUI.BaseForm _form)
         {
             form = _form;
             InitializeComponent();
