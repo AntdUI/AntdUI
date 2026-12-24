@@ -289,6 +289,12 @@ namespace AntdUI
         public bool DropDownArrow { get; set; } = true;
 
         /// <summary>
+        /// 是否仅点击图标显示下拉
+        /// </summary>
+        [Description("是否仅点击图标显示"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
+        public bool ClickIcon { get; set; }
+
+        /// <summary>
         /// 文本改变时是否更新Value值
         /// </summary>
         [Description("文本改变时是否更新Value值"), Category(nameof(CategoryAttribute.Behavior)), DefaultValue(false)]
@@ -482,11 +488,27 @@ namespace AntdUI
         {
             if (HasFocus)
             {
-                if (expandDrop) return;
+                if (ClickIcon || expandDrop) return;
                 if (e.Button == MouseButtons.Left) ExpandDrop = !expandDrop;
                 else ExpandDrop = false;
             }
             else Focus();
+        }
+
+        protected override bool OnSuffixMouse(int x, int y)
+        {
+            if (ClickIcon) return rect_r.Contains(x, y);
+            return base.OnSuffixMouse(x, y);
+        }
+
+        protected override void OnSuffixClick(MouseEventArgs e)
+        {
+            if (ClickIcon)
+            {
+                if (e.Button == MouseButtons.Left) ExpandDrop = !expandDrop;
+                return;
+            }
+            base.OnSuffixClick(e);
         }
 
         protected override bool ProcessCmdKey(ref System.Windows.Forms.Message msg, Keys keyData)

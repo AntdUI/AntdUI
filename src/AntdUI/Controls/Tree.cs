@@ -172,6 +172,22 @@ namespace AntdUI
             }
         }
 
+        bool subTitleRightAlign = false;
+        /// <summary>
+        /// 子标题靠右对齐
+        /// </summary>
+        [Description("子标题靠右对齐"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(false)]
+        public bool SubTitleRightAlign
+        {
+            get => subTitleRightAlign;
+            set
+            {
+                if (subTitleRightAlign == value) return;
+                subTitleRightAlign = value;
+                ChangeList(true);
+            }
+        }
+
         /// <summary>
         /// 支持点选多个节点
         /// </summary>
@@ -3198,7 +3214,26 @@ namespace AntdUI
                 var sizesub = g.MeasureText(SubTitle, font);
                 int txt_sub_w = sizesub.Width + gap;
                 usew += txt_w + txt_sub_w + gap;
-                if (blockNode)
+                if (PARENT?.SubTitleRightAlign == true)
+                {
+                    int right = _w - gap;
+                    int sub_x = right - txt_sub_w;
+                    if (sub_x < x)
+                    {
+                        sub_x = x;
+                        right = sub_x + txt_sub_w;
+                    }
+                    var txtRect = new Rectangle(x, txt_y, txt_w, txt_h);
+                    int max_txt_w = sub_x - gap - x;
+                    if (max_txt_w < txt_w) txtRect.Width = Math.Max(0, max_txt_w);
+                    txt_rect = txtRect;
+                    subtxt_rect = new Rectangle(sub_x, txt_y, txt_sub_w, txt_h);
+                    int rw = right - x, content_w = txt_rect.Width + txt_sub_w + gap;
+                    if (rw < content_w) rw = content_w;
+                    rect = new Rectangle(x, txt_y, rw, txt_h);
+                    usew = Math.Max(usew, rect.Right - tmpx);
+                }
+                else if (blockNode)
                 {
                     int rw = _w - x - gap;
                     txt_rect = new Rectangle(x, txt_y, txt_w, txt_h);
@@ -3210,7 +3245,7 @@ namespace AntdUI
                 else
                 {
                     txt_rect = new Rectangle(x, txt_y, txt_w, txt_h);
-                    subtxt_rect = new Rectangle(txt_rect.Right, txt_rect.Y, txt_sub_w, txt_rect.Height);
+                    subtxt_rect = new Rectangle(txt_rect.Right, txt_y, txt_sub_w, txt_h);
                     rect = new Rectangle(x, txt_y, txt_w + txt_sub_w, txt_h);
                 }
             }
@@ -3271,7 +3306,26 @@ namespace AntdUI
             {
                 var sizesub = g.MeasureText(SubTitle, font);
                 usew += txt_w + sizesub.Width + gap;
-                if (blockNode)
+                if (PARENT?.SubTitleRightAlign == true)
+                {
+                    int right = _w - gap;
+                    int sub_x = right - sizesub.Width;
+                    if (sub_x < x)
+                    {
+                        sub_x = x;
+                        right = sub_x + sizesub.Width;
+                    }
+                    var txtRect = new Rectangle(x, txt_y, txt_w, txt_h);
+                    int max_txt_w = sub_x - gap - x;
+                    if (max_txt_w < txt_w) txtRect.Width = Math.Max(0, max_txt_w);
+                    txt_rect = txtRect;
+                    subtxt_rect = new Rectangle(sub_x, txt_y, sizesub.Width, txt_h);
+                    int rw = right - x, content_w = txt_rect.Width + sizesub.Width + gap;
+                    if (rw < content_w) rw = content_w;
+                    rect = new Rectangle(x, txt_y, rw, txt_h);
+                    usew = Math.Max(usew, rect.Right - tmpx);
+                }
+                else if (blockNode)
                 {
                     int rw = _w - x - gap;
                     txt_rect = new Rectangle(x, txt_y, txt_w, txt_h);

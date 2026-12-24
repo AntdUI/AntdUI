@@ -104,9 +104,9 @@ namespace AntdUI
 
         #endregion
 
-        bool Image(RectangleF rect, Image image, TFit fit, float radius, bool round);
-        bool Image(RectangleF rect, Image image, TFit fit, float radius, TShape shape);
-        bool Image(RectangleF rect, Image image, TFit fit);
+        bool Image(Rectangle rect, Image image, TFit fit, float radius, bool round);
+        bool Image(Rectangle rect, Image image, TFit fit, float radius, TShape shape);
+        bool Image(Rectangle rect, Image image, TFit fit);
 
         #endregion
 

@@ -50,12 +50,12 @@ namespace AntdUI
                     is_clear_down = true;
                     return;
                 }
-                if ((HasPrefix || PrefixText != null) && rect_l.Contains(e.X, e.Y) && PrefixClick != null)
+                if (OnPrefixMouse(e.X, e.Y))
                 {
                     is_prefix_down = true;
                     return;
                 }
-                if ((HasSuffix || SuffixText != null) && rect_r.Contains(e.X, e.Y) && SuffixClick != null)
+                if (OnSuffixMouse(e.X, e.Y))
                 {
                     is_suffix_down = true;
                     return;
@@ -183,7 +183,7 @@ namespace AntdUI
                         return;
                     }
                 }
-                if (((HasPrefix || PrefixText != null) && rect_l.Contains(e.X, e.Y) && PrefixClick != null) || ((HasSuffix || SuffixText != null) && rect_r.Contains(e.X, e.Y) && SuffixClick != null))
+                if (OnPrefixMouse(e.X, e.Y) || OnSuffixMouse(e.X, e.Y))
                 {
                     SetCursor(true);
                     return;
@@ -237,15 +237,15 @@ namespace AntdUI
                 is_clear_down = false;
                 return;
             }
-            if (is_prefix_down && PrefixClick != null)
+            if (is_prefix_down)
             {
-                PrefixClick(this, e);
+                OnPrefixClick(e);
                 is_prefix_down = is_suffix_down = false;
                 return;
             }
-            if (is_suffix_down && SuffixClick != null)
+            if (is_suffix_down)
             {
-                SuffixClick(this, e);
+                OnSuffixClick(e);
                 is_prefix_down = is_suffix_down = false;
                 return;
             }
@@ -419,6 +419,9 @@ namespace AntdUI
 
         #region 事件
 
+        [Description("验证字符时发生"), Category(nameof(CategoryAttribute.Behavior))]
+        public event InputVerifyCharEventHandler? VerifyChar;
+
         [Description("清空 点击时发生"), Category(nameof(CategoryAttribute.Behavior))]
         public event MouseEventHandler? ClearClick;
 
@@ -428,13 +431,18 @@ namespace AntdUI
         [Description("后缀 点击时发生"), Category(nameof(CategoryAttribute.Behavior))]
         public event MouseEventHandler? SuffixClick;
 
-        [Description("验证字符时发生"), Category(nameof(CategoryAttribute.Behavior))]
-        public event InputVerifyCharEventHandler? VerifyChar;
-
         [Description("验证键盘时发生"), Category(nameof(CategoryAttribute.Behavior))]
         public event InputVerifyKeyboardEventHandler? VerifyKeyboard;
 
         protected virtual void OnClearClick(MouseEventArgs e) => ClearClick?.Invoke(this, e);
+
+        protected virtual void OnPrefixClick(MouseEventArgs e) => PrefixClick?.Invoke(this, e);
+
+        protected virtual void OnSuffixClick(MouseEventArgs e) => SuffixClick?.Invoke(this, e);
+
+        protected virtual bool OnPrefixMouse(int x, int y) => (HasPrefix || PrefixText != null) && rect_l.Contains(x, y) && PrefixClick != null;
+
+        protected virtual bool OnSuffixMouse(int x, int y) => (HasSuffix || SuffixText != null) && rect_r.Contains(x, y) && SuffixClick != null;
 
         #endregion
     }

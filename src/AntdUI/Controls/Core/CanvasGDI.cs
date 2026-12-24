@@ -30,7 +30,7 @@ namespace AntdUI.Core
         {
             g = gdi;
             // 设置 DPI 缩放因子
-            if (Config._dpi_custom.HasValue) Dpi = Config._dpi_custom.Value;
+            if (Config.DpiCustom.HasValue) Dpi = Config.DpiCustom.Value;
             else Dpi = Helper.GetDpi(gdi.DpiX, gdi.DpiY);
         }
 
@@ -43,7 +43,7 @@ namespace AntdUI.Core
             g = gdi;
             // 设置 DPI 缩放因子
             Dpi = dpi;
-            if (Config._dpi_custom.HasValue) Dpi = Config._dpi_custom.Value;
+            if (Config.DpiCustom.HasValue) Dpi = Config.DpiCustom.Value;
         }
 
         #region MeasureString
@@ -1089,7 +1089,7 @@ namespace AntdUI.Core
 
         #endregion
 
-        public bool Image(RectangleF rect, Image image, TFit fit)
+        public bool Image(Rectangle rect, Image image, TFit fit)
         {
             if (rect.Width > 0 && rect.Height > 0)
             {
@@ -1116,7 +1116,7 @@ namespace AntdUI.Core
             }
             return false;
         }
-        public bool Image(RectangleF rect, Image image, TFit fit, float radius, bool round)
+        public bool Image(Rectangle rect, Image image, TFit fit, float radius, bool round)
         {
             if (rect.Width > 0 && rect.Height > 0)
             {
@@ -1124,7 +1124,7 @@ namespace AntdUI.Core
                 {
                     if (round || radius > 0)
                     {
-                        using (var bmp = new Bitmap((int)rect.Width, (int)rect.Height))
+                        using (var bmp = new Bitmap(rect.Width, rect.Height))
                         {
                             using (var g2 = Graphics.FromImage(bmp).High(Dpi))
                             {
@@ -1151,7 +1151,7 @@ namespace AntdUI.Core
             }
             return false;
         }
-        public bool Image(RectangleF rect, Image image, TFit fit, float radius, TShape shape)
+        public bool Image(Rectangle rect, Image image, TFit fit, float radius, TShape shape)
         {
             if (rect.Width > 0 && rect.Height > 0)
             {
@@ -1159,7 +1159,7 @@ namespace AntdUI.Core
                 {
                     if (shape == TShape.Circle || shape == TShape.Round || radius > 0)
                     {
-                        using (var bmp = new Bitmap((int)rect.Width, (int)rect.Height))
+                        using (var bmp = new Bitmap(rect.Width, rect.Height))
                         {
                             using (var g2 = Graphics.FromImage(bmp).High(Dpi))
                             {

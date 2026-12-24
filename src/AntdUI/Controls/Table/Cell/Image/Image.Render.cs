@@ -27,10 +27,10 @@ namespace AntdUI
                         {
                             using (var bmpsvg = ImageSvg.SvgToBmp(Rect.Width, Rect.Height, FillSvg))
                             {
-                                if (bmpsvg != null) g2.Image(new RectangleF(0, 0, Rect.Width, Rect.Height), bmpsvg, ImageFit);
+                                if (bmpsvg != null) g2.Image(new Rectangle(0, 0, Rect.Width, Rect.Height), bmpsvg, ImageFit);
                             }
                         }
-                        else if (image != null) g2.Image(new RectangleF(0, 0, Rect.Width, Rect.Height), image, ImageFit);
+                        else if (image != null) g2.Image(new Rectangle(0, 0, Rect.Width, Rect.Height), image, ImageFit);
                     }
                     using (var brush = new TextureBrush(bmp, WrapMode.Clamp))
                     {

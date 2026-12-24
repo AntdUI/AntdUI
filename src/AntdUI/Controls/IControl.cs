@@ -364,8 +364,8 @@ namespace AntdUI
         {
             get
             {
-                if (DpiCustom.HasValue && DpiCustom.Value > 0) return DpiCustom.Value;
-                if (Config._dpi_custom.HasValue) return Config._dpi_custom.Value;
+                if (DpiCustom.HasValue) return DpiCustom.Value;
+                if (Config.DpiCustom.HasValue) return Config.DpiCustom.Value;
                 if (dpi.HasValue) return dpi.Value;
                 var form = this.FindPARENT();
                 if (form is BaseForm baseForm)
@@ -388,15 +388,10 @@ namespace AntdUI
                 }
             }
         }
-        [Browsable(true)]
-        [Category(nameof(CategoryAttribute.Appearance))]
-        [Description("自定义DPI，null时按Config.Dpi")]
-        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
-        [DefaultValue(null)]
-        public float? DpiCustom
-        {
-            get;set;
-        }
+
+        [Description("自定义DPI"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        public float? DpiCustom { get; set; }
+
         protected virtual void OnDpiChanged() { }
 
 #if !NET40 && !NET46

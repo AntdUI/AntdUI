@@ -1056,6 +1056,7 @@ namespace AntdUI
             }
 
             #endregion
+
             public TabPageRect GetTabRect(int i) => rects[i];
 
             public void SelectedIndexChanged(int i, int old)

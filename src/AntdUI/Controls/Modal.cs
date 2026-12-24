@@ -514,6 +514,11 @@ namespace AntdUI
             public int? Width { get; set; } = 416;
 
             /// <summary>
+            /// 适配屏幕大小
+            /// </summary>
+            public bool FitScreen { get; set; } = true;
+
+            /// <summary>
             /// 字体
             /// </summary>
             public Font? Font { get; set; }
@@ -635,7 +640,7 @@ namespace AntdUI
             /// <summary>
             /// 关闭回调，返回 true 允许关闭，false 阻止关闭
             /// </summary>
-            public Func<Config, bool>? OnClosing { get; set; }
+            public Func<Config, string?, bool>? OnClosing { get; set; }
 
             /// <summary>
             /// 禁用按钮加载
@@ -748,6 +753,11 @@ namespace AntdUI
             public Config SetWidth(int? value = null)
             {
                 Width = value;
+                return this;
+            }
+            public Config SetFitScreen(bool value = false)
+            {
+                FitScreen = value;
                 return this;
             }
             public Config SetFont(Font? value)
@@ -894,7 +904,7 @@ namespace AntdUI
                 Tag = value;
                 return this;
             }
-            public Config SetOnClosing(Func<Config, bool>? value)
+            public Config SetOnClosing(Func<Config, string?, bool>? value)
             {
                 OnClosing = value;
                 return this;

@@ -318,12 +318,11 @@ namespace AntdUI
         public static DpiMode DpiMode { get; set; } = DpiMode.Default;
 
         static float? dpi;
-        internal static float? _dpi_custom;
         public static float Dpi
         {
             get
             {
-                if (_dpi_custom.HasValue) return _dpi_custom.Value;
+                if (dpiCustom.HasValue) return dpiCustom.Value;
                 else if (dpi.HasValue) return dpi.Value;
                 else
                 {
@@ -335,17 +334,27 @@ namespace AntdUI
             }
         }
 
+        static float? dpiCustom;
         /// <summary>
         /// 自定义DPI
         /// </summary>
-        /// <param name="dpi">值</param>
-        public static void SetDpi(float? dpi)
+        public static float? DpiCustom
         {
-            if (_dpi_custom == dpi) return;
-            _dpi_custom = dpi;
-            if (dpi.HasValue) EventHub.Dispatch(EventType.DPI, dpi.Value);
-            else EventHub.Dispatch(EventType.DPI, Config.dpi);
+            get => dpiCustom;
+            set
+            {
+                if (dpiCustom == value) return;
+                dpiCustom = value;
+                if (dpiCustom.HasValue) EventHub.Dispatch(EventType.DPI, dpiCustom.Value);
+                else EventHub.Dispatch(EventType.DPI, dpi);
+            }
         }
+
+        /// <summary>
+        /// 设置自定义DPI
+        /// </summary>
+        /// <param name="dpi">值</param>
+        public static void SetDpi(float? dpi) => DpiCustom = dpi;
 
         #endregion
 

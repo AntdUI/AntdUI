@@ -249,7 +249,7 @@ namespace AntdUI
         {
             get
             {
-                if (Config._dpi_custom.HasValue) return Config._dpi_custom.Value;
+                if (Config.DpiCustom.HasValue) return Config.DpiCustom.Value;
                 if (dpi.HasValue) return dpi.Value;
                 var _dpi = Helper.GetScreenDpi(this);
                 dpi = _dpi;

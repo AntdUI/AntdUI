@@ -18,6 +18,7 @@ namespace AntdUI
         internal LayeredWindowSession? Session;
 
         internal Modal.Config config;
+        Size? minSize, maxSize;
         Panel? panel_main;
         private readonly List<Button> navigationButtons = new List<Button>();
         Font fontme;
@@ -32,6 +33,8 @@ namespace AntdUI
                 ControlStyles.OptimizedDoubleBuffer |
                 ControlStyles.ResizeRedraw, true);
             UpdateStyles();
+            config.Layered = this;
+            if (config.Content is Modal.UserControl tmp) tmp.Layered = this;
 
             DisableTheme = true;
             Mode = config.ColorScheme;
@@ -157,7 +160,7 @@ namespace AntdUI
                                             {
                                                 if (btnResult.DialogResult != DialogResult.None)
                                                 {
-                                                    DialogResult = btnResult.DialogResult;
+                                                    CloseModal(btnResult.DialogResult, "Btns");
                                                     return;
                                                 }
                                             }
@@ -187,13 +190,18 @@ namespace AntdUI
                     CancelButton = btn_no;
                     if (config.DefaultAcceptButton) AcceptButton = btn_ok;
                 }
-                else ONESC = () => DialogResult = DialogResult.No;
+                else ONESC = () => CloseModal(DialogResult.No, "Cancel");
             }
 
             #endregion
 
+            bool? windowMax = null;
+            Size? screenSize = null;
             rectsContent = this.GDI(g =>
             {
+                if (config.MinimumSize.HasValue) minSize = new Size((int)Math.Round(config.MinimumSize.Value.Width * Dpi), (int)Math.Round(config.MinimumSize.Value.Height * Dpi));
+                if (config.MaximumSize.HasValue) maxSize = new Size((int)Math.Round(config.MaximumSize.Value.Width * Dpi), (int)Math.Round(config.MaximumSize.Value.Height * Dpi));
+
                 int gap = (int)Math.Round(8F * Dpi), paddingx = (int)Math.Round(config.Padding.Width * Dpi), paddingy = (int)Math.Round(config.Padding.Height * Dpi),
                 cpaddingx = (int)Math.Round(config.ContentPadding.Width * Dpi), cpaddingy = (int)Math.Round(config.ContentPadding.Height * Dpi), cpaddingx2 = cpaddingx * 2, cpaddingy2 = cpaddingy * 2,
                 w, wp;
@@ -207,6 +215,7 @@ namespace AntdUI
                     {
                         Win32.WindowTheme(control, Config.IsDark);
                         Helper.DpiAuto(Dpi, control);
+                        HandFitScreen(form_tmp, g, paddingx, paddingy, cpaddingx2, cpaddingy2, gap, butt_h, fontTitle, control, ref windowMax, ref screenSize);
                         w = control.Width + paddingx * 2 + cpaddingx2;
                         wp = control.Width + cpaddingx2;
                         Controls.Add(control);
@@ -217,44 +226,7 @@ namespace AntdUI
                             try { Close(); }
                             catch { }
                         };
-                        if (_config.Icon == TType.None && _config.IconCustom == null)
-                        {
-                            if (config.Title == null && !config.CloseIcon)
-                            {
-                                rectTitle = new Rectangle(0, 0, 0, 0);
-                                int h = control.Height + butt_h + cpaddingy2;
-                                rectContent = new Rectangle(paddingx + cpaddingx, paddingy + cpaddingy, wp - cpaddingx2, h - butt_h - cpaddingy2);
-                                Size = new Size(w, h + paddingy * 2);
-                            }
-                            else
-                            {
-                                int wwt = wp - cpaddingx2 - (config.CloseIcon ? icon_size : 0);
-                                var sizeTitle = g.MeasureText(config.Title, fontTitle, wwt);
-
-                                int h = sizeTitle.Height + gap + control.Height + butt_h + cpaddingy2;
-
-                                rectTitle = new Rectangle(paddingx, paddingy, wwt, sizeTitle.Height + gap);
-                                rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
-                                Size = new Size(w, h + paddingy * 2);
-                            }
-                        }
-                        else
-                        {
-                            int icon_size_x = (int)(icon_size * 0.54F), ww = wp - (icon_size + icon_size_x) - cpaddingx2,
-                            wwt = ww - (config.CloseIcon ? icon_size : 0);
-                            var sizeTitle = g.MeasureText(config.Title, fontTitle, wwt);
-                            int h = sizeTitle.Height + gap + control.Height + butt_h + cpaddingy2;
-                            rectTitle = new Rectangle(paddingx + icon_size + icon_size_x, paddingy, wwt, sizeTitle.Height + gap);
-                            rectIcon = new Rectangle(paddingx, rectTitle.Y + (rectTitle.Height - icon_size) / 2, icon_size, icon_size);
-                            if (config.UseIconPadding)
-                            {
-                                wp = ww + cpaddingx2;
-                                rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, ww, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
-                            }
-                            else rectContent = new Rectangle(paddingx + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
-                            Size = new Size(w, h + paddingy * 2);
-                        }
-                        if (config.CloseIcon) rect_close = new Rectangle(rectTitle.Right, rectTitle.Y, icon_size, icon_size);
+                        Size = LayContent(g, paddingx, paddingy, cpaddingx, cpaddingy, cpaddingx2, cpaddingy2, gap, butt_h, icon_size, fontTitle, w, ref wp, control.Height);
                         control.Bounds = rectContent;
                         if (config.Resizable)
                         {
@@ -339,42 +311,19 @@ namespace AntdUI
                             var content = config.Content.ToString();
                             w = config.Width.HasValue ? (int)Math.Round(config.Width.Value * Dpi) : AutoWidth(g, icon_size, paddingx, cpaddingx2, content);
                             wp = w - paddingx * 2;
-                            if (_config.Icon == TType.None && _config.IconCustom == null)
+                            var sizeContent = g.MeasureText(content, Font, MeasureRealWidth(cpaddingx2, icon_size, wp));
+                            if (config.FitScreen)
                             {
-                                int wwt = wp - cpaddingx2 - (config.CloseIcon ? icon_size : 0);
-                                Size sizeTitle = g.MeasureText(config.Title, fontTitle, wwt), sizeContent = g.MeasureText(content, Font, wp - cpaddingx2);
-                                int h = sizeTitle.Height + gap + sizeContent.Height + butt_h + cpaddingy2;
-
-                                rectTitle = new Rectangle(paddingx, paddingy, wwt, sizeTitle.Height + gap);
-                                rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
-
-                                Size = new Size(w, h + paddingy * 2);
-                            }
-                            else
-                            {
-                                int icon_size_x = (int)(icon_size * 0.54F), ww = wp - (icon_size + icon_size_x) - cpaddingx2, h,
-                                wwt = ww - (config.CloseIcon ? icon_size : 0);
-                                if (config.UseIconPadding)
+                                var screen = GetScreen(form_tmp, ref screenSize);
+                                int h_base = HandFitScreenHeight(g, (paddingy * 2) + cpaddingy2 + butt_h, gap, fontTitle);
+                                int h_real = sizeContent.Height + h_base;
+                                if (h_real > screen.Height)
                                 {
-                                    wp = ww + cpaddingx2;
-                                    Size sizeTitle = g.MeasureText(config.Title, fontTitle, wwt), sizeContent = g.MeasureText(content, Font, ww);
-                                    h = sizeTitle.Height + gap + sizeContent.Height + butt_h + cpaddingy2;
-
-                                    rectTitle = new Rectangle(paddingx + icon_size + icon_size_x, paddingy, wwt, sizeTitle.Height + gap);
-                                    rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, ww, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
+                                    sizeContent.Height = screen.Height - h_base;
+                                    windowMax = false;
                                 }
-                                else
-                                {
-                                    Size sizeTitle = g.MeasureText(config.Title, fontTitle, wwt), sizeContent = g.MeasureText(content, Font, wp - cpaddingx2);
-                                    h = sizeTitle.Height + gap + sizeContent.Height + butt_h + cpaddingy2;
-
-                                    rectTitle = new Rectangle(paddingx + icon_size + icon_size_x, paddingy, wwt, sizeTitle.Height + gap);
-                                    rectContent = new Rectangle(paddingx + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
-                                }
-                                rectIcon = new Rectangle(paddingx, rectTitle.Y + (rectTitle.Height - icon_size) / 2, icon_size, icon_size);
-                                Size = new Size(w, h + paddingy * 2);
                             }
-                            if (config.CloseIcon) rect_close = new Rectangle(rectTitle.Right, rectTitle.Y, icon_size, icon_size);
+                            Size = LayContent(g, paddingx, paddingy, cpaddingx, cpaddingy, cpaddingx2, cpaddingy2, gap, butt_h, icon_size, fontTitle, w, ref wp, sizeContent.Height);
                         }
                     }
                     return new Rectangle[0];
@@ -382,32 +331,151 @@ namespace AntdUI
             });
             if (config.Resizable)
             {
-                if (config.MinimumSize.HasValue) MinimumSize = config.MinimumSize.Value;
-                if (config.MaximumSize.HasValue) MaximumSize = config.MaximumSize.Value;
+                if (minSize.HasValue) MinimumSize = minSize.Value;
+                if (maxSize.HasValue) MaximumSize = maxSize.Value;
             }
-            else MinimumSize = MaximumSize = Size;
             ResumeLayout();
-            config.Layered = this;
-            if (config.Content is Modal.UserControl tmp) tmp.Layered = this;
 
-            if (isTop) StartPosition = FormStartPosition.CenterScreen;
+            if (windowMax.HasValue)
+            {
+                StartPosition = FormStartPosition.CenterScreen;
+                if (windowMax.Value)
+                {
+                    Location = Screen.FromPoint(form_tmp?.Location ?? MousePosition).WorkingArea.Location;
+                    WindowState = FormWindowState.Maximized;
+                }
+            }
+            else if (isTop) StartPosition = FormStartPosition.CenterScreen;
             else if (config.Target.Value is Form form)
             {
                 StartPosition = FormStartPosition.Manual;
-                Top = form.Top + (form.Height - Height) / 2;
-                Left = form.Left + (form.Width - Width) / 2;
+                if (form is Window window)
+                {
+                    var f = window.ScreenRectangle;
+                    Location = new Point(f.X + (f.Width - Width) / 2, f.Y + (f.Height - Height) / 2);
+                }
+                else
+                {
+                    var f = form.Location;
+                    Location = new Point(f.X + (form.Width - Width) / 2, f.Y + (form.Height - Height) / 2);
+                }
             }
             else StartPosition = FormStartPosition.CenterScreen;
         }
 
         protected override void OnFontChanged(EventArgs e) => Font = fontme;
 
+        #region 判断大小
+
+        Size GetScreen(Form? form, ref Size? tmp) => tmp ??= maxSize ?? Screen.FromPoint(form?.Location ?? MousePosition).WorkingArea.Size;
+
+        void HandFitScreen(Form? form_tmp, Canvas g, int paddingx, int paddingy, int cpaddingx2, int cpaddingy2, int gap, int butt_h, Font fontTitle, Control control, ref bool? windowMax, ref Size? screenSize)
+        {
+            if (config.FitScreen)
+            {
+                var screen = GetScreen(form_tmp, ref screenSize);
+                int w_base = (paddingx * 2) + cpaddingx2, h_base = HandFitScreenHeight(g, (paddingy * 2) + cpaddingy2 + butt_h, gap, fontTitle);
+                int w_real = control.Width + w_base, h_real = control.Height + h_base;
+                if (w_real >= screen.Width && h_real >= screen.Height)
+                {
+                    control.Width = screen.Width - w_base;
+                    control.Height = screen.Height - h_base;
+                    windowMax = true;
+                }
+                else if (w_real > screen.Width)
+                {
+                    control.Width = screen.Width - w_base;
+                    windowMax = false;
+                }
+                else if (h_real > screen.Height)
+                {
+                    control.Height = screen.Height - h_base;
+                    windowMax = false;
+                }
+            }
+        }
+
+        int HandFitScreenHeight(Canvas g, int h_base, int gap, Font fontTitle)
+        {
+            if (config.Icon == TType.None && config.IconCustom == null)
+            {
+                if (config.Title == null && !config.CloseIcon) return h_base;
+            }
+            return h_base + g.MeasureText(config.Title, fontTitle).Height + gap;
+        }
+
+        #endregion
+
+        Size LayContent(Canvas g, int paddingx, int paddingy, int cpaddingx, int cpaddingy, int cpaddingx2, int cpaddingy2, int gap, int butt_h, int icon_size, Font fontTitle, int w, ref int wp, int controlHeight)
+        {
+            Size tmp;
+            if (config.Icon == TType.None && config.IconCustom == null)
+            {
+                if (config.Title == null && !config.CloseIcon)
+                {
+                    rectTitle = new Rectangle(0, 0, 0, 0);
+                    int h = cpaddingy2 + butt_h + controlHeight;
+                    rectContent = new Rectangle(paddingx + cpaddingx, paddingy + cpaddingy, wp - cpaddingx2, h - butt_h - cpaddingy2);
+                    tmp = new Size(w, h + paddingy * 2);
+                }
+                else
+                {
+                    int wwt = wp - cpaddingx2 - (config.CloseIcon ? icon_size : 0);
+                    var sizeTitle = g.MeasureText(config.Title, fontTitle, wwt);
+                    int h = cpaddingy2 + sizeTitle.Height + butt_h + gap + controlHeight;
+                    rectTitle = new Rectangle(paddingx, paddingy, wwt, sizeTitle.Height + gap);
+                    rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, h - butt_h - sizeTitle.Height - gap - cpaddingy2);
+                    tmp = new Size(w, h + paddingy * 2);
+                }
+            }
+            else
+            {
+                int icon_size_x = (int)(icon_size * 0.54F), ww = wp - (icon_size + icon_size_x) - cpaddingx2,
+                wwt = ww - (config.CloseIcon ? icon_size : 0);
+                var sizeTitle = g.MeasureText(config.Title, fontTitle, wwt);
+                int h_base = cpaddingy2 + sizeTitle.Height + butt_h + gap,
+                    h = h_base + controlHeight;
+                rectTitle = new Rectangle(paddingx + icon_size + icon_size_x, paddingy, wwt, sizeTitle.Height + gap);
+                rectIcon = new Rectangle(paddingx, rectTitle.Y + (rectTitle.Height - icon_size) / 2, icon_size, icon_size);
+                if (config.UseIconPadding)
+                {
+                    wp = ww + cpaddingx2;
+                    rectContent = new Rectangle(rectTitle.X + cpaddingx, rectTitle.Bottom + cpaddingy, ww, controlHeight);
+                }
+                else rectContent = new Rectangle(paddingx + cpaddingx, rectTitle.Bottom + cpaddingy, wp - cpaddingx2, controlHeight);
+                tmp = new Size(w, h + paddingy * 2);
+            }
+            if (config.CloseIcon) rect_close = new Rectangle(rectTitle.Right, rectTitle.Y, icon_size, icon_size);
+            return tmp;
+        }
+        int MeasureRealWidth(int cpaddingx2, int icon_size, int controlWidth)
+        {
+            if (config.Icon == TType.None && config.IconCustom == null)
+            {
+                if (config.Title == null && !config.CloseIcon) return controlWidth - cpaddingx2;
+                else return controlWidth - cpaddingx2 - (config.CloseIcon ? icon_size : 0);
+            }
+            else
+            {
+                int icon_size_x = (int)(icon_size * 0.54F);
+                return controlWidth - (icon_size + icon_size_x) - cpaddingx2 - (config.CloseIcon ? icon_size : 0);
+            }
+        }
+
+        string? closeAction;
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (config.OnClosing != null && !e.Cancel)
             {
+                if (e.CloseReason == CloseReason.FormOwnerClosing && closeAction == null)
+                {
+                    base.OnFormClosing(e);
+                    return;
+                }
+                var tmp = closeAction;
+                closeAction = null;
                 bool result = false;
-                try { result = config.OnClosing(config); }
+                try { result = config.OnClosing(config, tmp); }
                 catch
                 {
                 }
@@ -446,7 +514,7 @@ namespace AntdUI
         /// <param name="paddingx">外边距（水平）</param>
         /// <param name="cpaddingx2">内容边距（水平）*2</param>
         /// <param name="text">文本</param>
-        int AutoWidth(Canvas g, int icon_size, int paddingx, int cpaddingx2, string text)
+        int AutoWidth(Canvas g, int icon_size, int paddingx, int cpaddingx2, string? text)
         {
             int content_width = g.MeasureText(text, Font).Width, w = content_width + paddingx * 2 + cpaddingx2;
             // 有图标且内容避让图标时，需要加上图标所占宽度
@@ -564,7 +632,7 @@ namespace AntdUI
                     old_now = now.AddSeconds(1);
                 }
                 count++;
-                if (count > 2) DialogResult = DialogResult.No;
+                if (count > 2) CloseModal(DialogResult.No, "Mask");
             }
             try
             {
@@ -657,18 +725,17 @@ namespace AntdUI
         {
             if (e.Button == MouseButtons.Left && config.CloseIcon && rect_close.Contains(e.X, e.Y))
             {
-                DialogResult = DialogResult.No;
+                CloseModal(DialogResult.No, "CloseIcon");
                 return;
             }
             base.OnMouseUp(e);
         }
 
-        void btn_no_Click(object? sender, EventArgs e) => DialogResult = DialogResult.No;
-
+        void btn_no_Click(object? sender, EventArgs e) => CloseModal(DialogResult.No, "Cancel");
         bool isclose = true;
         void btn_ok_Click(object? sender, EventArgs e)
         {
-            if (config.OnOk == null && config.OnOkAsync == null) DialogResult = DialogResult.OK;
+            if (config.OnOk == null && config.OnOkAsync == null) CloseModal(DialogResult.OK, "Ok");
             else
             {
                 if (btn_ok == null) return;
@@ -683,7 +750,7 @@ namespace AntdUI
                     {
                         if (Config.ApplicationThreadException) ex.Throw();
                     }
-                    if (result && IsHandleCreated && !IsDisposed) DialogResult = DialogResult.OK;
+                    if (result && IsHandleCreated && !IsDisposed) CloseModal(DialogResult.OK, "Ok");
                 }
                 else
                 {
@@ -713,7 +780,7 @@ namespace AntdUI
                                 System.Threading.Thread.Sleep(10);
                                 BeginInvoke(() =>
                                 {
-                                    if (IsHandleCreated && !IsDisposed) DialogResult = DialogResult.OK;
+                                    if (IsHandleCreated && !IsDisposed) CloseModal(DialogResult.OK, "Ok");
                                 });
                             }
                             else if (DisableCancel && btn_no != null)
@@ -727,6 +794,12 @@ namespace AntdUI
                     });
                 }
             }
+        }
+
+        void CloseModal(DialogResult dialogResult, string? action)
+        {
+            closeAction = action;
+            DialogResult = dialogResult;
         }
 
         /// <summary>
