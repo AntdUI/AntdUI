@@ -101,6 +101,24 @@ namespace AntdUI
 
         #region 文本
 
+        /// <summary>
+        /// 文本
+        /// </summary>
+        [Editor(typeof(System.ComponentModel.Design.MultilineStringEditor), typeof(UITypeEditor))]
+        [Description("文本"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        public override string? Text
+        {
+            get => base.Text;
+            set
+            {
+                if (base.Text == value) return;
+                base.Text = value;
+                ParseText();
+                if (BeforeAutoSize()) Invalidate();
+                OnPropertyChanged(nameof(Text));
+            }
+        }
+
         bool textMultiLine = true;
         /// <summary>
         /// 是否多行
@@ -583,21 +601,6 @@ namespace AntdUI
         #endregion
 
         #region 重写绘制与事件
-
-        public override string? Text
-        {
-#pragma warning disable CS8764, CS8766
-            get => base.Text;
-#pragma warning restore CS8764, CS8766
-            set
-            {
-                if (base.Text == value) return;
-                base.Text = value;
-                ParseText();
-                if (BeforeAutoSize()) Invalidate();
-                OnPropertyChanged(nameof(Text));
-            }
-        }
 
         protected override void OnHandleCreated(EventArgs e)
         {

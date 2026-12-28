@@ -7,6 +7,7 @@
 using System;
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Design;
 using System.Text;
 using System.Windows.Forms;
 
@@ -58,6 +59,7 @@ namespace AntdUI
         /// Markdown 文本
         /// </summary>
         [Description("Markdown 文本"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null), Browsable(true)]
+        [Editor(typeof(System.ComponentModel.Design.MultilineStringEditor), typeof(UITypeEditor))]
         public override string? Text
         {
 #pragma warning disable CS8764

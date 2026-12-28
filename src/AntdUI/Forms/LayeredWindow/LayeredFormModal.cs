@@ -22,11 +22,16 @@ namespace AntdUI
         Panel? panel_main;
         private readonly List<Button> navigationButtons = new List<Button>();
         Font fontme;
+        int padX, padY, contentPadX, contentPadY, contentPadX2, headerGap, buttonH, iconH, iconGapX;
+        bool hasIcon, layoutReady, layingOut;
+        Control? contentControl;
+        IList<Modal.TextLine>? contentLines;
 
         public LayeredFormModal(Modal.Config _config, bool istop)
         {
             config = _config;
             isTop = istop;
+            hasIcon = config.Icon != TType.None || config.IconCustom != null;
             SetStyle(
                 ControlStyles.UserPaint |
                 ControlStyles.AllPaintingInWmPaint |
@@ -205,14 +210,21 @@ namespace AntdUI
                 int gap = (int)Math.Round(8F * Dpi), paddingx = (int)Math.Round(config.Padding.Width * Dpi), paddingy = (int)Math.Round(config.Padding.Height * Dpi),
                 cpaddingx = (int)Math.Round(config.ContentPadding.Width * Dpi), cpaddingy = (int)Math.Round(config.ContentPadding.Height * Dpi), cpaddingx2 = cpaddingx * 2, cpaddingy2 = cpaddingy * 2,
                 w, wp;
+                padX = paddingx; padY = paddingy;
+                contentPadX = cpaddingx; contentPadY = cpaddingy;
+                contentPadX2 = cpaddingx2;
+                headerGap = gap; buttonH = butt_h;
                 Padding = new Padding(paddingx, paddingy, paddingx, paddingy);
                 if (panel_main != null) panel_main.Height = butt_h;
 
                 using (var fontTitle = Font.GetFontBold(1.14F))
                 {
                     int icon_size = g.MeasureString(Config.NullText, fontTitle).Height;
+                    iconH = icon_size;
+                    iconGapX = (int)(icon_size * 0.54F);
                     if (config.Content is Control control)
                     {
+                        contentControl = control;
                         Win32.WindowTheme(control, Config.IsDark);
                         Helper.DpiAuto(Dpi, control);
                         HandFitScreen(form_tmp, g, paddingx, paddingy, cpaddingx2, cpaddingy2, gap, butt_h, fontTitle, control, ref windowMax, ref screenSize);
@@ -230,8 +242,8 @@ namespace AntdUI
                         control.Bounds = rectContent;
                         if (config.Resizable)
                         {
-                            Padding = new Padding(rectContent.Left, rectContent.Top, Width - rectContent.Right, Height - butt_h - rectContent.Bottom);
-                            control.Dock = DockStyle.Fill;
+                            control.Dock = DockStyle.None;
+                            control.Bounds = rectContent;
                             control.BringToFront();
                         }
                     }
@@ -240,6 +252,7 @@ namespace AntdUI
                         rtext = true;
                         if (config.Content is IList<Modal.TextLine> list)
                         {
+                            contentLines = list;
                             w = config.Width.HasValue ? (int)Math.Round(config.Width.Value * Dpi) : AutoWidth(g, icon_size, paddingx, cpaddingx2, list);
                             wp = w - paddingx * 2;
                             // Width 有值时为逻辑宽度（乘 Dpi 换算成物理像素）；为 null 时按内容自适应，
@@ -329,6 +342,7 @@ namespace AntdUI
                     return new Rectangle[0];
                 }
             });
+            layoutReady = true;
             if (config.Resizable)
             {
                 if (minSize.HasValue) MinimumSize = minSize.Value;
@@ -364,6 +378,88 @@ namespace AntdUI
         }
 
         protected override void OnFontChanged(EventArgs e) => Font = fontme;
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            if (!layoutReady || !config.Resizable || layingOut || IsDisposed || Disposing || !IsHandleCreated) return;
+            Relayout();
+        }
+
+        /// <summary>调整尺寸后重新布局标题、关闭图标与内容区域</summary>
+        void Relayout()
+        {
+            if (layingOut) return;
+            layingOut = true;
+            try
+            {
+                this.GDI(g => Relayout(g));
+                if (config.CloseIcon && IsHandleCreated)
+                    close_button.Switch = rect_close.Contains(PointToClient(Cursor.Position));
+            }
+            finally { layingOut = false; }
+        }
+
+        void Relayout(Canvas g)
+        {
+            using (var fontTitle = Font.GetFontBold(1.14F))
+            {
+                LayoutHeader(g, fontTitle);
+                bool noHeader = contentLines == null && !hasIcon && config.Title == null && !config.CloseIcon;
+                int left = padX + contentPadX;
+                int width = Math.Max(0, ClientSize.Width - padX * 2 - contentPadX2);
+                if (hasIcon && config.UseIconPadding)
+                {
+                    left = padX + iconH + iconGapX + contentPadX;
+                    width = Math.Max(0, width - iconH - iconGapX);
+                }
+                int top = noHeader ? padY + contentPadY : rectTitle.Bottom + contentPadY;
+                int height = Math.Max(0, ClientSize.Height - padY - buttonH - contentPadY - top);
+                rectContent = new Rectangle(left, top, width, height);
+
+                if (contentControl != null)
+                {
+                    if (!contentControl.IsDisposed && contentControl.Bounds != rectContent) contentControl.Bounds = rectContent;
+                }
+                else if (contentLines != null)
+                {
+                    var rects = new Rectangle[contentLines.Count];
+                    if (width > 0 && height > 0)
+                    {
+                        int y = top;
+                        for (int i = 0; i < contentLines.Count; i++)
+                        {
+                            var txt = contentLines[i];
+                            var sizeContent = g.MeasureText(txt.Text, txt.Font ?? Font, width);
+                            int txt_h = sizeContent.Height + (int)(txt.Gap * Dpi);
+                            rects[i] = new Rectangle(left, y, width, txt_h);
+                            y += txt_h;
+                        }
+                    }
+                    rectsContent = rects;
+                }
+            }
+        }
+
+        void LayoutHeader(Canvas g, Font fontTitle)
+        {
+            int width = Math.Max(0, ClientSize.Width);
+            if (contentLines == null && !hasIcon && config.Title == null && !config.CloseIcon)
+            {
+                rectTitle = Rectangle.Empty;
+                rect_close = Rectangle.Empty;
+                return;
+            }
+            int x = hasIcon ? padX + iconH + iconGapX : padX;
+            int right = Math.Max(x, width - padX - contentPadX2);
+            int closeX = config.CloseIcon ? Math.Max(x, right - iconH) : right;
+            int titleWidth = Math.Max(0, closeX - x);
+            var sizeTitle = titleWidth > 0 ? g.MeasureText(config.Title, fontTitle, titleWidth) : g.MeasureText(config.Title, fontTitle);
+            rectTitle = new Rectangle(x, padY, titleWidth, sizeTitle.Height + headerGap);
+            if (hasIcon) rectIcon = new Rectangle(padX, rectTitle.Y + (rectTitle.Height - iconH) / 2, iconH, iconH);
+            if (config.CloseIcon) rect_close = new Rectangle(closeX, rectTitle.Y, iconH, iconH);
+            else rect_close = Rectangle.Empty;
+        }
 
         #region 判断大小
 
@@ -631,6 +727,7 @@ namespace AntdUI
         {
             shownTick = Environment.TickCount;
             base.OnShown(e);
+            if (layoutReady && config.Resizable) Relayout();
         }
 
         /// <summary>
@@ -720,8 +817,9 @@ namespace AntdUI
                 {
                     g.DrawText(config.Title, fontTitle, brush, rectTitle, stringLeft);
                 }
-                if (rtext)
+                if (rtext && rectContent.Width > 0 && rectContent.Height > 0)
                 {
+                    g.SetClip(rectContent);
                     if (config.Content is IList<Modal.TextLine> list)
                     {
                         for (int i = 0; i < list.Count; i++)
@@ -731,6 +829,7 @@ namespace AntdUI
                         }
                     }
                     else g.DrawText(config.Content.ToString(), Font, brush, rectContent, stringTL);
+                    g.ResetClip();
                 }
             }
         }
