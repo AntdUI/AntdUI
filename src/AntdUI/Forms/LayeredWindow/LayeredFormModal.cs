@@ -185,12 +185,12 @@ namespace AntdUI
 
             if (config.Keyboard)
             {
-                if (butt_h > 0)
+                if (btn_no == null) ONESC = () => CloseModal(DialogResult.No, "Cancel");
+                else
                 {
                     CancelButton = btn_no;
                     if (config.DefaultAcceptButton) AcceptButton = btn_ok;
                 }
-                else ONESC = () => CloseModal(DialogResult.No, "Cancel");
             }
 
             #endregion
@@ -470,6 +470,7 @@ namespace AntdUI
                 if (e.CloseReason == CloseReason.FormOwnerClosing && closeAction == null)
                 {
                     base.OnFormClosing(e);
+                    if (e.Cancel) closingRequested = false;
                     return;
                 }
                 var tmp = closeAction;
@@ -482,6 +483,9 @@ namespace AntdUI
                 if (!result) e.Cancel = true;
             }
             base.OnFormClosing(e);
+            // 关闭流程被拦截（OnClosing 返回 false 或 FormClosing 里 Cancel）后放开，
+            // 否则关闭徽标会一直停在“已请求关闭”，之后所有关闭入口都会失效
+            if (e.Cancel) closingRequested = false;
         }
 
         /// <summary>
@@ -539,6 +543,7 @@ namespace AntdUI
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
+            if (shownTick == 0) shownTick = Environment.TickCount;
             IsLoad = false;
             LoadCompleted?.Invoke();
             if (config.Content is Control control)
@@ -618,22 +623,57 @@ namespace AntdUI
             }
         }
 
-        DateTime old_now;
-        int count = 0;
+        bool closingRequested;
+        int shownTick, lastMaskTrigger;
+        const int VK_LBUTTON = 0x01;
+
+        protected override void OnShown(EventArgs e)
+        {
+            shownTick = Environment.TickCount;
+            base.OnShown(e);
+        }
+
+        /// <summary>
+        /// 点击蒙版/弹窗外部关闭。
+        /// <para>WM_NCACTIVATE(0x86) 只作为“焦点/激活可能变化”的候选信号：弹窗内部弹出 MessageBox、
+        /// 子对话框、或其它程序抢走焦点都会触发它，且一次点击也会连发多条，因此不能按条数累计，
+        /// 必须再校验“此刻确实有鼠标左键按下 + 落点在弹窗之外、蒙版区域之内”。</para>
+        /// </summary>
+        void CheckMaskClosable()
+        {
+            if (!config.MaskClosable || !isclose || IsLoad || closingRequested) return;
+            int now = Environment.TickCount;
+            // 刚显示时的激活消息、以及打开弹窗的那一次点击尚未抬起时，都不算“点击外部”
+            if (shownTick == 0 || unchecked((uint)(now - shownTick)) < 300) return;
+            // 只认真实按下的鼠标左键：程序内弹出其它窗口（OnClosing 里的 MessageBox、子 Modal）
+            // 或 Alt+Tab 切走时左键并未按下，直接忽略
+            if ((MessageHookManager.GetAsyncKeyState(VK_LBUTTON) & 0x8000) == 0) return;
+            // 一次点击可能连发多条激活消息，首次触发后的短时间窗口内去重（被 OnClosing 拦截后也能避免同一击重复触发）
+            if (unchecked((uint)(now - lastMaskTrigger)) < 300) return;
+            var pt = Cursor.Position;
+            // 点在弹窗自身区域（含内容控件）内不处理，交给控件正常响应
+            if (ScreenRectangle.Contains(pt)) return;
+            // 必须落在蒙版对应的归属区域（父窗体或目标控件）内；点在其它应用/桌面上不关闭
+            var ownerRect = GetMaskScreenRect();
+            if (ownerRect.IsEmpty || !ownerRect.Contains(pt)) return;
+            lastMaskTrigger = now;
+            CloseModal(DialogResult.No, "Mask");
+        }
+
+        Rectangle GetMaskScreenRect()
+        {
+            if (config.Target.Value is Form form)
+            {
+                if (form is Window window) return window.ScreenRectangle;
+                return form.Bounds;
+            }
+            if (config.Target.Value is Control control) return control.RectangleToScreen(control.ClientRectangle);
+            return Rectangle.Empty;
+        }
+
         protected override void WndProc(ref System.Windows.Forms.Message m)
         {
-            if (m.Msg == 0xa0 || m.Msg == 0x200) count = 0;
-            else if (config.MaskClosable && isclose && !IsLoad && m.Msg == 134)
-            {
-                var now = DateTime.Now;
-                if (now > old_now)
-                {
-                    count = 0;
-                    old_now = now.AddSeconds(1);
-                }
-                count++;
-                if (count > 2) CloseModal(DialogResult.No, "Mask");
-            }
+            if (m.Msg == 0x86) CheckMaskClosable();
             try
             {
                 base.WndProc(ref m);
@@ -798,6 +838,10 @@ namespace AntdUI
 
         void CloseModal(DialogResult dialogResult, string? action)
         {
+            // 关闭请求只受理一次：OnClosing 回调执行期间（其中可能再弹出 MessageBox/子窗口）
+            // 或关闭动画进行中，重复的关闭请求直接丢弃，避免重入 OnClosing
+            if (closingRequested) return;
+            closingRequested = true;
             closeAction = action;
             DialogResult = dialogResult;
         }
