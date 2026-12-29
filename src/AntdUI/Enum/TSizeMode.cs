@@ -22,6 +22,10 @@ namespace AntdUI
         /// <summary>
         /// 小型
         /// </summary>
-        Small
+        Small,
+        /// <summary>
+        /// 大型
+        /// </summary>
+        Large
     }
 }

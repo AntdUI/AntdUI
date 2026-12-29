@@ -338,7 +338,6 @@ namespace AntdUI
         #region 隐藏
 
         [Browsable(false)]
-        [EditorBrowsable(EditorBrowsableState.Never)]
         public override string Text => base.Text;
 
         #endregion

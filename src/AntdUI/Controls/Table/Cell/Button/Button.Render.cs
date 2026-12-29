@@ -71,41 +71,61 @@ namespace AntdUI
                 _mouseHover = value;
                 if (Enabled)
                 {
-                    Color _back_hover = Helper.ButtonColorType(Type, BorderWidth, PARENT.PARENT.ColorScheme, PARENT.PARENT.Name, BackHover);
+                    Color _back_hover = ColorToken.GetColorType(Type, PARENT.PARENT.ColorScheme, PARENT.PARENT.Name, Ghost, BorderWidth, null);
                     if (Config.HasAnimation(nameof(Table)))
                     {
-                        if (IconHoverAnimation > 0 && HasIcon && (IconHoverSvg != null || IconHover != null))
-                        {
-                            ThreadImageHover?.Dispose();
-                            AnimationImageHover = true;
-                            ThreadImageHover = new AnimationTask(new AnimationFixedConfig(i =>
-                            {
-                                AnimationImageHoverValue = i;
-                                OnPropertyChanged();
-                            }, 10, Animation.TotalFrames(10, IconHoverAnimation), value, AnimationType.Ball).SetEnd(() => AnimationImageHover = false));
-                        }
+                        bool hasIcon = IconHoverAnimation > 0 && HasIcon && (IconHoverSvg != null || IconHover != null);
                         if (_back_hover.A > 0)
                         {
-                            int addvalue = _back_hover.A / 12;
-                            ThreadHover?.Dispose();
-                            AnimationHover = true;
-                            ThreadHover = new AnimationTask(new AnimationLinearConfig(PARENT.PARENT, i =>
+                            if (hasIcon && IconHoverAnimation == HoverAnimation) StartHoverAndImageAnimation(value);
+                            else
                             {
-                                AnimationHoverValue = i;
-                                OnPropertyChanged();
-                                return true;
-                            }, 10).SetValueColor(AnimationHoverValue, value, addvalue, _back_hover.A).SetEnd(() => AnimationHover = false));
+                                StartHoverAnimation(value);
+                                if (hasIcon) StartImageHoverAnimation(value);
+                            }
                         }
                         else
                         {
-                            AnimationHoverValue = _back_hover.A;
-                            OnPropertyChanged();
+                            AnimationHoverValue = 0F;
+                            if (hasIcon) StartImageHoverAnimation(value);
                         }
                     }
-                    else AnimationHoverValue = _back_hover.A;
+                    else AnimationHoverValue = _back_hover.A > 0 ? 1F : 0F;
                     OnPropertyChanged();
                 }
             }
+        }
+
+        void StartImageHoverAnimation(bool value)
+        {
+            ThreadImageHover?.Dispose();
+            var oldval = ThreadImageHover?.Tag;
+            AnimationImageHover = true;
+            ThreadImageHover = new AnimationTask(new AnimationFixed2Config((i, val) =>
+            {
+                AnimationImageHoverValue = val;
+                OnPropertyChanged();
+            }, 10, Animation.TotalFrames(10, IconHoverAnimation), oldval, value).SetEnd(() => AnimationImageHover = false));
+        }
+
+        void StartHoverAndImageAnimation(bool value)
+        {
+            ThreadHover?.Dispose();
+            var oldval = ThreadHover?.Tag;
+            ThreadImageHover?.Dispose();
+            ThreadImageHover = null;
+            AnimationHover = true;
+            AnimationImageHover = true;
+            ThreadHover = new AnimationTask(new AnimationFixed2Config((i, val) =>
+            {
+                AnimationHoverValue = val;
+                AnimationImageHoverValue = val;
+                OnPropertyChanged();
+            }, 10, Animation.TotalFrames(10, HoverAnimation), oldval, value).SetEnd(() =>
+            {
+                AnimationHover = false;
+                AnimationImageHover = false;
+            }));
         }
 
         internal override void Click()

@@ -364,27 +364,27 @@ namespace AntdUI
         {
             get
             {
-                if (DpiCustom.HasValue) return DpiCustom.Value;
-                if (Config.DpiCustom.HasValue) return Config.DpiCustom.Value;
-                if (dpi.HasValue) return dpi.Value;
+                if (DpiCustom.HasValue) return DpiCustom.Value.GetDpi(sizeMode);
+                if (Config.DpiCustom.HasValue) return Config.DpiCustom.Value.GetDpi(sizeMode);
+                if (dpi.HasValue) return dpi.Value.GetDpi(sizeMode);
                 var form = this.FindPARENT();
                 if (form is BaseForm baseForm)
                 {
                     var _dpi = baseForm.Dpi;
                     dpi = _dpi;
-                    return _dpi;
+                    return _dpi.GetDpi(sizeMode);
                 }
                 else if (form is ILayeredForm layeredForm)
                 {
                     var _dpi = layeredForm.Dpi;
                     dpi = _dpi;
-                    return _dpi;
+                    return _dpi.GetDpi(sizeMode);
                 }
                 else
                 {
                     var _dpi = Helper.GetScreenDpi(this);
                     dpi = _dpi;
-                    return _dpi;
+                    return _dpi.GetDpi(sizeMode);
                 }
             }
         }
@@ -402,6 +402,23 @@ namespace AntdUI
             OnDpiChanged();
         }
 #endif
+
+        TSizeMode sizeMode = TSizeMode.Default;
+        /// <summary>
+        /// 设置大小模式
+        /// </summary>
+        [Description("设置大小模式"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TSizeMode.Default)]
+        public TSizeMode SizeMode
+        {
+            get => sizeMode;
+            set
+            {
+                if (sizeMode == value) return;
+                sizeMode = value;
+                OnDpiChanged();
+                OnPropertyChanged(nameof(SizeMode));
+            }
+        }
 
         #endregion
 

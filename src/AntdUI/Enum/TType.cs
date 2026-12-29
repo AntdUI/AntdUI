@@ -16,11 +16,14 @@ namespace AntdUI
     }
     public enum TTypeMini
     {
-        Default,
-        Primary,
-        Success,
-        Error,
-        Warn,
-        Info,
+        Default = 0,
+        Primary = 1,
+        Success = 2,
+        Error = 3,
+        Warn = 4,
+        Info = 5,
+        Text = 6,
+        Link = 7,
+        Dashed = 8
     }
 }

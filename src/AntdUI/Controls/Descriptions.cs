@@ -441,24 +441,6 @@ namespace AntdUI
             }
         }
 
-        TSizeMode sizeMode = TSizeMode.Default;
-        /// <summary>
-        /// 设置列表的大小
-        /// </summary>
-        [Description("设置列表的大小"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(TSizeMode.Default)]
-        public TSizeMode SizeMode
-        {
-            get => sizeMode;
-            set
-            {
-                if (sizeMode == value) return;
-                sizeMode = value;
-                ResetSizeCache();
-                ChangeList(true);
-                OnPropertyChanged(nameof(SizeMode));
-            }
-        }
-
         bool bordered = false;
         /// <summary>
         /// 是否展示边框
@@ -724,7 +706,6 @@ namespace AntdUI
         #region 隐藏
 
         [Browsable(false)]
-        [EditorBrowsable(EditorBrowsableState.Never)]
         public override string Text => base.Text;
 
         #endregion
@@ -817,13 +798,13 @@ namespace AntdUI
 
             bool vertical = itemLayout == TDescriptionsLayout.Vertical;
             bool unlimited = rect.Width >= 100000;
-            float dpi = Dpi, sfactor = SizeFactor();
+            float dpi = Dpi;
 
-            int unit = (int)Math.Round(16F * dpi * sfactor);
+            int unit = (int)Math.Round(16F * dpi);
             int pad_row = bordered ? 0 : unit;
-            int pad_h = bordered ? (int)Math.Round(14F * dpi * sfactor) : (int)Math.Round(4F * dpi * sfactor);
-            int pad_v = bordered ? (int)Math.Round(10F * dpi * sfactor) : 0;
-            int gap = (int)Math.Round((vertical ? 6F : 8F) * dpi * sfactor);
+            int pad_h = bordered ? (int)Math.Round(14F * dpi) : (int)Math.Round(4F * dpi);
+            int pad_v = bordered ? (int)Math.Round(10F * dpi) : 0;
+            int gap = (int)Math.Round((vertical ? 6F : 8F) * dpi);
             int line_h = LineHeight = g.MeasureString(Config.NullText, Font).Height;
             int badge_reserve = line_h;
             int icon_size = IconSizeValue(line_h);
@@ -1030,7 +1011,7 @@ namespace AntdUI
                     }
                 }
                 //统一限制，保证同一列的标签宽度一致（跨行对齐）
-                int min_content = (int)Math.Round(48F * dpi * sfactor) + pad_h * 2;
+                int min_content = (int)Math.Round(48F * dpi) + pad_h * 2;
                 for (int i = 0; i < column_max; i++)
                 {
                     int limit = (int)Math.Round(widths[i] * labelRatio), limit2 = widths[i] - min_content;
@@ -1165,16 +1146,6 @@ namespace AntdUI
             return new Size(w_total, rows.Count > 0 ? y - pad_row - rect.Y : y - rect.Y);
         }
 
-        float SizeFactor()
-        {
-            switch (sizeMode)
-            {
-                case TSizeMode.Middle: return .8F;
-                case TSizeMode.Small: return .62F;
-                default: return 1F;
-            }
-        }
-
         FormatFlags WrapFlags() => textWrap ? 0 : FormatFlags.NoWrapEllipsis;
 
         static int Sum(int[] arr, int start, int count)
@@ -1256,6 +1227,13 @@ namespace AntdUI
                 return new Rectangle(rect_content.X + (rect_content.Width - size) / 2, rect_content.Y + (rect_content.Height - size) / 2, size, size);
             }
             return new Rectangle(x, rect_content.Y + (rect_content.Height - size) / 2, size, size);
+        }
+
+        protected override void OnDpiChanged()
+        {
+            base.OnDpiChanged();
+            ResetSizeCache();
+            ChangeList(true);
         }
 
         #endregion

@@ -15,115 +15,18 @@ namespace AntdUI
         internal static void PaintButton(Canvas g, Font font, Size gap, Rectangle rect_read, CellButton btn, bool enable, TAMode colorScheme, string cname)
         {
             float _radius = (btn.Shape == TShape.Round || btn.Shape == TShape.Circle) ? rect_read.Height : btn.Radius * g.Dpi;
-
-            if (btn.Type == TTypeMini.Default)
+            var type = btn.Type;
+            var cs = btn.ColorToken.GetColors(type, colorScheme, cname, btn.Ghost, btn.BorderWidth, null);
+            if (btn.Loading && btn.LoadingValue > -1)
             {
-                Helper.ButtonDefaultColorConfig(btn.BorderWidth, colorScheme, cname, out Color _fore, out Color _color, out Color _back_hover, out Color _back_active);
-                if (btn.Fore.HasValue) _fore = btn.Fore.Value;
-                if (btn.BackHover.HasValue) _back_hover = btn.BackHover.Value;
-                if (btn.BackActive.HasValue) _back_active = btn.BackActive.Value;
-                Color _fore_hover = btn.ForeHover ?? (btn.BorderWidth > 0 ? _back_hover : _fore),
-                    _fore_active = btn.ForeActive ?? (btn.BorderWidth > 0 ? _back_active : _fore);
-
-                using (var path = PathButton(rect_read, btn, _radius))
-                {
-                    #region 动画
-
-                    if (btn.AnimationClick)
-                    {
-                        int sp = (int)(Math.Max(gap.Height, gap.Width) * g.Dpi);
-                        float maxw = rect_read.Width + (sp * btn.AnimationClickValue), maxh = rect_read.Height + (sp * btn.AnimationClickValue),
-                            alpha = 100 * (1F - btn.AnimationClickValue);
-                        using (var path_click = new RectangleF(rect_read.X + (rect_read.Width - maxw) / 2F, rect_read.Y + (rect_read.Height - maxh) / 2F, maxw, maxh).RoundPath(_radius, btn.Shape))
-                        {
-                            path_click.AddPath(path, false);
-                            g.Fill(Helper.ToColor(alpha, _color), path_click);
-                        }
-                    }
-
-                    #endregion
-
-                    if (enable && btn.Enabled)
-                    {
-                        if (!btn.Ghost)
-                        {
-                            #region 绘制阴影
-
-                            using (var path_shadow = new RectangleF(rect_read.X, rect_read.Y + 3, rect_read.Width, rect_read.Height).RoundPath(_radius))
-                            {
-                                path_shadow.AddPath(path, false);
-                                g.Fill(Colour.FillQuaternary.Get(colorScheme, nameof(Button), cname), path_shadow);
-                            }
-
-                            #endregion
-
-                            g.Fill(btn.DefaultBack ?? Colour.DefaultBg.Get(colorScheme, nameof(Button), cname), path);
-                        }
-                        if (btn.BorderWidth > 0)
-                        {
-                            float border = btn.BorderWidth * g.Dpi;
-                            if (btn.ExtraMouseDown)
-                            {
-                                g.DrawBorder(_back_active, border, path);
-                                PaintButton(g, font, btn, _fore_active, rect_read);
-                            }
-                            else if (btn.AnimationHover)
-                            {
-                                var colorHover = Helper.ToColor(btn.AnimationHoverValue, _back_hover);
-                                g.DrawBorder(Colour.DefaultBorder.Get(colorScheme, nameof(Button), cname).BlendColors(colorHover), border, path);
-                                PaintButton(g, font, btn, _fore_hover == _fore ? _fore : _fore.BlendColors(Helper.ToColor(btn.AnimationHoverValue, _fore_hover)), rect_read);
-                            }
-                            else if (btn.ExtraMouseHover)
-                            {
-                                g.DrawBorder(_back_hover, border, path);
-                                PaintButton(g, font, btn, _fore_hover, rect_read);
-                            }
-                            else
-                            {
-                                g.DrawBorder(btn.DefaultBorderColor ?? Colour.DefaultBorder.Get(colorScheme, nameof(Button), cname), border, path);
-                                PaintButton(g, font, btn, _fore, rect_read);
-                            }
-                        }
-                        else
-                        {
-                            if (btn.ExtraMouseDown)
-                            {
-                                g.Fill(_back_active, path);
-                                PaintButton(g, font, btn, _fore_active, rect_read);
-                            }
-                            else if (btn.AnimationHover)
-                            {
-                                g.Fill(Helper.ToColor(btn.AnimationHoverValue, _back_hover), path);
-                                PaintButton(g, font, btn, _fore_hover == _fore ? _fore : _fore.BlendColors(Helper.ToColor(btn.AnimationHoverValue, _fore_hover)), rect_read);
-                            }
-                            else if (btn.ExtraMouseHover)
-                            {
-                                g.Fill(_back_hover, path);
-                                PaintButton(g, font, btn, _fore_hover, rect_read);
-                            }
-                            else PaintButton(g, font, btn, _fore, rect_read);
-                        }
-                    }
-                    else
-                    {
-                        if (btn.BorderWidth > 0) g.Fill(Colour.FillTertiary.Get(colorScheme, nameof(Button), cname), path);
-                        PaintButton(g, font, btn, Colour.TextQuaternary.Get(colorScheme, nameof(Button), cname), rect_read);
-                    }
-                }
+                cs.Fore = Color.FromArgb(165, cs.Fore);
+                cs.Back = Color.FromArgb(165, cs.Back);
+                cs.Click = Color.FromArgb(165, cs.Click);
             }
-            else
+            using (var path = PathButton(rect_read, btn, _radius))
             {
-                Helper.ButtonColorConfig(btn.Type, colorScheme, cname, out Color _fore, out Color _back, out Color _back_hover, out Color _back_active);
-                if (btn.Fore.HasValue) _fore = btn.Fore.Value;
-                Color _fore_hover = btn.ForeHover ?? _fore, _fore_active = btn.ForeActive ?? _fore;
-                if (btn.Back.HasValue) _back = btn.Back.Value;
-                if (btn.BackHover.HasValue) _back_hover = btn.BackHover.Value;
-                if (btn.BackActive.HasValue) _back_active = btn.BackActive.Value;
-
-                using (var path = PathButton(rect_read, btn, _radius))
+                if (enable && btn.Enabled)
                 {
-                    #region 动画
-
                     if (btn.AnimationClick)
                     {
                         int sp = (int)(Math.Max(gap.Height, gap.Width) * g.Dpi);
@@ -132,103 +35,68 @@ namespace AntdUI
                         using (var path_click = new RectangleF(rect_read.X + (rect_read.Width - maxw) / 2F, rect_read.Y + (rect_read.Height - maxh) / 2F, maxw, maxh).RoundPath(_radius, btn.Shape))
                         {
                             path_click.AddPath(path, false);
-                            g.Fill(Helper.ToColor(alpha, _back), path_click);
+                            g.Fill(Helper.ToColor(alpha, cs.Click), path_click);
                         }
                     }
 
-                    #endregion
-
-                    if (btn.Ghost)
-                    {
-                        #region 绘制背景
-
-                        if (btn.BorderWidth > 0)
-                        {
-                            float border = btn.BorderWidth * g.Dpi;
-                            if (btn.ExtraMouseDown)
-                            {
-                                g.DrawBorder(_back_active, border, path);
-                                PaintButton(g, font, btn, _back_active, rect_read);
-                            }
-                            else if (btn.AnimationHover)
-                            {
-                                var colorHover = Helper.ToColor(btn.AnimationHoverValue, _back_hover);
-                                g.DrawBorder(((enable && btn.Enabled) ? _back : Colour.FillTertiary.Get(colorScheme, nameof(Button), cname)).BlendColors(colorHover), border, path);
-                                PaintButton(g, font, btn, _back.BlendColors(colorHover), rect_read);
-                            }
-                            else if (btn.ExtraMouseHover)
-                            {
-                                g.DrawBorder(_back_hover, border, path);
-                                PaintButton(g, font, btn, _back_hover, rect_read);
-                            }
-                            else
-                            {
-                                if (enable && btn.Enabled)
-                                {
-                                    using (var brushback = btn.BackExtend.BrushEx(rect_read, _back))
-                                    {
-                                        g.DrawBorder(brushback, border, path);
-                                    }
-                                }
-                                else g.DrawBorder(Colour.FillTertiary.Get(colorScheme, nameof(Button), cname), border, path);
-                                PaintButton(g, font, btn, (enable && btn.Enabled) ? _back : Colour.TextQuaternary.Get(colorScheme, nameof(Button), cname), rect_read);
-                            }
-                        }
-                        else PaintButton(g, font, btn, (enable && btn.Enabled) ? _back : Colour.TextQuaternary.Get(colorScheme, nameof(Button), cname), rect_read);
-
-                        #endregion
-                    }
-                    else
+                    if (!btn.Ghost)
                     {
                         #region 绘制阴影
 
-                        if (enable && btn.Enabled)
+                        using (var path_shadow = new RectangleF(rect_read.X, rect_read.Y + 3, rect_read.Width, rect_read.Height).RoundPath(_radius))
                         {
-                            using (var path_shadow = new RectangleF(rect_read.X, rect_read.Y + 3, rect_read.Width, rect_read.Height).RoundPath(_radius))
-                            {
-                                path_shadow.AddPath(path, false);
-                                g.Fill(_back.rgba(Config.Mode == TMode.Dark ? 0.15F : 0.1F), path_shadow);
-                            }
+                            path_shadow.AddPath(path, false);
+                            g.Fill(cs.Back.rgba(Config.Mode == TMode.Dark ? 0.15F : 0.1F), path_shadow);
                         }
 
                         #endregion
 
                         #region 绘制背景
 
-                        Color _fore_draw;
-                        if (enable && btn.Enabled)
+                        using (var brush = btn.BackExtend.BrushEx(rect_read, cs.Back))
                         {
-                            using (var brush = btn.BackExtend.BrushEx(rect_read, _back))
-                            {
-                                g.Fill(brush, path);
-                            }
-                            if (btn.ExtraMouseDown)
-                            {
-                                g.Fill(_back_active, path);
-                                _fore_draw = _fore_active;
-                            }
-                            else if (btn.AnimationHover)
-                            {
-                                g.Fill(Helper.ToColor(btn.AnimationHoverValue, _back_hover), path);
-                                _fore_draw = _fore_hover == _fore ? _fore : _fore.BlendColors(Helper.ToColor(btn.AnimationHoverValue, _fore_hover));
-                            }
-                            else if (btn.ExtraMouseHover)
-                            {
-                                g.Fill(_back_hover, path);
-                                _fore_draw = _fore_hover;
-                            }
-                            else _fore_draw = _fore;
+                            g.Fill(brush, path);
                         }
-                        else
-                        {
-                            g.Fill(Colour.FillTertiary.Get(colorScheme, nameof(Button), cname), path);
-                            _fore_draw = Colour.TextQuaternary.Get(colorScheme, nameof(Button), cname);
-                        }
+                        if (btn.ExtraMouseDown) g.Fill(cs.BackActive, path);
+                        else if (btn.AnimationHover) g.Fill(Helper.ToColorN(btn.AnimationHoverValue, cs.BackHover), path);
+                        else if (btn.ExtraMouseHover) g.Fill(cs.BackHover, path);
 
                         #endregion
-
-                        PaintButton(g, font, btn, _fore_draw, rect_read);
                     }
+
+                    if (btn.BorderWidth > 0)
+                    {
+                        float border = btn.BorderWidth * g.Dpi;
+                        var style = type == TTypeMini.Dashed ? DashStyle.Dash : DashStyle.Solid;
+                        if (btn.ExtraMouseDown) g.DrawBorder(cs.BorderActive, border, style, path);
+                        else if (btn.AnimationHover) g.DrawBorder(cs.Border.BlendColors(Helper.ToColorN(btn.AnimationHoverValue, cs.BorderHover)), border, style, path);
+                        else if (btn.ExtraMouseHover) g.DrawBorder(cs.BorderHover, border, style, path);
+                        else
+                        {
+                            using (var brushbor = btn.BackExtend.BrushEx(rect_read))
+                            {
+                                if (brushbor == null) g.DrawBorder(cs.Border, border, style, path);
+                                else g.DrawBorder(brushbor, border, path);
+                            }
+                        }
+                    }
+
+                    Color fore_color;
+                    if (btn.ExtraMouseDown) fore_color = cs.ForeActive;
+                    else if (btn.AnimationHover)
+                    {
+                        if (cs.Fore == cs.ForeHover) fore_color = cs.Fore;
+                        else fore_color = cs.Fore.BlendColors(Helper.ToColorN(btn.AnimationHoverValue, cs.ForeHover));
+                    }
+                    else if (btn.ExtraMouseHover) fore_color = cs.ForeHover;
+                    else fore_color = cs.Fore;
+                    PaintButton(g, font, btn, fore_color, rect_read);
+                }
+                else
+                {
+                    if (!btn.Ghost) g.Fill(Colour.FillTertiary.GetSymbol(colorScheme, "bgDisabled", nameof(Button), cname), path);
+                    if (btn.BorderWidth > 0) g.DrawBorder(Colour.FillTertiary.Get(colorScheme, nameof(Button), cname), btn.BorderWidth * g.Dpi, path);
+                    PaintButton(g, font, btn, Colour.TextQuaternary.GetSymbol(colorScheme, "foreDisabled", nameof(Button), cname), rect_read);
                 }
             }
         }

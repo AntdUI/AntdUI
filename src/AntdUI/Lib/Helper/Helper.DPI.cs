@@ -271,5 +271,16 @@ namespace AntdUI
         /// <param name="font">基字体</param>
         /// <param name="ratio">缩放比例</param>
         public static Font GetFontAddBold(this Font font, float ratio) => new Font(font.FontFamily, font.Size * ratio, font.Style | FontStyle.Bold, font.Unit);
+
+        public static float GetDpi(this float dpi, TSizeMode mode)
+        {
+            switch (mode)
+            {
+                case TSizeMode.Large: return dpi * 1.25F;
+                case TSizeMode.Middle: return dpi * .8F;
+                case TSizeMode.Small: return dpi * .62F;
+                default: return dpi;
+            }
+        }
     }
 }

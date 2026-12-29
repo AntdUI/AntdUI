@@ -88,17 +88,16 @@ namespace AntdUI
             }
         }
 
-        internal Color? fore;
         /// <summary>
         /// 文字颜色
         /// </summary>
         public Color? Fore
         {
-            get => fore;
+            get => ColorToken.ForeColor;
             set
             {
-                if (fore == value) return;
-                fore = value;
+                if (ColorToken.ForeColor == value) return;
+                ColorToken.ForeColor = value;
                 OnPropertyChanged();
             }
         }
@@ -106,12 +105,12 @@ namespace AntdUI
         /// <summary>
         /// 悬停文字颜色
         /// </summary>
-        public Color? ForeHover { get; set; }
+        public Color? ForeHover => ColorToken.ForeHover;
 
         /// <summary>
         /// 激活文字颜色
         /// </summary>
-        public Color? ForeActive { get; set; }
+        public Color? ForeActive => ColorToken.ForeActive;
 
         /// <summary>
         /// 文本提示
@@ -121,6 +120,8 @@ namespace AntdUI
         #endregion
 
         #region 设置
+
+        internal ButtonColor ColorToken = new ButtonColor();
 
         public CellLink SetText(string? value, string? localization = null)
         {
@@ -146,24 +147,24 @@ namespace AntdUI
         }
         public CellLink SetFore(Color? value)
         {
-            fore = value;
+            ColorToken.ForeColor = value;
             return this;
         }
         public CellLink SetFore(Color? value, Color? hover, Color? active)
         {
-            fore = value;
-            ForeHover = hover;
-            ForeActive = active;
+            ColorToken.ForeColor = value;
+            ColorToken.ForeHover = hover;
+            ColorToken.ForeActive = active;
             return this;
         }
         public CellLink SetForeHover(Color? value)
         {
-            ForeHover = value;
+            ColorToken.ForeHover = value;
             return this;
         }
         public CellLink SetForeActive(Color? value)
         {
-            ForeActive = value;
+            ColorToken.ForeActive = value;
             return this;
         }
         public CellLink SetTooltip(string? tooltip)
@@ -171,7 +172,6 @@ namespace AntdUI
             Tooltip = tooltip;
             return this;
         }
-
 
         #endregion
 

@@ -176,7 +176,6 @@ namespace AntdUI
         public override char PasswordChar => base.PasswordChar;
 
         [Browsable(false)]
-        [EditorBrowsable(EditorBrowsableState.Never)]
         public override string Text => base.Text;
 
         #endregion

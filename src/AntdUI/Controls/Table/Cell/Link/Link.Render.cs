@@ -41,7 +41,7 @@ namespace AntdUI
             }
         }
 
-        internal int AnimationHoverValue = 0;
+        internal float AnimationHoverValue = 0F;
         internal bool AnimationHover = false;
         internal bool _mouseHover = false;
         internal virtual bool ExtraMouseHover
@@ -53,22 +53,24 @@ namespace AntdUI
                 _mouseHover = value;
                 if (Enabled)
                 {
-                    if (fore.HasValue && ForeHover == null) return;
-                    if (Config.HasAnimation(nameof(Table)))
-                    {
-                        ThreadHover?.Dispose();
-                        AnimationHover = true;
-                        ThreadHover = new AnimationTask(new AnimationLinearConfig(PARENT.PARENT, i =>
-                        {
-                            AnimationHoverValue = i;
-                            OnPropertyChanged();
-                            return true;
-                        }, 10).SetValueColor(AnimationHoverValue, value, 20).SetEnd(() => AnimationHover = false));
-                    }
-                    else AnimationHoverValue = value ? 255 : 0;
+                    if (ColorToken.ForeColor.HasValue && ForeHover == null) return;
+                    if (Config.HasAnimation(nameof(Table))) StartHoverAnimation(value);
+                    else AnimationHoverValue = value ? 1F : 0F;
                     OnPropertyChanged();
                 }
             }
+        }
+
+        protected void StartHoverAnimation(bool value)
+        {
+            ThreadHover?.Dispose();
+            var oldval = ThreadHover?.Tag;
+            AnimationHover = true;
+            ThreadHover = new AnimationTask(new AnimationFixed2Config((i, val) =>
+            {
+                AnimationHoverValue = val;
+                OnPropertyChanged();
+            }, 10, Animation.TotalFrames(10, 200), oldval, value).SetEnd(() => AnimationHover = false));
         }
 
         internal bool AnimationImageHover = false;

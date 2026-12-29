@@ -46,17 +46,16 @@ namespace AntdUI
 
         #region 背景
 
-        Color? back;
         /// <summary>
         /// 背景颜色
         /// </summary>
         public Color? Back
         {
-            get => back;
+            get => ColorToken.BackColor;
             set
             {
-                if (back == value) return;
-                back = value;
+                if (ColorToken.BackColor == value) return;
+                ColorToken.BackColor = value;
                 OnPropertyChanged();
             }
         }
@@ -64,12 +63,12 @@ namespace AntdUI
         /// <summary>
         /// 悬停背景颜色
         /// </summary>
-        public Color? BackHover { get; set; }
+        public Color? BackHover => ColorToken.BackHover;
 
         /// <summary>
         /// 激活背景颜色
         /// </summary>
-        public Color? BackActive { get; set; }
+        public Color? BackActive => ColorToken.BackActive;
 
         string? backExtend;
         /// <summary>
@@ -86,37 +85,40 @@ namespace AntdUI
             }
         }
 
+        /// <summary>
+        /// 悬停动画时长
+        /// </summary>
+        public int HoverAnimation { get; set; } = 200;
+
         #endregion
 
         #region 默认样式
 
-        Color? defaultback;
         /// <summary>
         /// Default模式背景颜色
         /// </summary>
         public Color? DefaultBack
         {
-            get => defaultback;
+            get => ColorToken.DefaultBack;
             set
             {
-                if (defaultback == value) return;
-                defaultback = value;
-                if (_type == TTypeMini.Default) OnPropertyChanged();
+                if (ColorToken.DefaultBack == value) return;
+                ColorToken.DefaultBack = value;
+                if (Type == TTypeMini.Default) OnPropertyChanged();
             }
         }
 
-        Color? defaultbordercolor;
         /// <summary>
         /// Default模式边框颜色
         /// </summary>
         public Color? DefaultBorderColor
         {
-            get => defaultbordercolor;
+            get => ColorToken.DefaultBorderColor;
             set
             {
-                if (defaultbordercolor == value) return;
-                defaultbordercolor = value;
-                if (_type == TTypeMini.Default) OnPropertyChanged();
+                if (ColorToken.DefaultBorderColor == value) return;
+                ColorToken.DefaultBorderColor = value;
+                if (Type == TTypeMini.Default) OnPropertyChanged();
             }
         }
 
@@ -124,7 +126,7 @@ namespace AntdUI
 
         #region 边框
 
-        internal float borderWidth = 0;
+        float borderWidth = 0;
         /// <summary>
         /// 边框宽度
         /// </summary>
@@ -138,6 +140,30 @@ namespace AntdUI
                 OnPropertyChanged();
             }
         }
+
+        /// <summary>
+        /// 边框颜色
+        /// </summary>
+        public Color? BorderColor
+        {
+            get => ColorToken.BorderColor;
+            set
+            {
+                if (ColorToken.BorderColor == value) return;
+                ColorToken.BorderColor = value;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        /// 悬停边框颜色
+        /// </summary>
+        public Color? BorderHover => ColorToken.BorderHover;
+
+        /// <summary>
+        /// 激活边框颜色
+        /// </summary>
+        public Color? BorderActive => ColorToken.BorderActive;
 
         #endregion
 
@@ -398,37 +424,37 @@ namespace AntdUI
 
         public new CellButton SetFore(Color? value)
         {
-            fore = value;
+            ColorToken.ForeColor = value;
             return this;
         }
         public new CellButton SetFore(Color? value, Color? hover, Color? active)
         {
-            fore = value;
-            ForeHover = hover;
-            ForeActive = active;
+            ColorToken.ForeColor = value;
+            ColorToken.ForeHover = hover;
+            ColorToken.ForeActive = active;
             return this;
         }
         public new CellButton SetForeHover(Color? value)
         {
-            ForeHover = value;
+            ColorToken.ForeHover = value;
             return this;
         }
         public new CellButton SetForeActive(Color? value)
         {
-            ForeActive = value;
+            ColorToken.ForeActive = value;
             return this;
         }
         public CellButton SetBack(Color? value)
         {
-            back = value;
+            ColorToken.BackColor = value;
             return this;
         }
 
         public CellButton SetBack(Color? value, Color? hover, Color? active = null)
         {
-            back = value;
-            BackHover = hover;
-            BackActive = active;
+            ColorToken.BackColor = value;
+            ColorToken.BackHover = hover;
+            ColorToken.BackActive = active;
             return this;
         }
 
@@ -440,20 +466,28 @@ namespace AntdUI
 
         public CellButton SetDefaultBack(Color? value)
         {
-            defaultback = value;
+            ColorToken.DefaultBack = value;
             return this;
         }
 
         public CellButton SetDefault(Color? value, Color? bor)
         {
-            defaultback = value;
-            defaultbordercolor = bor;
+            ColorToken.DefaultBack = value;
+            ColorToken.DefaultBorderColor = bor;
             return this;
         }
 
         public CellButton SetBorder(float value = 1F)
         {
             borderWidth = value;
+            return this;
+        }
+
+        public CellButton SetBorderColor(Color? value, Color? hover = null, Color? active = null)
+        {
+            ColorToken.BorderColor = value;
+            ColorToken.BorderHover = hover;
+            ColorToken.BorderActive = active;
             return this;
         }
 

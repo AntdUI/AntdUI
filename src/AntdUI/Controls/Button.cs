@@ -41,7 +41,6 @@ namespace AntdUI
 
         #region 前景
 
-        Color? fore;
         /// <summary>
         /// 文字颜色
         /// </summary>
@@ -49,11 +48,11 @@ namespace AntdUI
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
         public new Color? ForeColor
         {
-            get => fore;
+            get => ColorToken.ForeColor;
             set
             {
-                if (fore == value) return;
-                fore = value;
+                if (ColorToken.ForeColor == value) return;
+                ColorToken.ForeColor = value;
                 Invalidate();
                 OnPropertyChanged(nameof(ForeColor));
             }
@@ -64,20 +63,37 @@ namespace AntdUI
         /// </summary>
         [Description("悬停文字颜色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
-        public Color? ForeHover { get; set; }
+        public Color? ForeHover
+        {
+            get => ColorToken.ForeHover;
+            set
+            {
+                if (ColorToken.ForeHover == value) return;
+                ColorToken.ForeHover = value;
+                OnPropertyChanged(nameof(ForeHover));
+            }
+        }
 
         /// <summary>
         /// 激活文字颜色
         /// </summary>
         [Description("激活文字颜色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
-        public Color? ForeActive { get; set; }
+        public Color? ForeActive
+        {
+            get => ColorToken.ForeActive;
+            set
+            {
+                if (ColorToken.ForeActive == value) return;
+                ColorToken.ForeActive = value;
+                OnPropertyChanged(nameof(ForeActive));
+            }
+        }
 
         #endregion
 
         #region 背景
 
-        Color? back;
         /// <summary>
         /// 背景颜色
         /// </summary>
@@ -85,11 +101,11 @@ namespace AntdUI
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
         public new Color? BackColor
         {
-            get => back;
+            get => ColorToken.BackColor;
             set
             {
-                if (back == value) return;
-                back = value;
+                if (ColorToken.BackColor == value) return;
+                ColorToken.BackColor = value;
                 Invalidate();
                 OnPropertyChanged(nameof(BackColor));
             }
@@ -117,14 +133,32 @@ namespace AntdUI
         /// </summary>
         [Description("悬停背景颜色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
-        public Color? BackHover { get; set; }
+        public Color? BackHover
+        {
+            get => ColorToken.BackHover;
+            set
+            {
+                if (ColorToken.BackHover == value) return;
+                ColorToken.BackHover = value;
+                OnPropertyChanged(nameof(BackHover));
+            }
+        }
 
         /// <summary>
         /// 激活背景颜色
         /// </summary>
         [Description("激活背景颜色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
-        public Color? BackActive { get; set; }
+        public Color? BackActive
+        {
+            get => ColorToken.BackActive;
+            set
+            {
+                if (ColorToken.BackActive == value) return;
+                ColorToken.BackActive = value;
+                OnPropertyChanged(nameof(BackActive));
+            }
+        }
 
         Image? backImage;
         /// <summary>
@@ -160,11 +194,16 @@ namespace AntdUI
             }
         }
 
+        /// <summary>
+        /// 悬停动画时长
+        /// </summary>
+        [Description("悬停动画时长"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(200)]
+        public int HoverAnimation { get; set; } = 200;
+
         #endregion
 
         #region 默认样式
 
-        Color? defaultback;
         /// <summary>
         /// Default模式背景颜色
         /// </summary>
@@ -172,17 +211,16 @@ namespace AntdUI
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
         public Color? DefaultBack
         {
-            get => defaultback;
+            get => ColorToken.DefaultBack;
             set
             {
-                if (defaultback == value) return;
-                defaultback = value;
-                if (type == TTypeMini.Default) Invalidate();
+                if (ColorToken.DefaultBack == value) return;
+                ColorToken.DefaultBack = value;
+                if (Type == TTypeMini.Default) Invalidate();
                 OnPropertyChanged(nameof(DefaultBack));
             }
         }
 
-        Color? defaultbordercolor;
         /// <summary>
         /// Default模式边框颜色
         /// </summary>
@@ -190,12 +228,12 @@ namespace AntdUI
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
         public Color? DefaultBorderColor
         {
-            get => defaultbordercolor;
+            get => ColorToken.DefaultBorderColor;
             set
             {
-                if (defaultbordercolor == value) return;
-                defaultbordercolor = value;
-                if (type == TTypeMini.Default) Invalidate();
+                if (ColorToken.DefaultBorderColor == value) return;
+                ColorToken.DefaultBorderColor = value;
+                if (Type == TTypeMini.Default) Invalidate();
                 OnPropertyChanged(nameof(DefaultBorderColor));
             }
         }
@@ -218,6 +256,55 @@ namespace AntdUI
                 borderWidth = value;
                 Invalidate();
                 OnPropertyChanged(nameof(BorderWidth));
+            }
+        }
+
+        /// <summary>
+        /// 边框颜色
+        /// </summary>
+        [Description("边框颜色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        public Color? BorderColor
+        {
+            get => ColorToken.BorderColor;
+            set
+            {
+                if (ColorToken.BorderColor == value) return;
+                ColorToken.BorderColor = value;
+                Invalidate();
+                OnPropertyChanged(nameof(BorderColor));
+            }
+        }
+
+        /// <summary>
+        /// 悬停边框颜色
+        /// </summary>
+        [Description("悬停边框颜色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        public Color? BorderHover
+        {
+            get => ColorToken.BorderHover;
+            set
+            {
+                if (ColorToken.BorderHover == value) return;
+                ColorToken.BorderHover = value;
+                OnPropertyChanged(nameof(BorderHover));
+            }
+        }
+
+        /// <summary>
+        /// 激活边框颜色
+        /// </summary>
+        [Description("激活边框颜色"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        public Color? BorderActive
+        {
+            get => ColorToken.BorderActive;
+            set
+            {
+                if (ColorToken.BorderActive == value) return;
+                ColorToken.BorderActive = value;
+                OnPropertyChanged(nameof(BorderActive));
             }
         }
 
@@ -757,12 +844,13 @@ namespace AntdUI
                         AnimationIconHover = false;
 
                         ThreadIconToggle?.Dispose();
+                        var oldval = ThreadIconToggle?.Tag;
                         AnimationIconToggle = true;
-                        ThreadIconToggle = new AnimationTask(new AnimationFixedConfig(i =>
+                        ThreadIconToggle = new AnimationTask(new AnimationFixed2Config((i, val) =>
                         {
-                            AnimationIconToggleValue = i;
+                            AnimationIconToggleValue = val;
                             Invalidate();
-                        }, 10, Animation.TotalFrames(10, IconToggleAnimation), value, AnimationType.Ball).SetEnd(() => AnimationIconToggle = false));
+                        }, 10, Animation.TotalFrames(10, IconToggleAnimation), oldval, value).SetEnd(() => AnimationIconToggle = false));
                     }
                     else Invalidate();
                 }
@@ -850,7 +938,6 @@ namespace AntdUI
         [Description("图标切换动画时长"), Category("切换"), DefaultValue(200)]
         public int IconToggleAnimation { get; set; } = 200;
 
-        Color? foreToggle;
         /// <summary>
         /// 文字颜色
         /// </summary>
@@ -858,11 +945,11 @@ namespace AntdUI
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
         public Color? ToggleFore
         {
-            get => foreToggle;
+            get => ToggleColorToken.ForeColor;
             set
             {
-                if (foreToggle == value) foreToggle = value;
-                foreToggle = value;
+                if (ToggleColorToken.ForeColor == value) return;
+                ToggleColorToken.ForeColor = value;
                 if (toggle) Invalidate();
                 OnPropertyChanged(nameof(ToggleFore));
             }
@@ -873,14 +960,34 @@ namespace AntdUI
         /// </summary>
         [Description("切换悬停文字颜色"), Category("切换"), DefaultValue(null)]
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
-        public Color? ToggleForeHover { get; set; }
+        public Color? ToggleForeHover
+        {
+            get => ToggleColorToken.ForeHover;
+            set
+            {
+                if (ToggleColorToken.ForeHover == value) return;
+                ToggleColorToken.ForeHover = value;
+                if (toggle) Invalidate();
+                OnPropertyChanged(nameof(ToggleForeHover));
+            }
+        }
 
         /// <summary>
         /// 切换激活文字颜色
         /// </summary>
         [Description("切换激活文字颜色"), Category("切换"), DefaultValue(null)]
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
-        public Color? ToggleForeActive { get; set; }
+        public Color? ToggleForeActive
+        {
+            get => ToggleColorToken.ForeActive;
+            set
+            {
+                if (ToggleColorToken.ForeActive == value) return;
+                ToggleColorToken.ForeActive = value;
+                if (toggle) Invalidate();
+                OnPropertyChanged(nameof(ToggleForeActive));
+            }
+        }
 
         TTypeMini? typeToggle;
         /// <summary>
@@ -901,23 +1008,30 @@ namespace AntdUI
 
         #region 背景
 
-        Color? backToggle;
         /// <summary>
         /// 切换背景颜色
         /// </summary>
         [Description("切换背景颜色"), Category("切换"), DefaultValue(null)]
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
-        public Color? ToggleBack
+        public Color? ToggleBackColor
         {
-            get => backToggle;
+            get => ToggleColorToken.BackColor;
             set
             {
-                if (backToggle == value) return;
-                backToggle = value;
+                if (ToggleColorToken.BackColor == value) return;
+                ToggleColorToken.BackColor = value;
                 if (toggle) Invalidate();
-                OnPropertyChanged(nameof(ToggleBack));
+                OnPropertyChanged(nameof(ToggleBackColor));
             }
         }
+
+        /// <summary>
+        /// 切换背景颜色
+        /// </summary>
+        [Browsable(false)]
+        [Description("切换背景颜色"), Category("切换"), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        public Color? ToggleBack => ToggleBackColor;
 
         string? backExtendToggle;
         /// <summary>
@@ -931,7 +1045,7 @@ namespace AntdUI
             {
                 if (backExtendToggle == value) return;
                 backExtendToggle = value;
-                if (toggle) Invalidate();
+                if (Toggle) Invalidate();
                 OnPropertyChanged(nameof(ToggleBackExtend));
             }
         }
@@ -941,14 +1055,127 @@ namespace AntdUI
         /// </summary>
         [Description("切换悬停背景颜色"), Category("切换"), DefaultValue(null)]
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
-        public Color? ToggleBackHover { get; set; }
+        public Color? ToggleBackHover
+        {
+            get => ToggleColorToken.BackHover;
+            set
+            {
+                if (ToggleColorToken.BackHover == value) return;
+                ToggleColorToken.BackHover = value;
+                if (Toggle) Invalidate();
+                OnPropertyChanged(nameof(ToggleBackHover));
+            }
+        }
 
         /// <summary>
         /// 切换激活背景颜色
         /// </summary>
         [Description("切换激活背景颜色"), Category("切换"), DefaultValue(null)]
         [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
-        public Color? ToggleBackActive { get; set; }
+        public Color? ToggleBackActive
+        {
+            get => ToggleColorToken.BackActive;
+            set
+            {
+                if (ToggleColorToken.BackActive == value) return;
+                ToggleColorToken.BackActive = value;
+                if (Toggle) Invalidate();
+                OnPropertyChanged(nameof(ToggleBackActive));
+            }
+        }
+
+        #endregion
+
+        #region 边框
+
+        /// <summary>
+        /// 切换边框颜色
+        /// </summary>
+        [Description("切换边框颜色"), Category("切换"), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        public Color? ToggleBorderColor
+        {
+            get => ToggleColorToken.BorderColor;
+            set
+            {
+                if (ToggleColorToken.BorderColor == value) return;
+                ToggleColorToken.BorderColor = value;
+                if (Toggle) Invalidate();
+                OnPropertyChanged(nameof(ToggleBorderColor));
+            }
+        }
+
+        /// <summary>
+        /// 切换悬停边框颜色
+        /// </summary>
+        [Description("切换悬停边框颜色"), Category("切换"), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        public Color? ToggleBorderHover
+        {
+            get => ToggleColorToken.BorderHover;
+            set
+            {
+                if (ToggleColorToken.BorderHover == value) return;
+                ToggleColorToken.BorderHover = value;
+                if (Toggle) Invalidate();
+                OnPropertyChanged(nameof(ToggleBorderHover));
+            }
+        }
+
+        /// <summary>
+        /// 切换激活边框颜色
+        /// </summary>
+        [Description("切换激活边框颜色"), Category("切换"), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        public Color? ToggleBorderActive
+        {
+            get => ToggleColorToken.BorderActive;
+            set
+            {
+                if (ToggleColorToken.BorderActive == value) return;
+                ToggleColorToken.BorderActive = value;
+                if (Toggle) Invalidate();
+                OnPropertyChanged(nameof(ToggleBorderActive));
+            }
+        }
+
+        #endregion
+
+        #region 默认样式
+
+        /// <summary>
+        /// 切换Default模式背景颜色
+        /// </summary>
+        [Description("切换Default模式背景颜色"), Category("切换"), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        public Color? ToggleDefaultBack
+        {
+            get => ToggleColorToken.DefaultBack;
+            set
+            {
+                if (ToggleColorToken.DefaultBack == value) return;
+                ToggleColorToken.DefaultBack = value;
+                if (Toggle) Invalidate();
+                OnPropertyChanged(nameof(ToggleDefaultBack));
+            }
+        }
+
+        /// <summary>
+        /// 切换Default模式边框颜色
+        /// </summary>
+        [Description("切换Default模式边框颜色"), Category("切换"), DefaultValue(null)]
+        [Editor(typeof(Design.ColorEditor), typeof(UITypeEditor))]
+        public Color? ToggleDefaultBorderColor
+        {
+            get => ToggleColorToken.DefaultBorderColor;
+            set
+            {
+                if (ToggleColorToken.DefaultBorderColor == value) return;
+                ToggleColorToken.DefaultBorderColor = value;
+                if (Toggle) Invalidate();
+                OnPropertyChanged(nameof(ToggleDefaultBorderColor));
+            }
+        }
 
         #endregion
 
@@ -1159,7 +1386,7 @@ namespace AntdUI
             }
         }
 
-        int AnimationHoverValue = 0;
+        float AnimationHoverValue = 0F;
         bool AnimationHover = false;
         bool AnimationIconHover = false;
         float AnimationIconHoverValue = 0F;
@@ -1179,38 +1406,70 @@ namespace AntdUI
                     int alpha = GetColorType.A;
                     if (Config.HasAnimation(nameof(Button), Name))
                     {
-                        if (IconHoverAnimation > 0 && ((toggle && HasToggleIcon && (ToggleIconHoverSvg != null || ToggleIconHover != null)) || (HasIcon && (IconHoverSvg != null || IconHover != null))))
-                        {
-                            ThreadIconHover?.Dispose();
-                            AnimationIconHover = true;
-                            ThreadIconHover = new AnimationTask(new AnimationFixedConfig(i =>
-                            {
-                                AnimationIconHoverValue = i;
-                                Invalidate();
-                            }, 10, Animation.TotalFrames(10, IconHoverAnimation), value, AnimationType.Ball).SetEnd(() => AnimationIconHover = false));
-                        }
+                        bool hasIcon = IconHoverAnimation > 0 && ((toggle && HasToggleIcon && (ToggleIconHoverSvg != null || ToggleIconHover != null)) || (HasIcon && (IconHoverSvg != null || IconHover != null)));
                         if (alpha > 0)
                         {
-                            int addvalue = alpha / 12;
-                            ThreadHover?.Dispose();
-                            AnimationHover = true;
-                            ThreadHover = new AnimationTask(new AnimationLinearConfig(this, i =>
+                            if (hasIcon && IconHoverAnimation == HoverAnimation) StartHoverAndIconAnimation(value);
+                            else
                             {
-                                AnimationHoverValue = i;
-                                Invalidate();
-                                return true;
-                            }, 10).SetValueColor(AnimationHoverValue, value, addvalue, alpha).SetEnd(() => AnimationHover = false));
+                                StartHoverAnimation(value);
+                                if (hasIcon) StartIconHoverAnimation(value);
+                            }
                         }
                         else
                         {
-                            AnimationHoverValue = alpha;
-                            Invalidate();
+                            AnimationHoverValue = 0F;
+                            if (hasIcon) StartIconHoverAnimation(value);
                         }
                     }
-                    else AnimationHoverValue = alpha;
+                    else AnimationHoverValue = alpha > 0 ? 1F : 0F;
                     Invalidate();
                 }
             }
+        }
+
+        void StartHoverAnimation(bool value)
+        {
+            ThreadHover?.Dispose();
+            var oldval = ThreadHover?.Tag;
+            AnimationHover = true;
+            ThreadHover = new AnimationTask(new AnimationFixed2Config((i, val) =>
+            {
+                AnimationHoverValue = val;
+                Invalidate();
+            }, 10, Animation.TotalFrames(10, HoverAnimation), oldval, value).SetEnd(() => AnimationHover = false));
+        }
+
+        void StartIconHoverAnimation(bool value)
+        {
+            ThreadIconHover?.Dispose();
+            var oldval = ThreadIconHover?.Tag;
+            AnimationIconHover = true;
+            ThreadIconHover = new AnimationTask(new AnimationFixed2Config((i, val) =>
+            {
+                AnimationIconHoverValue = val;
+                Invalidate();
+            }, 10, Animation.TotalFrames(10, IconHoverAnimation), oldval, value).SetEnd(() => AnimationIconHover = false));
+        }
+
+        void StartHoverAndIconAnimation(bool value)
+        {
+            ThreadHover?.Dispose();
+            var oldval = ThreadHover?.Tag;
+            ThreadIconHover?.Dispose();
+            ThreadIconHover = null;
+            AnimationHover = true;
+            AnimationIconHover = true;
+            ThreadHover = new AnimationTask(new AnimationFixed2Config((i, val) =>
+            {
+                AnimationHoverValue = val;
+                AnimationIconHoverValue = val;
+                Invalidate();
+            }, 10, Animation.TotalFrames(10, HoverAnimation), oldval, value).SetEnd(() =>
+            {
+                AnimationHover = false;
+                AnimationIconHover = false;
+            }));
         }
 
         #endregion
@@ -1315,227 +1574,73 @@ namespace AntdUI
             if (rect_read.Width == 0 || rect_read.Height == 0) return;
             float _radius = (shape == TShape.Round || shape == TShape.Circle) ? rect_read.Height : radius * Dpi;
             if (backImage != null) g.Image(rect_read, backImage, backFit, _radius, shape);
-            bool is_default = type == TTypeMini.Default, enabled = Enabled;
+            bool enabled = Enabled;
+            var type = GetToken(out var token);
             string? text;
-            if (toggle)
-            {
-                text = ToggleText ?? Text;
-                if (typeToggle.HasValue) is_default = typeToggle.Value == TTypeMini.Default;
-            }
+            if (Toggle) text = ToggleText ?? Text;
             else text = Text;
-            if (is_default)
+            using (var path = Helper.PathJoin(rect_read, _radius, shape, joinMode, joinLeft, joinRight))
             {
-                GetDefaultColorConfig(out var _fore, out var _color, out var _back_hover, out var _back_active);
-                using (var path = Helper.PathJoin(rect_read, _radius, shape, joinMode, joinLeft, joinRight))
+                if (enabled)
                 {
-                    #region 动画
+                    var cs = token.GetColors(type, ColorScheme, Name, ghost, borderWidth, AnimationBlinkState ? colorBlink : null);
 
-                    if (AnimationClick)
+                    if (loading && LoadingValue > -1)
                     {
-                        float maxw = rect_read.Width + ((rect.Width - rect_read.Width) * AnimationClickValue), maxh = rect_read.Height + ((rect.Height - rect_read.Height) * AnimationClickValue);
-                        if (shape == TShape.Circle)
-                        {
-                            if (maxw > maxh) maxw = maxh;
-                            else maxh = maxw;
-                        }
-                        float alpha = 100 * (1F - AnimationClickValue);
-                        using (var path_click = new RectangleF(rect.X + (rect.Width - maxw) / 2F, rect.Y + (rect.Height - maxh) / 2F, maxw, maxh).RoundPath(_radius, shape))
-                        {
-                            path_click.AddPath(path, false);
-                            g.Fill(Helper.ToColor(alpha, _color), path_click);
-                        }
+                        cs.Fore = Color.FromArgb(165, cs.Fore);
+                        cs.Back = Color.FromArgb(165, cs.Back);
+                        cs.Click = Color.FromArgb(165, cs.Click);
                     }
 
-                    #endregion
+                    if (AnimationClick) PaintAnimationClick(g, rect, rect_read, path, cs.Click, _radius, AnimationClickValue);
 
-                    if (enabled)
+                    if (!ghost)
                     {
-                        if (!ghost)
+                        if (waveSize > 0) PaintShadow(g, rect, rect_read, path, cs.Back.rgba(Config.Mode == TMode.Dark ? 0.15F : 0.1F), _radius);
+                        using (var brush = (Toggle ? backExtendToggle : backExtend).BrushEx(rect_read, cs.Back))
                         {
-                            if (waveSize > 0) PaintShadow(g, rect, rect_read, path, Colour.FillQuaternary.Get(ColorScheme, nameof(Button), Name), _radius);
-                            g.Fill(defaultback ?? Colour.DefaultBg.Get(ColorScheme, nameof(Button), Name), path);
+                            g.Fill(brush, path);
                         }
-                        if (borderWidth > 0)
-                        {
-                            PaintLoadingWave(g, path, rect_read, _radius);
-                            float border = borderWidth * Dpi;
-                            if (ExtraMouseDown)
-                            {
-                                g.DrawBorder(_back_active, border, path);
-                                PaintTextLoading(g, text, _back_active, rect_read, enabled, _radius);
-                            }
-                            else if (AnimationHover)
-                            {
-                                var colorHover = Helper.ToColor(AnimationHoverValue, _back_hover);
-                                g.DrawBorder(Colour.DefaultBorder.Get(ColorScheme, nameof(Button), Name).BlendColors(colorHover), border, path);
-                                PaintTextLoading(g, text, _fore.BlendColors(colorHover), rect_read, enabled, _radius);
-                            }
-                            else if (ExtraMouseHover)
-                            {
-                                g.DrawBorder(_back_hover, border, path);
-                                PaintTextLoading(g, text, _back_hover, rect_read, enabled, _radius);
-                            }
-                            else
-                            {
-                                if (AnimationBlinkState && colorBlink.HasValue) g.DrawBorder(colorBlink.Value, border, path);
-                                else g.DrawBorder(defaultbordercolor ?? Colour.DefaultBorder.Get(ColorScheme, nameof(Button), Name), border, path);
-                                PaintTextLoading(g, text, _fore, rect_read, enabled, _radius);
-                            }
-                        }
+                        if (ExtraMouseDown) g.Fill(cs.BackActive, path);
+                        else if (AnimationHover) g.Fill(Helper.ToColorN(AnimationHoverValue, cs.BackHover), path);
+                        else if (ExtraMouseHover) g.Fill(cs.BackHover, path);
+                    }
+                    PaintLoadingWave(g, path, rect_read, _radius);
+
+                    if (borderWidth > 0)
+                    {
+                        float border = borderWidth * Dpi;
+                        var style = type == TTypeMini.Dashed ? DashStyle.Dash : DashStyle.Solid;
+                        if (ExtraMouseDown) g.DrawBorder(cs.BorderActive, border, style, path);
+                        else if (AnimationHover) g.DrawBorder(cs.Border.BlendColors(Helper.ToColorN(AnimationHoverValue, cs.BorderHover)), border, style, path);
+                        else if (ExtraMouseHover) g.DrawBorder(cs.BorderHover, border, style, path);
                         else
                         {
-                            if (ExtraMouseDown) g.Fill(_back_active, path);
-                            else if (AnimationHover) g.Fill(Helper.ToColor(AnimationHoverValue, _back_hover), path);
-                            else if (ExtraMouseHover) g.Fill(_back_hover, path);
-                            PaintLoadingWave(g, path, rect_read, _radius);
-                            PaintTextLoading(g, text, _fore, rect_read, enabled, _radius);
+                            var brushbor = (Toggle ? backExtendToggle : backExtend).BrushEx(rect_read);
+                            if (brushbor == null) g.DrawBorder(cs.Border, border, style, path);
+                            else g.DrawBorder(brushbor, border, path);
                         }
                     }
-                    else
+
+                    #region 文本
+
+                    if (ExtraMouseDown) PaintTextLoading(g, text, cs.ForeActive, rect_read, enabled, _radius);
+                    else if (AnimationHover)
                     {
-                        PaintLoadingWave(g, path, rect_read, _radius);
-                        if (!ghost) g.Fill(Colour.FillTertiary.GetSymbol(ColorScheme, "bgDisabled", nameof(Button), Name), path);
-                        PaintTextLoading(g, text, Colour.TextQuaternary.GetSymbol(ColorScheme, "foreDisabled", nameof(Button), Name), rect_read, enabled, _radius);
+                        if (cs.Fore == cs.ForeHover) PaintTextLoading(g, text, cs.Fore, rect_read, enabled, _radius);
+                        else PaintTextLoading(g, text, cs.Fore.BlendColors(Helper.ToColorN(AnimationHoverValue, cs.ForeHover)), rect_read, enabled, _radius);
                     }
+                    else if (ExtraMouseHover) PaintTextLoading(g, text, cs.ForeHover, rect_read, enabled, _radius);
+                    else PaintTextLoading(g, text, cs.Fore, rect_read, enabled, _radius);
+
+                    #endregion
                 }
-            }
-            else
-            {
-                GetColorConfig(out var _fore, out var _fore_hover, out var _fore_active, out var _back, out var _back_hover, out var _back_active);
-                using (var path = Helper.PathJoin(rect_read, _radius, shape, joinMode, joinLeft, joinRight))
+                else
                 {
-                    #region 动画
-
-                    if (AnimationClick)
-                    {
-                        float maxw = rect_read.Width + ((rect.Width - rect_read.Width) * AnimationClickValue), maxh = rect_read.Height + ((rect.Height - rect_read.Height) * AnimationClickValue);
-                        if (shape == TShape.Circle)
-                        {
-                            if (maxw > maxh) maxw = maxh;
-                            else maxh = maxw;
-                        }
-                        float alpha = 100 * (1F - AnimationClickValue);
-                        using (var path_click = new RectangleF(rect.X + (rect.Width - maxw) / 2F, rect.Y + (rect.Height - maxh) / 2F, maxw, maxh).RoundPath(_radius, shape))
-                        {
-                            path_click.AddPath(path, false);
-                            g.Fill(Helper.ToColor(alpha, _back), path_click);
-                        }
-                    }
-
-                    #endregion
-
-                    if (ghost)
-                    {
-                        PaintLoadingWave(g, path, rect_read, _radius);
-
-                        #region 绘制背景
-
-                        if (borderWidth > 0)
-                        {
-                            float border = borderWidth * Dpi;
-                            if (ExtraMouseDown)
-                            {
-                                g.DrawBorder(_back_active, border, path);
-                                PaintTextLoading(g, text, _back_active, rect_read, enabled, _radius);
-                            }
-                            else if (AnimationHover)
-                            {
-                                var colorHover = Helper.ToColor(AnimationHoverValue, _back_hover);
-                                g.DrawBorder((enabled ? _back : Colour.FillTertiary.Get(ColorScheme, nameof(Button), Name)).BlendColors(colorHover), border, path);
-                                PaintTextLoading(g, text, _back.BlendColors(colorHover), rect_read, enabled, _radius);
-                            }
-                            else if (ExtraMouseHover)
-                            {
-                                g.DrawBorder(_back_hover, border, path);
-                                PaintTextLoading(g, text, _back_hover, rect_read, enabled, _radius);
-                            }
-                            else
-                            {
-                                if (enabled)
-                                {
-                                    if (toggle)
-                                    {
-                                        using (var brushback = backExtendToggle.BrushEx(rect_read, _back))
-                                        {
-                                            g.DrawBorder(brushback, border, path);
-                                        }
-                                    }
-                                    else
-                                    {
-                                        using (var brushback = backExtend.BrushEx(rect_read, _back))
-                                        {
-                                            g.DrawBorder(brushback, border, path);
-                                        }
-                                    }
-                                    PaintTextLoading(g, text, _back, rect_read, enabled, _radius);
-                                }
-                                else
-                                {
-                                    g.DrawBorder(Colour.FillTertiary.Get(ColorScheme, nameof(Button), Name), border, path);
-                                    PaintTextLoading(g, text, Colour.TextQuaternary.GetSymbol(ColorScheme, "foreDisabled", nameof(Button), Name), rect_read, enabled, _radius);
-                                }
-                            }
-                        }
-                        else PaintTextLoading(g, text, enabled ? _back : Colour.TextQuaternary.GetSymbol(ColorScheme, "foreDisabled", nameof(Button), Name), rect_read, enabled, _radius);
-
-                        #endregion
-                    }
-                    else
-                    {
-                        if (enabled)
-                        {
-                            if (waveSize > 0) PaintShadow(g, rect, rect_read, path, _back.rgba(Config.Mode == TMode.Dark ? 0.15F : 0.1F), _radius);
-
-                            if (toggle)
-                            {
-                                using (var brush = backExtendToggle.BrushEx(rect_read, _back))
-                                {
-                                    g.Fill(brush, path);
-                                }
-                            }
-                            else
-                            {
-                                using (var brush = backExtend.BrushEx(rect_read, _back))
-                                {
-                                    g.Fill(brush, path);
-                                }
-                            }
-
-                            if (ExtraMouseDown)
-                            {
-                                g.Fill(_back_active, path);
-
-                                PaintLoadingWave(g, path, rect_read, _radius);
-                                PaintTextLoading(g, text, _fore_active, rect_read, enabled, _radius);
-                            }
-                            else if (AnimationHover)
-                            {
-                                g.Fill(Helper.ToColor(AnimationHoverValue, _back_hover), path);
-
-                                PaintLoadingWave(g, path, rect_read, _radius);
-                                if (_fore == _fore_hover) PaintTextLoading(g, text, _fore, rect_read, enabled, _radius);
-                                else PaintTextLoading(g, text, _fore.BlendColors(Helper.ToColor(AnimationHoverValue, _fore_hover)), rect_read, enabled, _radius);
-                            }
-                            else if (ExtraMouseHover)
-                            {
-                                g.Fill(_back_hover, path);
-
-                                PaintLoadingWave(g, path, rect_read, _radius);
-                                PaintTextLoading(g, text, _fore_hover, rect_read, enabled, _radius);
-                            }
-                            else
-                            {
-                                PaintLoadingWave(g, path, rect_read, _radius);
-                                PaintTextLoading(g, text, _fore, rect_read, enabled, _radius);
-                            }
-                        }
-                        else
-                        {
-                            g.Fill(Colour.FillTertiary.GetSymbol(ColorScheme, "bgDisabled", nameof(Button), Name), path);
-                            PaintLoadingWave(g, path, rect_read, _radius);
-                            PaintTextLoading(g, text, Colour.TextQuaternary.GetSymbol(ColorScheme, "foreDisabled", nameof(Button), Name), rect_read, enabled, _radius);
-                        }
-                    }
+                    if (!ghost) g.Fill(Colour.FillTertiary.GetSymbol(ColorScheme, "bgDisabled", nameof(Button), Name), path);
+                    if (borderWidth > 0) g.DrawBorder(Colour.FillTertiary.Get(ColorScheme, nameof(Button), Name), borderWidth * Dpi, path);
+                    PaintLoadingWave(g, path, rect_read, _radius);
+                    PaintTextLoading(g, text, Colour.TextQuaternary.GetSymbol(ColorScheme, "foreDisabled", nameof(Button), Name), rect_read, enabled, _radius);
                 }
             }
             base.OnDraw(e);
@@ -1609,6 +1714,25 @@ namespace AntdUI
                         g.Fill(bg, path_shadow);
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// 绘制阴影动画
+        /// </summary>
+        protected virtual void PaintAnimationClick(Canvas g, Rectangle rect, Rectangle rect_read, GraphicsPath path, Color color, float radius, float animationValue)
+        {
+            float maxw = rect_read.Width + ((rect.Width - rect_read.Width) * animationValue), maxh = rect_read.Height + ((rect.Height - rect_read.Height) * animationValue);
+            if (shape == TShape.Circle)
+            {
+                if (maxw > maxh) maxw = maxh;
+                else maxh = maxw;
+            }
+            float alpha = 100 * (1F - animationValue);
+            using (var path_click = new RectangleF(rect.X + (rect.Width - maxw) / 2F, rect.Y + (rect.Height - maxh) / 2F, maxw, maxh).RoundPath(radius, shape))
+            {
+                path_click.AddPath(path, false);
+                g.Fill(Helper.ToColor(alpha, color), path_click);
             }
         }
 
@@ -1974,8 +2098,8 @@ namespace AntdUI
             else return rectl;
         }
 
-        bool PaintCoreIcon(Canvas g, Rectangle rect, Color? color, float opacity = 1F) => toggle ? PaintCoreIcon(g, iconToggle, iconSvgToggle, rect, color, opacity) : PaintCoreIcon(g, icon, iconSvg, rect, color, opacity);
-        bool PaintCoreIconHover(Canvas g, Rectangle rect, Color? color, float opacity = 1F) => toggle ? PaintCoreIcon(g, ToggleIconHover, ToggleIconHoverSvg, rect, color, opacity) : PaintCoreIcon(g, IconHover, IconHoverSvg, rect, color, opacity);
+        bool PaintCoreIcon(Canvas g, Rectangle rect, Color? color, float opacity = 1F) => Toggle ? PaintCoreIcon(g, iconToggle, iconSvgToggle, rect, color, opacity) : PaintCoreIcon(g, icon, iconSvg, rect, color, opacity);
+        bool PaintCoreIconHover(Canvas g, Rectangle rect, Color? color, float opacity = 1F) => Toggle ? PaintCoreIcon(g, ToggleIconHover, ToggleIconHoverSvg, rect, color, opacity) : PaintCoreIcon(g, IconHover, IconHoverSvg, rect, color, opacity);
 
         bool PaintCoreIcon(Canvas g, Image? icon, string? iconSvg, Rectangle rect, Color? color, float opacity = 1F)
         {
@@ -1998,59 +2122,26 @@ namespace AntdUI
 
         #region 帮助
 
-        Color GetColorType => Helper.ButtonColorType(toggle && typeToggle.HasValue ? typeToggle.Value : type, borderWidth, ColorScheme, Name, BackHover);
+        ButtonColor ColorToken = new ButtonColor(), ToggleColorToken = new ButtonColor();
 
-        void GetDefaultColorConfig(out Color Fore, out Color Color, out Color backHover, out Color backActive)
+        TTypeMini GetToken(out ButtonColor token)
         {
-            Helper.ButtonDefaultColorConfig(borderWidth, ColorScheme, Name, out Fore, out Color, out backHover, out backActive);
             if (toggle)
             {
-                if (foreToggle.HasValue) Fore = foreToggle.Value;
-                if (ToggleBackHover.HasValue) backHover = ToggleBackHover.Value;
-                if (ToggleBackActive.HasValue) backActive = ToggleBackActive.Value;
+                token = ToggleColorToken;
+                return typeToggle ?? type;
             }
-            else
-            {
-                if (fore.HasValue) Fore = fore.Value;
-                if (BackHover.HasValue) backHover = BackHover.Value;
-                if (BackActive.HasValue) backActive = BackActive.Value;
-            }
-            if (AnimationBlinkState && colorBlink.HasValue) Color = colorBlink.Value;
-            if (loading && LoadingValue > -1)
-            {
-                Fore = Color.FromArgb(165, Fore);
-                Color = Color.FromArgb(165, Color);
-            }
+            token = ColorToken;
+            return type;
         }
 
-        void GetColorConfig(out Color Fore, out Color foreHover, out Color foreActive, out Color Back, out Color backHover, out Color backActive)
+        Color GetColorType
         {
-            if (toggle)
+            get
             {
-                Helper.ButtonColorConfig(typeToggle ?? type, ColorScheme, Name, out Fore, out Back, out backHover, out backActive);
-
-                if (foreToggle.HasValue) Fore = foreToggle.Value;
-                foreHover = foreActive = Fore;
-                if (ToggleForeHover.HasValue) foreHover = ToggleForeHover.Value;
-                if (ToggleForeActive.HasValue) foreActive = ToggleForeActive.Value;
-
-                if (backToggle.HasValue) Back = backToggle.Value;
-                if (ToggleBackHover.HasValue) backHover = ToggleBackHover.Value;
-                if (ToggleBackActive.HasValue) backActive = ToggleBackActive.Value;
-                if (loading && LoadingValue > -1) Back = Color.FromArgb(165, Back);
-                return;
+                var t = GetToken(out var token);
+                return token.GetColorType(t, ColorScheme, Name, ghost, borderWidth, colorBlink);
             }
-            Helper.ButtonColorConfig(type, ColorScheme, Name, out Fore, out Back, out backHover, out backActive);
-            if (fore.HasValue) Fore = fore.Value;
-            foreHover = foreActive = Fore;
-            if (ForeHover.HasValue) foreHover = ForeHover.Value;
-            if (ForeActive.HasValue) foreActive = ForeActive.Value;
-
-            if (back.HasValue) Back = back.Value;
-            if (BackHover.HasValue) backHover = BackHover.Value;
-            if (BackActive.HasValue) backActive = BackActive.Value;
-            if (AnimationBlinkState && colorBlink.HasValue) Back = colorBlink.Value;
-            if (loading && LoadingValue > -1) Back = Color.FromArgb(165, Back);
         }
 
         public override Rectangle ReadRectangle => ClientRectangle.PaddingRect(GetRealPadding()).ReadRect((waveSize + borderWidth / 2F) * Dpi, shape, joinMode, joinLeft, joinRight);
@@ -2221,7 +2312,7 @@ namespace AntdUI
                 return this.GDI(g =>
                 {
                     Size result;
-                    var text = toggle ? (ToggleText ?? Text) : Text;
+                    var text = Toggle ? (ToggleText ?? Text) : Text;
                     var font_size = MeasureText(g, text, out int txt_height);
                     int icon_size = (int)(txt_height * iconratio), gap = (int)(txt_height * 1.02F), wave = (int)(waveSize * Dpi), wave2 = wave;
                     int height = Math.Max(font_size.Height, icon_size);
@@ -2404,7 +2495,7 @@ namespace AntdUI
 
         protected override void OnClick(EventArgs e)
         {
-            if (AutoToggle) Toggle = !toggle;
+            if (AutoToggle) Toggle = !Toggle;
             var form = FindForm();
             if (form != null) form.DialogResult = DialogResult;
             base.OnClick(e);
@@ -2419,6 +2510,318 @@ namespace AntdUI
             ThreadLoading?.Dispose();
             ThreadAnimateBlink?.Dispose();
             base.Dispose(disposing);
+        }
+    }
+
+    /// <summary>
+    /// 按钮配色
+    /// </summary>
+    internal class ButtonColor
+    {
+        /// <summary>
+        /// 文字颜色
+        /// </summary>
+        public Color? ForeColor { get; set; }
+        /// <summary>
+        /// 悬停文字颜色
+        /// </summary>
+        public Color? ForeHover { get; set; }
+        /// <summary>
+        /// 激活文字颜色
+        /// </summary>
+        public Color? ForeActive { get; set; }
+
+        /// <summary>
+        /// 背景颜色
+        /// </summary>
+        public Color? BackColor { get; set; }
+        /// <summary>
+        /// 悬停背景颜色
+        /// </summary>
+        public Color? BackHover { get; set; }
+        /// <summary>
+        /// 激活背景颜色
+        /// </summary>
+        public Color? BackActive { get; set; }
+
+        /// <summary>
+        /// 边框颜色
+        /// </summary>
+        public Color? BorderColor { get; set; }
+        /// <summary>
+        /// 悬停边框颜色
+        /// </summary>
+        public Color? BorderHover { get; set; }
+        /// <summary>
+        /// 激活边框颜色
+        /// </summary>
+        public Color? BorderActive { get; set; }
+
+        public Color? DefaultBack { get; set; }
+        public Color? DefaultBorderColor { get; set; }
+
+        /// <summary>
+        /// 获取按钮悬停背景色
+        /// </summary>
+        public Color GetColorType(TTypeMini type, TAMode colorScheme, string cname, bool ghost, float borWidth, Color? colorBlink) => GetColors(type, colorScheme, cname, ghost, borWidth, colorBlink).BackHover;
+
+        public Cs GetColors(TTypeMini type, TAMode colorScheme, string cname, bool ghost, float borWidth, Color? colorBlink)
+        {
+            switch (type)
+            {
+                case TTypeMini.Default:
+                case TTypeMini.Dashed:
+                    return GetDefaultColors(colorScheme, cname, ghost, borWidth, colorBlink);
+                case TTypeMini.Text:
+                    return GetTextColors(colorScheme, cname, colorBlink);
+                case TTypeMini.Link:
+                    return GetLinkColors(colorScheme, cname, colorBlink);
+                default:
+                    GetTypeColors(type, colorScheme, cname, out Color fore, out Color back, out Color hover, out Color active);
+                    if (ghost)
+                    {
+                        Color backColor = BackColor ?? back, backHover = BackHover ?? hover, backActive = BackActive ?? active;
+                        var cs = new Cs
+                        {
+                            Fore = colorBlink ?? backColor,
+                            ForeHover = ForeHover ?? backHover,
+                            ForeActive = ForeActive ?? backActive,
+                            Back = backColor,
+                            BackHover = backHover,
+                            BackActive = backActive,
+                            Border = colorBlink ?? BorderColor ?? backColor,
+                            BorderHover = BorderHover ?? backHover,
+                            BorderActive = BorderActive ?? backActive,
+                            Click = backColor
+                        };
+                        return cs;
+                    }
+                    else
+                    {
+                        Color foreColor = ForeColor ?? fore, backColor = colorBlink ?? BackColor ?? back, backHover = BackHover ?? hover, backActive = BackActive ?? active;
+                        var cs = new Cs
+                        {
+                            Fore = foreColor,
+                            ForeHover = ForeHover ?? foreColor,
+                            ForeActive = ForeActive ?? foreColor,
+                            Back = backColor,
+                            BackHover = backHover,
+                            BackActive = backActive,
+                            Border = colorBlink ?? BorderColor ?? backColor,
+                            BorderHover = BorderHover ?? backHover,
+                            BorderActive = BorderActive ?? backActive,
+                            Click = backColor
+                        };
+                        return cs;
+                    }
+            }
+        }
+
+        /// <summary>
+        /// 获取 Default 类型按钮配色
+        /// </summary>
+        /// <param name="colorScheme">色彩模式</param>
+        /// <param name="cname">控件ID</param>
+        public Cs GetDefaultColors(TAMode colorScheme, string cname, bool ghost, float borWidth, Color? colorBlink)
+        {
+            Color fore = colorBlink ?? ForeColor ?? Colour.DefaultColor.Get(colorScheme, nameof(Button), cname);
+            if (ghost)
+            {
+                Color backHover = BackHover ?? Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname),
+                    backActive = BackActive ?? Colour.PrimaryActive.Get(colorScheme, nameof(Button), cname);
+                var cs = new Cs
+                {
+                    Fore = fore,
+                    ForeHover = ForeHover ?? fore,
+                    ForeActive = ForeActive ?? fore,
+                    Back = DefaultBack ?? BackColor ?? Colour.DefaultBg.Get(colorScheme, nameof(Button), cname),
+                    BackHover = backHover,
+                    BackActive = backActive,
+                    Border = colorBlink ?? DefaultBorderColor ?? BorderColor ?? Colour.DefaultBorder.Get(colorScheme, nameof(Button), cname),
+                    BorderHover = BorderHover ?? backHover,
+                    BorderActive = BorderActive ?? backActive,
+                    Click = BorderColor ?? Colour.Primary.Get(colorScheme, nameof(Button), cname)
+                };
+                return cs;
+            }
+            else
+            {
+                if (borWidth > 0)
+                {
+                    Color back = DefaultBack ?? BackColor ?? Colour.DefaultBg.Get(colorScheme, nameof(Button), cname),
+                        foreHover = ForeHover ?? Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname),
+                       foreActive = ForeActive ?? Colour.PrimaryActive.Get(colorScheme, nameof(Button), cname);
+                    var cs = new Cs
+                    {
+                        Fore = fore,
+                        ForeHover = foreHover,
+                        ForeActive = foreActive,
+                        Back = back,
+                        BackHover = BackHover ?? back,
+                        BackActive = BackActive ?? back,
+                        Border = colorBlink ?? DefaultBorderColor ?? BorderColor ?? Colour.BorderColor.Get(colorScheme, nameof(Button), cname),
+                        BorderHover = BorderHover ?? foreHover,
+                        BorderActive = BorderActive ?? foreActive,
+                        Click = BorderColor ?? Colour.Primary.Get(colorScheme, nameof(Button), cname)
+                    };
+                    return cs;
+                }
+                else
+                {
+                    Color backHover = BackHover ?? Colour.FillSecondary.Get(colorScheme, nameof(Button), cname),
+                        backActive = BackActive ?? Colour.Fill.Get(colorScheme, nameof(Button), cname);
+                    var cs = new Cs
+                    {
+                        Fore = fore,
+                        ForeHover = ForeHover ?? fore,
+                        ForeActive = ForeActive ?? fore,
+                        Back = DefaultBack ?? BackColor ?? Colour.DefaultBg.Get(colorScheme, nameof(Button), cname),
+                        BackHover = backHover,
+                        BackActive = backActive,
+                        Border = colorBlink ?? DefaultBorderColor ?? BorderColor ?? Colour.DefaultBorder.Get(colorScheme, nameof(Button), cname),
+                        BorderHover = BorderHover ?? backHover,
+                        BorderActive = BorderActive ?? backActive,
+                        Click = BorderColor ?? Colour.Primary.Get(colorScheme, nameof(Button), cname)
+                    };
+                    return cs;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 获取 Text 类型按钮配色
+        /// </summary>
+        /// <param name="colorScheme">色彩模式</param>
+        /// <param name="cname">控件ID</param>
+        Cs GetTextColors(TAMode colorScheme, string cname, Color? colorBlink)
+        {
+            Color fore = colorBlink ?? ForeColor ?? Colour.Text.Get(colorScheme, nameof(Button), cname);
+            var cs = new Cs
+            {
+                Fore = fore,
+                ForeHover = ForeHover ?? fore,
+                ForeActive = ForeActive ?? fore,
+                Back = BackColor ?? Color.Transparent,
+                BackHover = BackHover ?? Colour.FillSecondary.Get(colorScheme, nameof(Button), cname),
+                BackActive = BackActive ?? Colour.Fill.Get(colorScheme, nameof(Button), cname),
+                Border = BorderColor ?? Color.Transparent,
+                BorderHover = BorderHover ?? Color.Transparent,
+                BorderActive = BorderActive ?? Color.Transparent,
+                Click = Color.Transparent
+            };
+            return cs;
+        }
+
+        /// <summary>
+        /// 获取 Link 类型按钮配色
+        /// </summary>
+        /// <param name="colorScheme">色彩模式</param>
+        /// <param name="cname">控件ID</param>
+        Cs GetLinkColors(TAMode colorScheme, string cname, Color? colorBlink)
+        {
+            var cs = new Cs
+            {
+                Fore = colorBlink ?? ForeColor ?? Colour.Primary.Get(colorScheme, nameof(Button), cname),
+                ForeHover = ForeHover ?? Colour.PrimaryHover.Get(colorScheme, nameof(Button), cname),
+                ForeActive = ForeActive ?? Colour.PrimaryActive.Get(colorScheme, nameof(Button), cname),
+                Back = BackColor ?? Color.Transparent,
+                BackHover = BackHover ?? Color.Transparent,
+                BackActive = BackActive ?? Color.Transparent,
+                Border = BorderColor ?? Color.Transparent,
+                BorderHover = BorderHover ?? Color.Transparent,
+                BorderActive = BorderActive ?? Color.Transparent,
+                Click = Color.Transparent
+            };
+            return cs;
+        }
+
+        static void GetTypeColors(TTypeMini type, TAMode colorScheme, string cname, out Color fore, out Color back, out Color hover, out Color active)
+        {
+            var name = nameof(Button);
+            switch (type)
+            {
+                case TTypeMini.Error:
+                    fore = Colour.ErrorColor.Get(colorScheme, name, cname);
+                    back = Colour.Error.Get(colorScheme, name, cname);
+                    hover = Colour.ErrorHover.Get(colorScheme, name, cname);
+                    active = Colour.ErrorActive.Get(colorScheme, name, cname);
+                    break;
+                case TTypeMini.Success:
+                    fore = Colour.SuccessColor.Get(colorScheme, name, cname);
+                    back = Colour.Success.Get(colorScheme, name, cname);
+                    hover = Colour.SuccessHover.Get(colorScheme, name, cname);
+                    active = Colour.SuccessActive.Get(colorScheme, name, cname);
+                    break;
+                case TTypeMini.Info:
+                    fore = Colour.InfoColor.Get(colorScheme, name, cname);
+                    back = Colour.Info.Get(colorScheme, name, cname);
+                    hover = Colour.InfoHover.Get(colorScheme, name, cname);
+                    active = Colour.InfoActive.Get(colorScheme, name, cname);
+                    break;
+                case TTypeMini.Warn:
+                    fore = Colour.WarningColor.Get(colorScheme, name, cname);
+                    back = Colour.Warning.Get(colorScheme, name, cname);
+                    hover = Colour.WarningHover.Get(colorScheme, name, cname);
+                    active = Colour.WarningActive.Get(colorScheme, name, cname);
+                    break;
+                case TTypeMini.Primary:
+                default:
+                    fore = Colour.PrimaryColor.Get(colorScheme, name, cname);
+                    back = Colour.Primary.Get(colorScheme, name, cname);
+                    hover = Colour.PrimaryHover.Get(colorScheme, name, cname);
+                    active = Colour.PrimaryActive.Get(colorScheme, name, cname);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// 按钮配色结果（值类型，避免渲染时堆分配）
+        /// </summary>
+        public struct Cs
+        {
+            /// <summary>
+            /// 字体颜色
+            /// </summary>
+            public Color Fore;
+            /// <summary>
+            /// 字体悬浮颜色
+            /// </summary>
+            public Color ForeHover;
+            /// <summary>
+            /// 字体激活颜色
+            /// </summary>
+            public Color ForeActive;
+
+            /// <summary>
+            /// 背景颜色
+            /// </summary>
+            public Color Back;
+            /// <summary>
+            /// 背景悬浮颜色
+            /// </summary>
+            public Color BackHover;
+            /// <summary>
+            /// 背景激活颜色
+            /// </summary>
+            public Color BackActive;
+
+            /// <summary>
+            /// 边框颜色
+            /// </summary>
+            public Color Border;
+            /// <summary>
+            /// 边框悬浮颜色
+            /// </summary>
+            public Color BorderHover;
+            /// <summary>
+            /// 边框激活颜色
+            /// </summary>
+            public Color BorderActive;
+
+            /// <summary>
+            /// 点击波纹/闪烁颜色
+            /// </summary>
+            public Color Click;
         }
     }
 }
