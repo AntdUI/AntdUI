@@ -65,26 +65,25 @@ namespace Demo.Controls
             // b3
             // 
             b3.AutoSizeMode = AntdUI.TAutoSize.Auto;
-            b3.Ghost = true;
             b3.Location = new Point(220, 0);
             b3.Margin = new Padding(0);
             b3.Name = "b3";
             b3.Size = new Size(91, 36);
             b3.TabIndex = 3;
             b3.Text = "Text Button";
+            b3.Type = AntdUI.TTypeMini.Text;
             b3.Click += btn_Click;
             // 
             // b4
             // 
             b4.AutoSizeMode = AntdUI.TAutoSize.Auto;
-            b4.Ghost = true;
             b4.Location = new Point(311, 0);
             b4.Margin = new Padding(0);
             b4.Name = "b4";
             b4.Size = new Size(90, 36);
             b4.TabIndex = 4;
             b4.Text = "Link Button";
-            b4.Type = AntdUI.TTypeMini.Primary;
+            b4.Type = AntdUI.TTypeMini.Link;
             b4.Click += btn_Click;
             // 
             // b5
