@@ -269,7 +269,8 @@ namespace AntdUI
                     {
                         ShowSelect(select, region, column.INDEX_REAL, (echo, r_value) =>
                         {
-                            if (!echo && OnCellEndValueEdit(r_value, it.RECORD, i_row, i_col, column))
+                            if (echo || !OnCellEndValueEdit(r_value, it.RECORD, i_row, i_col, column)) return;
+                            Action commit = () =>
                             {
                                 if (cell is TCellSelect cellSelect)
                                 {
@@ -283,7 +284,15 @@ namespace AntdUI
                                     LoadLayout();
                                 }
                                 OnCellEditComplete(it.RECORD, i_row, i_col, column);
+                            };
+#if !NET40
+                            if (CellEndValueEditAsync != null)
+                            {
+                                EndValueEditAsync(r_value, it.RECORD, i_row, i_col, column, commit);
+                                return;
                             }
+#endif
+                            commit();
                         });
                         if (_editControls.TryGetValue(arge.Input, out var tagSelect)) tagSelect.SetEditInfo(i_row, i_col, region, defaultRect, borwidth, wavesize);
                     }
@@ -321,7 +330,8 @@ namespace AntdUI
                         if (r_value is string val_str)
                         {
                             arge.Call?.Invoke(new TableEndEditEventArgs(val_str, it.RECORD, i_row, i_col, column));
-                            if (!echo && OnCellEndEdit(val_str, it.RECORD, i_row, i_col, column))
+                            if (echo || !OnCellEndEdit(val_str, it.RECORD, i_row, i_col, column)) return;
+                            Action commit = () =>
                             {
                                 if (GetValue(value, val_str, cell.PROPERTY, out var o))
                                 {
@@ -330,16 +340,33 @@ namespace AntdUI
                                     LoadLayout();
                                 }
                                 OnCellEditComplete(it.RECORD, i_row, i_col, column);
+                            };
+#if !NET40
+                            if (CellEndEditAsync != null)
+                            {
+                                EndEditAsync(val_str, it.RECORD, i_row, i_col, column, commit);
+                                return;
                             }
+#endif
+                            commit();
                         }
                         else
                         {
-                            if (!echo && OnCellEndValueEdit(r_value, it.RECORD, i_row, i_col, column))
+                            if (echo || !OnCellEndValueEdit(r_value, it.RECORD, i_row, i_col, column)) return;
+                            Action commit = () =>
                             {
                                 SetValue(cell, r_value);
                                 LoadLayout();
                                 OnCellEditComplete(it.RECORD, i_row, i_col, column);
+                            };
+#if !NET40
+                            if (CellEndValueEditAsync != null)
+                            {
+                                EndValueEditAsync(r_value, it.RECORD, i_row, i_col, column, commit);
+                                return;
                             }
+#endif
+                            commit();
                         }
                     });
                     if (_editControls.TryGetValue(arge.Input, out var tagText)) tagText.SetEditInfo(i_row, i_col, region, defaultRect, borwidth, wavesize);
@@ -379,7 +406,8 @@ namespace AntdUI
                                 if (r_value is string val_str)
                                 {
                                     arge.Call?.Invoke(new TableEndEditEventArgs(val_str, it.RECORD, i_row, i_col, column));
-                                    if (!echo && OnCellEndEdit(val_str, it.RECORD, i_row, i_col, column))
+                                    if (echo || !OnCellEndEdit(val_str, it.RECORD, i_row, i_col, column)) return;
+                                    Action commit = () =>
                                     {
                                         if (value is CellText text2)
                                         {
@@ -392,16 +420,33 @@ namespace AntdUI
                                             if (GetValue(value, val_str, cell.PROPERTY, out var o)) SetValue(cell, o);
                                         }
                                         OnCellEditComplete(it.RECORD, i_row, i_col, column);
+                                    };
+#if !NET40
+                                    if (CellEndEditAsync != null)
+                                    {
+                                        EndEditAsync(val_str, it.RECORD, i_row, i_col, column, commit);
+                                        return;
                                     }
+#endif
+                                    commit();
                                 }
                                 else
                                 {
-                                    if (!echo && OnCellEndValueEdit(r_value, it.RECORD, i_row, i_col, column))
+                                    if (echo || !OnCellEndValueEdit(r_value, it.RECORD, i_row, i_col, column)) return;
+                                    Action commit = () =>
                                     {
                                         SetValue(cell, r_value);
                                         LoadLayout();
                                         OnCellEditComplete(it.RECORD, i_row, i_col, column);
+                                    };
+#if !NET40
+                                    if (CellEndValueEditAsync != null)
+                                    {
+                                        EndValueEditAsync(r_value, it.RECORD, i_row, i_col, column, commit);
+                                        return;
                                     }
+#endif
+                                    commit();
                                 }
                             });
                             if (_editControls.TryGetValue(arge.Input, out var tagText)) tagText.SetEditInfo(i_row, i_col, region, defaultRect, borwidth, wavesize);
@@ -691,6 +736,7 @@ namespace AntdUI
                 DropDownRadius = column.DropDownRadius,
                 DropDownArrow = column.DropDownArrow,
                 DropDownPadding = column.DropDownPadding,
+                DropDownItemGap = column.DropDownItemGap,
                 DropDownTextAlign = column.DropDownTextAlign
             };
             if (column.MaxCount.HasValue) edit.MaxCount = column.MaxCount.Value;
@@ -765,6 +811,34 @@ namespace AntdUI
             }
             if (EditLostFocus) EditModeClose();
         }
+
+#if !NET40
+        /// <summary>
+        /// 编辑后异步校验：同步事件已通过，继续等待全部异步处理器；全部通过且控件仍有效时才写回单元格
+        /// </summary>
+        async void EndEditAsync(string value, object record, int rowIndex, int columnIndex, Column column, Action commit)
+        {
+            bool allow;
+            try { allow = await OnCellEndEditAsync(value, record, rowIndex, columnIndex, column); }
+            catch { allow = false; }
+            if (!allow || IsDisposed || !IsHandleCreated) return;
+            try { commit(); }
+            catch { }
+        }
+
+        /// <summary>
+        /// 编辑后异步校验：同步事件已通过，继续等待全部异步处理器；全部通过且控件仍有效时才写回单元格
+        /// </summary>
+        async void EndValueEditAsync(object? value, object record, int rowIndex, int columnIndex, Column column, Action commit)
+        {
+            bool allow;
+            try { allow = await OnCellEndValueEditAsync(value, record, rowIndex, columnIndex, column); }
+            catch { allow = false; }
+            if (!allow || IsDisposed || !IsHandleCreated) return;
+            try { commit(); }
+            catch { }
+        }
+#endif
 
         #endregion
 

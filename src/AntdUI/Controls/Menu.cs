@@ -1520,22 +1520,22 @@ namespace AntdUI
         }
         void PaintFocusLineLeft(Canvas g, MenuItem it, Color fill, int lsize)
         {
-            int fh = (int)(it.rect.Height * (FocusModeSizeRatio ?? 0.6F));
+            int fh = (int)(it.rect.Height * (FocusModeSizeRatio ?? 0.6F).GetDpi(SizeMode));
             g.Fill(fill, new Rectangle(it.rect.X, it.rect.Y + (it.rect.Height - fh) / 2, lsize, fh));
         }
         void PaintFocusLineRight(Canvas g, MenuItem it, Color fill, int lsize)
         {
-            int fh = (int)(it.rect.Height * (FocusModeSizeRatio ?? 0.6F));
+            int fh = (int)(it.rect.Height * (FocusModeSizeRatio ?? 0.6F).GetDpi(SizeMode));
             g.Fill(fill, new Rectangle(it.rect.Right - lsize, it.rect.Y + (it.rect.Height - fh) / 2, lsize, fh));
         }
         void PaintFocusLineTop(Canvas g, MenuItem it, Color fill, int lsize)
         {
-            int fw = (int)(it.rect.Width * (FocusModeSizeRatio ?? 0.8F));
+            int fw = (int)(it.rect.Width * (FocusModeSizeRatio ?? 0.8F).GetDpi(SizeMode));
             g.Fill(fill, new Rectangle(it.rect.X + (it.rect.Width - fw) / 2, it.rect.Y, fw, lsize));
         }
         void PaintFocusLineBottom(Canvas g, MenuItem it, Color fill, int lsize)
         {
-            int fw = (int)(it.rect.Width * (FocusModeSizeRatio ?? 0.8F));
+            int fw = (int)(it.rect.Width * (FocusModeSizeRatio ?? 0.8F).GetDpi(SizeMode));
             g.Fill(fill, new Rectangle(it.rect.X + (it.rect.Width - fw) / 2, it.rect.Bottom - lsize, fw, lsize));
         }
         void PaintFocusBorder(Canvas g, MenuItem it, Color fill, float radius)

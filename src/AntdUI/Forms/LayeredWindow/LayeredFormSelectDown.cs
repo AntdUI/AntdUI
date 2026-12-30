@@ -17,6 +17,10 @@ namespace AntdUI
         TAMode ColorScheme;
         string keyid, cname;
         int MaxCount = 0, select_x = 0;
+        /// <summary>
+        /// 每项间隔（已按 DPI 换算）
+        /// </summary>
+        int ItemGap = 0;
         Size DPadding;
         bool ClickEnd = false, CloseIcon = false, DropNoMatchClose = false, AutoWidth = true;
         List<ObjectItem> Items;
@@ -41,6 +45,7 @@ namespace AntdUI
             DropNoMatchClose = control.DropDownEmptyClose;
             MaxCount = control.MaxCount;
             DPadding = control.DropDownPadding;
+            ItemGap = (int)(control.DropDownItemGap * Dpi);
             AutoWidth = control.ListAutoWidth;
             ItemOS = new ItemIndex(items);
             sf = Helper.SF(control.DropDownTextAlign) | FormatFlags.NoWrap;
@@ -71,6 +76,7 @@ namespace AntdUI
             ClickEnd = control.ClickEnd;
             MaxCount = control.MaxCount;
             DPadding = control.DropDownPadding;
+            ItemGap = (int)(control.DropDownItemGap * Dpi);
             AutoWidth = control.ListAutoWidth;
             ItemOS = new ItemIndex(items);
             sf = Helper.SF(control.DropDownTextAlign) | FormatFlags.NoWrap;
@@ -148,6 +154,7 @@ namespace AntdUI
             ClickEnd = cell.DropDownClickEnd;
             MaxCount = cell.DropDownMaxCount;
             DPadding = cell.DropDownPadding;
+            ItemGap = (int)(cell.DropDownItemGap * Dpi);
             ItemOS = new ItemIndex(items);
             sf = Helper.SF(cell.DropDownTextAlign) | FormatFlags.NoWrap;
 
@@ -187,6 +194,7 @@ namespace AntdUI
             CloseIcon = parent.CloseIcon;
             DropNoMatchClose = control.DropDownEmptyClose;
             DPadding = parent.DPadding;
+            ItemGap = parent.ItemGap;
             MaxCount = maxcount;
             ItemOS = new ItemIndex(items);
             sf = Helper.SF(control.DropDownTextAlign) | FormatFlags.NoWrap;
@@ -218,6 +226,7 @@ namespace AntdUI
             ClickEnd = parent.ClickEnd;
             CloseIcon = parent.CloseIcon;
             DPadding = parent.DPadding;
+            ItemGap = parent.ItemGap;
             MaxCount = maxcount;
             ItemOS = new ItemIndex(items);
             sf = Helper.SF(control.DropDownTextAlign) | FormatFlags.NoWrap;
@@ -250,6 +259,7 @@ namespace AntdUI
             ClickEnd = parent.ClickEnd;
             CloseIcon = parent.CloseIcon;
             DPadding = parent.DPadding;
+            ItemGap = parent.ItemGap;
             MaxCount = maxcount;
             ItemOS = new ItemIndex(items);
             sf = Helper.SF(cell.DropDownTextAlign) | FormatFlags.NoWrap;
@@ -607,7 +617,7 @@ namespace AntdUI
                     sf |= FormatFlags.EllipsisCharacter;
                 }
 
-                int item_count = 0, divider_count = 0, y = 0, sy = 0;
+                int item_step = item_height + ItemGap, item_count = 0, divider_count = 0, y = 0, sy = 0;
                 var lists = new List<ObjectItem>(items.Count);
                 foreach (var value in items)
                 {
@@ -617,25 +627,26 @@ namespace AntdUI
                         item_count++;
                         var rect = new Rectangle(padd, padd + y, maxwr, item_height);
                         lists.Add(new ObjectItem(group, index, rect, new Rectangle(rect.X + gap_x, rect.Y, rect.Width - gap_x2, rect.Height)));
-                        y += item_height;
+                        y += item_step;
                         for (int i = 0; i < group.Sub.Count; i++)
                         {
                             var sub = group.Sub[i];
-                            lists.Add(ItemLayout(sub, i, ref item_count, ref divider_count, ref y, gap_x, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, text_height, maxwr, ref sy, false));
+                            lists.Add(ItemLayout(sub, i, ref item_count, ref divider_count, ref y, gap_x, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, item_step, text_height, maxwr, ref sy, false));
                         }
                     }
-                    else lists.Add(ItemLayout(value, index, ref item_count, ref divider_count, ref y, 0, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, text_height, maxwr, ref sy));
+                    else lists.Add(ItemLayout(value, index, ref item_count, ref divider_count, ref y, 0, padd, padd2, sp, gap_x, gap_x2, icon_size, icon_gap, icon_xy, item_height, item_step, text_height, maxwr, ref sy));
                 }
 
                 #endregion
 
-                int maxh = item_height * item_count + padd2;
+                // 每项高度为 item_height，项间留 ItemGap；最后一项之后不再留间隔
+                int maxh = item_step * item_count + padd2 - (item_count > 0 ? ItemGap : 0);
                 if (divider_count > 0) maxh += divider_count * (padd2 + sp);
                 int h = maxh, w = maxw + padd2 + gap_x2;
                 if (MaxCount > 0 && item_count > MaxCount)
                 {
                     if (autoWidth) w += ScrollBar.SIZE - padd;
-                    h = item_height * MaxCount + padd2;
+                    h = item_step * MaxCount + padd2 - ItemGap;
                     ScrollBar.SetVrSize(0, maxh, new Rectangle(0, 0, w, h));
                     if (sy > 0) ScrollBar.ValueY = sy;
                 }
@@ -732,7 +743,7 @@ namespace AntdUI
                 }
             }
         }
-        ObjectItem ItemLayout(object value, int i, ref int item_count, ref int divider_count, ref int y, int offset_x, int padd, int padd2, int sp, int gap_x, int gap_x2, int icon_size, int icon_gap, int icon_xy, int item_height, int text_height, int maxwr, ref int sy, bool no_id = true)
+        ObjectItem ItemLayout(object value, int i, ref int item_count, ref int divider_count, ref int y, int offset_x, int padd, int padd2, int sp, int gap_x, int gap_x2, int icon_size, int icon_gap, int icon_xy, int item_height, int item_step, int text_height, int maxwr, ref int sy, bool no_id = true)
         {
             ObjectItem item;
             if (value is DividerSelectItem)
@@ -815,7 +826,7 @@ namespace AntdUI
                     else item = new ObjectItem(value, i, rect, new Rectangle(rect.X + gap_x + offset_x, rect.Y, rect.Width - gap_x2 - offset_x, rect.Height)) { NoIndex = no_id };
                 }
                 if (FindSelectedValue(item)) sy = y;
-                y += item_height;
+                y += item_step;
             }
             return item;
         }
@@ -841,7 +852,7 @@ namespace AntdUI
         {
             if (item.SetHover(true))
             {
-                if (ScrollBar.ShowY) ScrollBar.ValueY = item.Rect.Y - item.Rect.Height;
+                if (ScrollBar.ShowY) ScrollBar.ValueY = item.Rect.Y - item.Rect.Height - ItemGap;
                 Print();
             }
         }

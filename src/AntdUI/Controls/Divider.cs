@@ -167,7 +167,7 @@ namespace AntdUI
                     var size = g.MeasureText(Text, Font, 0, s_f);
                     if (Vertical)
                     {
-                        int f_margin = (int)(rect.Height * orientationMargin), font_margin = (int)(size.Width * TextPadding);
+                        int f_margin = (int)(rect.Height * orientationMargin.GetDpi(SizeMode)), font_margin = (int)(size.Width * TextPadding.GetDpi(SizeMode));
                         float x = rect.X + (rect.Width - thickness) / 2F;
                         switch (Orientation)
                         {
@@ -211,7 +211,7 @@ namespace AntdUI
                     }
                     else
                     {
-                        int f_margin = (int)(rect.Width * orientationMargin), font_margin = (int)(size.Height * TextPadding);
+                        int f_margin = (int)(rect.Width * orientationMargin.GetDpi(SizeMode)), font_margin = (int)(size.Height * TextPadding.GetDpi(SizeMode));
                         float y = rect.Y + (rect.Height - thickness) / 2F;
                         switch (Orientation)
                         {

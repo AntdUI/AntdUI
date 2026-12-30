@@ -81,6 +81,22 @@ namespace AntdUI
         [Description("下拉边距"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(typeof(Size), "12, 5")]
         public Size DropDownPadding { get; set; } = new Size(12, 5);
 
+        int dropDownItemGap = 0;
+        /// <summary>
+        /// 下拉每项间隔
+        /// </summary>
+        [Description("下拉每项间隔"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(0)]
+        public int DropDownItemGap
+        {
+            get => dropDownItemGap;
+            set
+            {
+                if (dropDownItemGap == value) return;
+                dropDownItemGap = value;
+                OnPropertyChanged(nameof(DropDownItemGap));
+            }
+        }
+
         /// <summary>
         /// 下拉文本方向
         /// </summary>

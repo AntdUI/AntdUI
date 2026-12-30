@@ -233,6 +233,58 @@ namespace AntdUI
 
         protected virtual bool OnCellEndValueEdit(object? value, object record, int rowIndex, int columnIndex, Column column) => CellEndValueEdit?.Invoke(this, new TableEndValueEditEventArgs(value, record, rowIndex, columnIndex, column)) ?? true;
 
+#if !NET40
+        /// <summary>
+        /// 编辑后事件（异步）
+        /// </summary>
+        public delegate Task<bool> EndEditAsyncEventHandler(object sender, TableEndEditEventArgs e);
+
+        /// <summary>
+        /// 编辑后事件（异步）
+        /// </summary>
+        public delegate Task<bool> EndValueEditAsyncEventHandler(object sender, TableEndValueEditEventArgs e);
+
+        /// <summary>
+        /// 编辑后发生（异步）
+        /// </summary>
+        [Description("编辑后发生（异步）"), Category(nameof(CategoryAttribute.Behavior))]
+        public event EndEditAsyncEventHandler? CellEndEditAsync;
+
+        /// <summary>
+        /// 等待全部异步处理器完成后，按返回值决定是否写入单元格（任一返回 false 即不写入）
+        /// </summary>
+        protected virtual async Task<bool> OnCellEndEditAsync(string value, object record, int rowIndex, int columnIndex, Column column)
+        {
+            if (CellEndEditAsync == null) return true;
+            var args = new TableEndEditEventArgs(value, record, rowIndex, columnIndex, column);
+            foreach (EndEditAsyncEventHandler handler in CellEndEditAsync.GetInvocationList())
+            {
+                if (!await handler(this, args)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// 编辑后发生（异步）
+        /// </summary>
+        [Description("编辑后发生（异步）"), Category(nameof(CategoryAttribute.Behavior))]
+        public event EndValueEditAsyncEventHandler? CellEndValueEditAsync;
+
+        /// <summary>
+        /// 等待全部异步处理器完成后，按返回值决定是否写入单元格（任一返回 false 即不写入）
+        /// </summary>
+        protected virtual async Task<bool> OnCellEndValueEditAsync(object? value, object record, int rowIndex, int columnIndex, Column column)
+        {
+            if (CellEndValueEditAsync == null) return true;
+            var args = new TableEndValueEditEventArgs(value, record, rowIndex, columnIndex, column);
+            foreach (EndValueEditAsyncEventHandler handler in CellEndValueEditAsync.GetInvocationList())
+            {
+                if (!await handler(this, args)) return false;
+            }
+            return true;
+        }
+#endif
+
         /// <summary>
         /// 编辑完成后发生
         /// </summary>

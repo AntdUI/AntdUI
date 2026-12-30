@@ -392,7 +392,7 @@ namespace AntdUI
         [Description("自定义DPI"), Category(nameof(CategoryAttribute.Appearance)), DefaultValue(null)]
         public float? DpiCustom { get; set; }
 
-        protected virtual void OnDpiChanged() { }
+        protected virtual void OnDpiChanged() => IOnSizeChanged();
 
 #if !NET40 && !NET46
         protected override void OnDpiChangedBeforeParent(EventArgs e)

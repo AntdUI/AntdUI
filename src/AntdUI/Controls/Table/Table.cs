@@ -2667,6 +2667,11 @@ namespace AntdUI
         public Size DropDownPadding { get; set; } = new Size(12, 5);
 
         /// <summary>
+        /// 下拉每项间隔（自动适配 DPI）
+        /// </summary>
+        public int DropDownItemGap { get; set; }
+
+        /// <summary>
         /// 下拉文本方向
         /// </summary>
         public TAlign DropDownTextAlign { get; set; } = TAlign.Left;
@@ -2741,6 +2746,11 @@ namespace AntdUI
         public ColumnSelect SetDropDownPadding(int x, int y)
         {
             DropDownPadding = new Size(x, y);
+            return this;
+        }
+        public ColumnSelect SetDropDownItemGap(int value)
+        {
+            DropDownItemGap = value;
             return this;
         }
         public ColumnSelect SetDropDownTextAlign(TAlign value)

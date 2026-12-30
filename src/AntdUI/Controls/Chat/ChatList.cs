@@ -1167,7 +1167,7 @@ namespace AntdUI.Chat
                 }
             });
 
-            int usex = 0, usey = 0, line = 0, maxx = 0, maxy = 0, tmp_emoji_size = item.HasEmoji ? (int)(font_height * EmojiRatio) : font_height, max_line_height = font_height, max_emoji_height = font_height;
+            int usex = 0, usey = 0, line = 0, maxx = 0, maxy = 0, tmp_emoji_size = item.HasEmoji ? (int)(font_height * EmojiRatio.GetDpi(SizeMode)) : font_height, max_line_height = font_height, max_emoji_height = font_height;
 
             item.cache_font = font_widths.ToArray();
 

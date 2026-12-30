@@ -470,6 +470,22 @@ namespace AntdUI
             return result;
         }
 
+#if !NET40
+        protected override async System.Threading.Tasks.Task<bool> OnCellEndEditAsync(string value, object record, int rowIndex, int columnIndex, Column column)
+        {
+            bool result = await base.OnCellEndEditAsync(value, record, rowIndex, columnIndex, column);
+            if (result) ClearErrorStatus(column);
+            return result;
+        }
+
+        protected override async System.Threading.Tasks.Task<bool> OnCellEndValueEditAsync(object? value, object record, int rowIndex, int columnIndex, Column column)
+        {
+            bool result = await base.OnCellEndValueEditAsync(value, record, rowIndex, columnIndex, column);
+            if (result) ClearErrorStatus(column);
+            return result;
+        }
+#endif
+
         #endregion
 
         #region 编辑器注入与绘制
